@@ -14,3 +14,8 @@ Plain static site, no build step. Vercel redeploys on every push to `main`.
    ```
    `by` and `thumbnail` are optional. Newest `added` shows first.
 3. Commit and push.
+
+## Share image
+`og.png` (1200x630) is the preview LinkedIn and other sites show. Regenerate it when the featured games change.
+
+Links back to revisecomputing.co.uk carry `utm_source=studentgames` so the visits show up in analytics.

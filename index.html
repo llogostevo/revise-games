@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student Games · Revise Computing</title>
-<meta name="description" content="Games designed by Computer Science students, playable in your browser.">
+<meta name="description" content="Games designed by Computer Science students and built into playable prototypes. From Revise Computing.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Revise Computing">
+<meta property="og:title" content="Student Games · Revise Computing">
+<meta property="og:description" content="Computer Science students designed these games. Play them in your browser.">
+<meta property="og:url" content="https://studentgames.revisecomputing.co.uk/">
+<meta property="og:image" content="https://studentgames.revisecomputing.co.uk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root{--text:#111;--muted:#6b6b6b;--line:#e6e6e6;--bg:#fff}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -16,12 +25,18 @@
   .top .wrap{display:flex;justify-content:space-between;align-items:center;height:60px;font-size:14px}
   .top a{color:var(--text);text-decoration:none}
   .brand{font-weight:600}
-  .top .back{color:var(--muted)}
-  .top .back:hover{color:var(--text)}
+  .brand span{color:var(--muted);font-weight:400}
+  .btn{display:inline-block;background:var(--text);color:#fff!important;padding:8px 14px;border-radius:6px;font-weight:500;font-size:14px}
+  .btn:hover{background:#333}
+  .promo{border:1px solid var(--line);border-radius:12px;padding:36px;margin-bottom:80px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fafafa}
+  .promo h3{font-size:22px;font-weight:700;letter-spacing:-0.01em}
+  .promo p{color:var(--muted);margin-top:6px;max-width:560px}
+  .promo .btn{padding:12px 18px;font-size:15px;text-decoration:none}
+  footer a{color:var(--muted)}
   .intro{padding:64px 0 40px}
   h1{font-size:clamp(32px,5vw,44px);font-weight:700;letter-spacing:-0.02em;line-height:1.15}
   .intro p{color:var(--muted);font-size:17px;margin-top:12px;max-width:560px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:40px 28px;padding-bottom:80px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:40px 28px;padding-bottom:64px}
   .game{color:inherit;text-decoration:none;display:block}
   .thumb{aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#f2f2f2;border:1px solid var(--line)}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
@@ -39,8 +54,8 @@
 <body>
 <div class="top">
   <div class="wrap">
-    <a class="brand" href="https://revisecomputing.co.uk">Revise Computing</a>
-    <a class="back" href="https://revisecomputing.co.uk">revisecomputing.co.uk →</a>
+    <a class="brand" href="https://revisecomputing.co.uk/?utm_source=studentgames&amp;utm_medium=referral&amp;utm_campaign=student_games">Revise Computing <span>/ Student Games</span></a>
+    <a class="btn" href="https://revisecomputing.co.uk/?utm_source=studentgames&amp;utm_medium=referral&amp;utm_campaign=student_games">Start revising free</a>
   </div>
 </div>
 <div class="wrap">
@@ -49,6 +64,13 @@
     <p>Games designed by Computer Science students and built into playable prototypes. Choose a game to play it in your browser.</p>
   </section>
   <main class="grid" id="grid"></main>
+  <section class="promo">
+    <div>
+      <h3>Revise smarter for OCR Computer Science</h3>
+      <p>These games came out of Computer Science lessons. Revise Computing has free exam-style questions, model answers and revision notes for OCR GCSE and A Level, plus teaching tools for teachers.</p>
+    </div>
+    <a class="btn" href="https://revisecomputing.co.uk/?utm_source=studentgames&amp;utm_medium=referral&amp;utm_campaign=student_games">Visit revisecomputing.co.uk →</a>
+  </section>
 </div>
 <footer><div class="wrap" id="count"></div></footer>
 <script>
@@ -65,7 +87,7 @@ fetch('games.json',{cache:'no-cache'}).then(r=>r.json()).then(games=>{
       <p class="desc">${esc(g.description)}</p>
       ${g.by?`<p class="by">Designed by ${esc(g.by)}</p>`:''}
     </a>`}).join('')||'<p class="empty">No games yet.</p>';
-  document.getElementById('count').textContent=`${games.length} game${games.length===1?'':'s'} · Revise Computing`;
+  document.getElementById('count').innerHTML=`${games.length} game${games.length===1?'':'s'} · A <a href="https://revisecomputing.co.uk/?utm_source=studentgames&amp;utm_medium=referral&amp;utm_campaign=student_games">Revise Computing</a> project`;
 }).catch(()=>{grid.innerHTML='<p class="empty">Couldn’t load the games list.</p>'});
 </script>
 </body>
