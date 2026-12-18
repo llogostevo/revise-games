@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Ranger: Homebase Defence</title>
+<meta name="description" content="An 8-bit arcade side-scroller where a space ranger defends a computer homebase in a dystopian neon city. Players fight monsters representing cyber attacks such as malware, phishing, brute force, denial of service, data interception and SQL injection, using the matching defence weapon for each. Includes a threat index and weapon descriptions for learning cyber security, like a retro run-and-gun shooter.">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p/index.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05030c;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:"Press Start 2P",monospace;color:#e9e4ff}
+#wrap{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;container-type:size;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:none}
+#scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);z-index:3}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 10cqw rgba(0,0,0,.65);z-index:3}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,2,18,.88);z-index:10;font-size:1.15cqw;line-height:1.85}
+.ov.show{display:flex}
+.panel{background:#130a28;border:.4cqw solid #ff2e88;box-shadow:0 0 0 .4cqw #000,0 0 3cqw rgba(255,46,136,.45);padding:2cqw 3cqw;width:80%;max-height:92%;overflow:auto;text-align:center}
+.panel.wide{width:92%}
+h1{font-size:3.4cqw;margin:.3em 0;color:#2ef2ff;text-shadow:.3cqw .3cqw 0 #ff2e88;line-height:1.3}
+h2{font-size:1.8cqw;color:#ffd23f;margin:.4em 0;line-height:1.4}
+p{margin:.6em 0}
+.btn{display:inline-block;margin:.9em .4em 0;padding:.8em 1.3em;background:#ff2e88;color:#fff;border:none;font:inherit;cursor:pointer;box-shadow:.3cqw .3cqw 0 #000}
+.btn:hover{background:#2ef2ff;color:#000}
+.btn.alt{background:#3a2a6a}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:.2em 2em;text-align:left;margin:1em auto;max-width:90%}
+kbd{background:#2ef2ff;color:#000;padding:.05em .4em;font-family:inherit}
+.story{color:#c9c0ee;text-align:left}
+.brow{display:flex;align-items:center;justify-content:center;gap:2cqw}
+.sprite{image-rendering:pixelated;height:9cqw}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;text-align:left}
+.card{background:#0c0620;border:.25cqw solid #3a2a6a;padding:1cqw;font-size:.82cqw;line-height:1.75}
+.card.locked{opacity:.45}
+.card img{height:4cqw;image-rendering:pixelated;float:right;margin-left:.5cqw}
+.card b{color:#2ef2ff;font-size:1.05cqw;font-weight:normal}
+.tag{color:#ffd23f}.red{color:#ff4d6d}.cyan{color:#2ef2ff}.green{color:#5cff8a}.dim{color:#8f86b8}
+.tabs{display:flex;justify-content:center;gap:.8cqw;margin-bottom:1cqw}
+.tab{border:.25cqw solid #3a2a6a;padding:.5cqw .8cqw;cursor:pointer;display:flex;align-items:center;gap:.5cqw}
+.tab.on{border-color:#ff2e88;background:#2a0f40}
+.tab img{height:2.4cqw;image-rendering:pixelated}
+#popups{position:absolute;inset:0;z-index:6;pointer-events:none}
+.pop{position:absolute;width:23cqw;pointer-events:auto;cursor:pointer;background:#ececec;color:#111;border:.25cqw solid #1d4ed8;box-shadow:.5cqw .5cqw 0 rgba(0,0,0,.6);font-size:.85cqw;line-height:1.6;font-family:"Press Start 2P",monospace;animation:popin .15s steps(3)}
+@keyframes popin{from{transform:scale(.3)}to{transform:scale(1)}}
+.pop .bar{background:#1d4ed8;color:#fff;padding:.4em .6em;display:flex;justify-content:space-between}
+.pop .body{padding:.7em}
+.pop .cta{display:block;margin-top:.6em;background:#16a34a;color:#fff;text-align:center;padding:.4em}
+.pop .stamp{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;font-size:1.4cqw;color:#ff1f1f;transform:rotate(-10deg);text-shadow:0 0 .4cqw #fff,0 0 .4cqw #fff}
+.pop.det{border-color:#ff1f1f}
+.pop.det .stamp{display:flex}
+.pop.det .body,.pop.det .bar{opacity:.35}
+#back{position:absolute;right:.5cqw;bottom:1.2cqw;z-index:7;font-size:.62cqw;color:#8f86b8;text-decoration:none;background:rgba(0,0,0,.5);padding:.4em .6em}
+#back:hover{color:#2ef2ff}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="960" height="540"></canvas>
+  <div id="popups"></div>
+  <a id="back" href="/">&larr; Student Games</a>
+  <div id="scan"></div><div id="vig"></div>
+
+  <div class="ov show" id="ovTitle"><div class="panel">
+    <h1>CYBER RANGER</h1>
+    <h2>HOMEBASE DEFENCE</h2>
+    <p class="story">YEAR 2089. The Net has fallen. Rogue attack programs roam the ruined datascape as monsters. You are the last Cyber Ranger, sworn to protect HOMEBASE, the final uncorrupted computer.<br>
+    Every monster is a real cyber attack, and only the <span class="cyan">right defence</span> can hurt it. Use the wrong weapon and you do <span class="red">NO DAMAGE</span>.</p>
+    <div class="cols">
+      <div><kbd>W</kbd> jump &nbsp;<kbd>S</kbd> crouch / slide</div>
+      <div><kbd>A</kbd> back &nbsp;<kbd>D</kbd> forward</div>
+      <div><span class="tag">LEFT CLICK</span> shoot at cursor</div>
+      <div><span class="tag">RIGHT CLICK</span> melee / special</div>
+      <div><kbd>SPACE</kbd> hold to block</div>
+      <div><kbd>1</kbd>-<kbd>6</kbd> / wheel: switch weapon</div>
+      <div><kbd>E</kbd> weapon info</div>
+      <div><kbd>I</kbd> threat index &nbsp;<kbd>P</kbd> pause &nbsp;<kbd>M</kbd> sound</div>
+    </div>
+    <p class="dim">3 lives. Stronger threats are worth more points. Keyboard and mouse needed.</p>
+    <button class="btn" id="bStart">START MISSION</button>
+    <button class="btn alt" id="bIdx0">THREAT INDEX</button>
+    <p class="blink cyan">PRESS ENTER</p>
+  </div></div>
+
+  <div class="ov" id="ovBrief"><div class="panel" id="briefBody"></div></div>
+  <div class="ov" id="ovInfo"><div class="panel" id="infoBody"></div></div>
+  <div class="ov" id="ovIndex"><div class="panel wide" id="indexBody"></div></div>
+  <div class="ov" id="ovPause"><div class="panel">
+    <h1>PAUSED</h1>
+    <button class="btn" id="bResume">RESUME</button>
+    <button class="btn alt" id="bPInfo">WEAPON INFO</button>
+    <button class="btn alt" id="bPIdx">THREAT INDEX</button>
+    <button class="btn alt" id="bQuit">QUIT TO TITLE</button>
+  </div></div>
+  <div class="ov" id="ovEnd"><div class="panel" id="endBody"></div></div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const W=960,H=540,GROUND=470,BASE_X=104;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const FONT='"Press Start 2P", monospace';
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const $=id=>document.getElementById(id);
+
+/* ================= SPRITES ================= */
+function mk(map,pal,s){const h=map.length,w=Math.max(...map.map(r=>r.length));const c=document.createElement('canvas');c.width=w*s;c.height=h*s;const g=c.getContext('2d');
+  for(let y=0;y<h;y++)for(let x=0;x<map[y].length;x++){const ch=map[y][x];if(ch!=='.'&&pal[ch]){g.fillStyle=pal[ch];g.fillRect(x*s,y*s,s,s);}}return c;}
+function tint(c,col){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;const g=d.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,d.width,d.height);return d;}
+const SPR={};const URL_CACHE={};
+function add(n,map,pal,s){const img=mk(map,pal,s);SPR[n]={img,white:tint(img,'#ffffff')};}
+function dataURL(n){return URL_CACHE[n]||(URL_CACHE[n]=SPR[n].img.toDataURL());}
+
+const PP={h:'#e6e9f5',v:'#1fd2ff',c:'#ffffff',s:'#2fae93',o:'#ffb020',k:'#1b1830',b:'#5d5a8a'};
+const PTOP=["....hhhh....","...hhhhhh...","..hhvvvvhh..","..hvcvvvvh..","..hhvvvvhh..","...hhhhhh...","..ssssssss..",".sssoooosss.",".ss.oooo.ss.",".ss.ssss.ss.",".hh.kkkk.hh."];
+add('p_idle',[...PTOP,"...ss..ss...","...ss..ss...","...ss..ss...","..bbb..bbb..","..bbb..bbb.."],PP,3);
+add('p_run1',[...PTOP,"...ss...ss..","..ss.....ss.","..ss.....ss.",".bbb.....bbb",".bb.......bb"],PP,3);
+add('p_run2',[...PTOP,"....ssss....","....ss.ss...","...ss...ss..","..bbb...bbb.","..bb.....bb."],PP,3);
+add('p_crouch',[...PTOP.slice(0,6),".sssoooosss.",".hh.kkkk.hh.","..ssssssss..",".bbbb..bbbb."],PP,3);
+
+add('malware',["..r....rr....r..","...r..rrrr..r...","....rrrrrrrr....",".r.rrmmmmmmrr.r.","..rrmmmmmmmmrr..","rrrmyyymmyyymrrr","..rmykymmykymr..","..rmmmmmmmmmmr..","rrrmmkkkkkkmmrrr","..rmkwkwkwkwmr..","..rrmmmmmmmmrr..",".r.rrmmmmmmrr.r.","....rrrrrrrr....","...rr.r..r.rr...","..rr..r..r..rr..",".rr..rr..rr..rr."],
+  {r:'#ff3355',m:'#8a1a4a',y:'#ffe14d',k:'#1a0010',w:'#ffffff'},3);
+add('phishing',["....bbbbbb....","...bbbbbbbb...","..bbddddddbb..",".bbdgddddgdbb.",".bbddddddddbb.",".bbdddwwdddbb.",".bbbddddddbbb.","bbbbbbbbbbbbbb","bbllbbbbbbllbb","bbbbbbbbbbbbbb",".bbbbbbbbbbbb.",".bbbbbbbbbbbb.","..bbbbbbbbbb..","..bb.bbbb.bb..","..b...bb...b.."],
+  {b:'#5b6cff',d:'#0a0a30',g:'#00ffcc',w:'#ff66cc',l:'#9aa8ff'},3);
+add('brute',["......gggggggg......",".....gggggggggg.....",".....ggyyggyygg.....",".....gggggggggg.....",".....ggkkkkkkgg.....","......gggggggg......","..gggggggggggggggg..",".gggghhhhhhhhhhgggg.","gggghhhhhhhhhhhhgggg","ggg.hhhhllllhhhh.ggg","ggg.hhhlkkkklhhh.ggg","ggg.hhhllllllhhh.ggg","ggg.hhhllkkllhhh.ggg","ooo.hhhllllllhhh.ooo","ooo..hhhhhhhhhh..ooo",".....hhhh..hhhh.....",".....hhhh..hhhh.....",".....gggg..gggg.....","....ggggg..ggggg....","....ggggg..ggggg...."],
+  {g:'#7a7f8c',h:'#4c5160',y:'#ff8800',k:'#20232b',l:'#ffcc00',o:'#c25b1f'},4);
+add('dos',[".yyyy.","yykkyy","ykyyky","yyyyyy","y.yy.y","y....y"],{y:'#ff9a00',k:'#000'},3);
+add('dos2',[".yyyy.","yykkyy","ykyyky","yyyyyy","y.yy.y","y....y"],{y:'#ff3d6e',k:'#000'},3);
+add('intercept',["......aa......","......a.......","....cccccc....","..cccccccccc..",".ccceeeeeeccc.","ccceewwppeeccc","ccceewwppeeccc",".ccceeeeeeccc.","..cccccccccc..","...c.c..c.c...","..c..c..c..c..",".c...c..c...c."],
+  {c:'#20c0a0',e:'#ffffff',w:'#ff2266',p:'#000',a:'#ffff66'},3);
+add('sql',["......ss......","......ss......",".....tttt.....",".....tggt.....","....tggggt....","...gggggggg...","..gggggggggg..",".ggkkggggkkgg.",".ggkwggggkwgg.","gggggggggggggg","ggggkkkkkkgggg","gggkgkgkgkkggg","gggggggggggggg",".gggggggggggg.","g.gg.gggg.gg.g","..g...gg...g.."],
+  {g:'#5cff3a',k:'#0b3d00',w:'#fff',t:'#c0c0d0',s:'#888'},3);
+// weapon icons
+add('i_antimalware',["......w.",".....w..","....w...","bb.w....","bbwb....","bkbb....","bbbb....",".bb....."],{w:'#fff',b:'#3b82ff',k:'#ffd23f'},3);
+add('i_spyglass',["......cc",".....ccc","....yyc.","...yy...","..yy....",".oo.....","oo......","o......."],{c:'#2ef2ff',y:'#c9a54a',o:'#8a6a2a'},3);
+add('i_password',["........","........","gggggggr","gggggggr",".gg.....",".gg.....","........","........"],{g:'#9aa0b8',r:'#ff9a3c'},3);
+add('i_firewall',["........","......rr","oooooorr","oooooorr","oooooorr","......rr",".k......","........"],{o:'#6b7a3a',r:'#ff5533',k:'#333'},3);
+add('i_encrypt',["..yyyy..",".y....y.",".y....y.","pppppppp","pppkkppp","pppkkppp","pppppppp","........"],{y:'#ffd23f',p:'#c77dff',k:'#1b1030'},3);
+add('i_pentest',[".gg..gg.","gggggggg","gggwwggg",".gggggg.",".gggggg.","..gggg..","..gggg..","...gg..."],{g:'#5cff8a',w:'#fff'},3);
+
+/* ================= DATA ================= */
+const THREATS={
+ malware:{name:'MALWARE',spr:'malware',score:300,lvl:4,
+  behaviour:'A heavily armed brute that charges straight at you and attacks head-on. It will also smash HOMEBASE if it gets there.',
+  damage:'Malicious software such as viruses, worms, trojans, ransomware and spyware. It can delete or corrupt files, encrypt your data and demand a ransom, record keystrokes to steal passwords, slow the system down and spread to other computers on the network.',
+  defence:'Anti-malware software kept up to date, firewalls, not opening unknown attachments, regular backups.'},
+ phishing:{name:'PHISHING',spr:'phishing',score:250,lvl:3,
+  behaviour:'Deceptive. It disguises itself as something you trust, clones itself to trick you and throws fake pop-ups to manipulate you into clicking.',
+  damage:'Fake emails, texts and websites that pretend to be a trusted organisation. They trick users into giving away usernames, passwords or bank details, or into downloading malware, which leads to stolen accounts, identity theft and lost money.',
+  defence:'User training and awareness, checking sender addresses and links, spam/email filters, two-factor authentication.'},
+ brute:{name:'BRUTE FORCE',spr:'brute',score:500,lvl:5,
+  behaviour:'A huge, slow monster that keeps guessing passwords until one works. It hits incredibly hard up close, so keep your distance.',
+  damage:'Automated software tries every possible password (or a dictionary of common ones) until it gets in. Once inside, the attacker can steal, change or delete data.',
+  defence:'Strong passwords (long, mixed characters), account lockout after several failed attempts, CAPTCHA, two-factor authentication.'},
+ dos:{name:'DENIAL OF SERVICE',spr:'dos',score:40,lvl:1,
+  behaviour:'Massive hordes of tiny bots that rush HOMEBASE all at once to overwhelm it. Each one is weak; together they are deadly.',
+  damage:'A DoS attack floods a server or network with so much traffic that genuine users cannot get through. A DDoS uses a botnet of thousands of infected computers. It causes downtime, lost sales and a damaged reputation.',
+  defence:'Firewalls that filter and block suspicious traffic, plus extra server capacity and proxy servers to absorb spikes.'},
+ intercept:{name:'DATA INTERCEPTION',spr:'intercept',score:200,lvl:2,
+  behaviour:'A hovering spy drone that reads your inputs and predicts your moves. It dodges your shots and fires where you are ABOUT to be. While it lives it leaks data from HOMEBASE.',
+  damage:'Data interception (packet sniffing) captures data as it travels across a network. Unencrypted passwords, messages and card details can be read, stolen or changed.',
+  defence:'Encryption: intercepted data is scrambled ciphertext and useless without the key. Use HTTPS, VPNs and encrypted Wi-Fi.'},
+ sql:{name:'SQL INJECTION',spr:'sql',score:350,lvl:4,
+  behaviour:'A toxic slime that fires poisonous code injections. A hit poisons you and drains your life over time.',
+  damage:'Malicious SQL typed into an input box (like a login form) gets run by the database. Attackers can bypass logins, read entire databases, change records or delete whole tables.',
+  defence:'Input validation and sanitisation, parameterised queries, and penetration testing to find the weakness before attackers do.'}
+};
+const TORDER=['malware','phishing','dos','brute','intercept','sql'];
+
+const WEAP=[
+ {id:'antimalware',name:'ANTI-MALWARE SHIELD & SWORD',short:'ANTIVIRUS',col:'#7fb2ff',vs:'malware',left:null,right:'melee',cd:0.3,dmg:2,
+  ctrl:'RIGHT CLICK: sword slash (short range, get close!) &middot; hold SPACE: shield (blocks Malware completely)',
+  how:'Anti-malware software protects in two ways. The <span class="cyan">SHIELD</span> is real-time protection: it checks programs as they try to run and blocks anything that matches a known malware signature or behaves suspiciously. The <span class="cyan">SWORD</span> is the scan: it searches files, then quarantines or deletes infections. It only works against new threats if its signature database is kept up to date.'},
+ {id:'spyglass',name:'SPYGLASS SCANNER',short:'SPYGLASS',col:'#ffd23f',vs:'phishing',left:'bolt',right:'melee',cd:0.3,dmg:1,
+  ctrl:'EQUIP to reveal the real Phisher and fake pop-ups &middot; LEFT CLICK: verify beam &middot; RIGHT CLICK: spyglass bash',
+  how:'Phishing relies on fooling people, so the best defence is being able to <span class="cyan">SPOT THE FAKE</span>. The spyglass is user awareness and email filtering: check the real sender address, look for spelling mistakes, urgent threats and offers that are too good to be true, and hover over links to see where they really go. Spam filters flag or remove suspected phishing before you see it. Pop-ups that you see through the spyglass can be clicked to REPORT them.'},
+ {id:'password',name:'PASSWORD BLASTER + LOCKOUT FIELD',short:'PASSWORD',col:'#ff9a3c',vs:'brute',left:'bolt',right:'lockout',cd:0.2,dmg:1,
+  ctrl:'LEFT CLICK: blaster (keep your distance) &middot; RIGHT CLICK: lockout force field (stuns Brute Force)',
+  how:'A brute-force attack tries password after password until one works. <span class="cyan">STRONG PASSWORDS</span> (long, with upper and lower case, numbers and symbols) create so many possible combinations that cracking them takes far too long, which is your blaster. The <span class="cyan">LOCKOUT FIELD</span> is account lockout: after a few wrong guesses the account is locked, so the attacker cannot keep trying. CAPTCHA and two-factor authentication help too.'},
+ {id:'firewall',name:'FIREWALL RPG',short:'FIREWALL',col:'#ff5533',vs:'dos',left:'rocket',right:'wall',cd:0.85,dmg:3,
+  ctrl:'LEFT CLICK: rocket with splash damage &middot; RIGHT CLICK: build a firewall barrier that holds back the flood',
+  how:'A Denial of Service attack floods a network with so much traffic that it cannot respond to real users. A <span class="cyan">FIREWALL</span> sits between your network and the outside world and inspects incoming and outgoing traffic, blocking anything that breaks its rules, such as packets from suspicious IP addresses or abnormal floods of requests. Your barrier filters the flood so you can blast the bots in groups.'},
+ {id:'encrypt',name:'ENCRYPTION CLOAK',short:'ENCRYPT',col:'#c77dff',vs:'intercept',left:'bolt',right:'cloak',cd:0.26,dmg:1,
+  ctrl:'RIGHT CLICK: toggle stealth cloak (uses energy) &middot; LEFT CLICK: encrypted packets. Cloak up first or it predicts and dodges!',
+  how:'Data interception captures data travelling across a network. <span class="cyan">ENCRYPTION</span> uses an algorithm and a key to scramble plaintext into ciphertext. If it is intercepted it is meaningless without the key. While you are cloaked, the interceptor cannot read your data, so it cannot predict your moves.'},
+ {id:'pentest',name:'PEN-TEST ARMOUR',short:'PEN-TEST',col:'#5cff8a',vs:'sql',left:'bolt',right:'melee',cd:0.55,dmg:1,
+  ctrl:'Hold SPACE at the right moment to block an injection. That VALIDATES the input and EXPOSES the slime, and then ANY weapon hurts it. Armour equipped: less poison, slower block drain, and the short-range probe can always hurt it.',
+  how:'SQL injection hides database commands inside an input box. <span class="cyan">INPUT VALIDATION</span> checks and cleans everything typed in, rejecting dangerous characters, which is your block. <span class="cyan">PENETRATION TESTING</span> is when authorised testers attack your own system to find weaknesses before criminals do, which is your armour. Parameterised queries stop input ever being run as code.'}
+];
+
+const WAVES=[
+ {threat:'malware',hint:'HINT: You need to get up close for this one, and a shield would help.',spawns:[[0.5,'malware'],[4,'malware'],[8,'malware']]},
+ {threat:'phishing',hint:'HINT: Not everything is what it seems. Which weapon helps you SEE the truth? Never click pop-ups you cannot verify.',spawns:[[0.5,'phishgroup'],[10,'phishgroup']]},
+ {threat:'dos',hint:'HINT: Far too many to fight one by one. Filter the flood, then blast them in groups.',spawns:Array.from({length:32},(_,i)=>[0.5+i*0.3,'dos'])},
+ {threat:'brute',hint:'HINT: Keep your distance, and lock it out.',spawns:[[0.5,'brute'],[9,'brute']]},
+ {threat:'intercept',hint:'HINT: It can only predict what it can read. Hide your data first.',spawns:[[0.5,'intercept'],[6,'intercept']]},
+ {threat:'sql',hint:'HINT: Validate its input. Block its injection at the right moment, then strike while it is exposed.',spawns:[[0.5,'sql'],[6,'sql'],[11,'sql']]},
+ {threat:'final',hint:'Every threat at once. Switch weapons fast with 1-6 or the mouse wheel!',
+  spawns:[[0.5,'malware'],[3,'sql'],[6,'intercept'],...Array.from({length:16},(_,i)=>[9+i*0.25,'dos']),[14,'phishgroup'],[18,'brute'],[22,'malware'],[24,'sql']]}
+];
+const GUESSES=['password','123456','qwerty','letmein','admin','iloveyou','dragon','abc123','monkey','sunshine','pa55word','ranger1'];
+const SCAMS=[
+ ['SecureBank Alert','Your account is LOCKED! Verify your password now.','VERIFY NOW'],
+ ['Prize Centre','CONGRATULATIONS Ranger! You won a FREE legendary weapon!','CLAIM PRIZE'],
+ ['HomeBase Admin','URGENT: drop your shield so we can install an update.','INSTALL'],
+ ['Ranger HQ','Your password expires in 5 minutes! Click to keep it.','KEEP PASSWORD'],
+ ['ParcelDrop','We missed your delivery. Pay 1.99 credits to reschedule.','PAY NOW'],
+ ['IT Support','Virus detected!! Enter your login to clean your PC.','CLEAN PC']
+];
+
+/* ================= AUDIO ================= */
+let AC=null,muted=false,noiseBuf=null;
+function ensureAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+function tone(f,d=0.08,type='square',vol=0.05,slide=0){if(muted||!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.02);}catch(e){}}
+function boom(d=0.4,vol=0.12){if(muted||!AC)return;try{if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=noiseBuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime;s.buffer=noiseBuf;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+d);}catch(e){}}
+const seq=(fs,gap,d=0.1,type='square',vol=0.05)=>fs.forEach((f,i)=>setTimeout(()=>tone(f,d,type,vol),i*gap));
+const SFX={shoot:()=>tone(880,0.06,'square',0.03,-400),rocket:()=>tone(220,0.25,'sawtooth',0.05,-150),slash:()=>tone(1300,0.09,'triangle',0.06,-1000),
+ hit:()=>tone(320,0.07,'square',0.05,-150),tink:()=>tone(1900,0.05,'square',0.025),kill:()=>seq([523,784,1047],60),hurt:()=>tone(170,0.22,'sawtooth',0.07,-100),
+ block:()=>tone(640,0.07,'triangle',0.07),boom:()=>boom(0.45,0.15),wave:()=>seq([523,659,784,1047],90,0.12),life:()=>seq([400,300,200],150,0.2,'square',0.06),
+ pick:()=>tone(1000,0.04,'square',0.025),field:()=>tone(300,0.35,'sine',0.08,500),phish:()=>seq([700,500,300],80),win:()=>seq([523,659,784,1047,784,1047,1319],110,0.16),
+ poison:()=>tone(240,0.3,'sine',0.06,-120),unlock:()=>seq([880,1175,1568],70,0.08,'triangle',0.06)};
+
+/* ================= BACKGROUND ================= */
+const PLATS=[{x:300,y:372,w:150},{x:610,y:338,w:150}];
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+(function(){const g=bg.getContext('2d');
+ const bands=['#0b0418','#110523','#18072e','#21093a','#2e0c46','#40104f','#561457','#6e185c','#8a1d5e'];
+ bands.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*40,W,41);});
+ g.fillStyle='#8a1d5e';g.fillRect(0,360,W,GROUND-360);
+ for(let i=0;i<90;i++){g.fillStyle=Math.random()<0.2?'#2ef2ff':'#ffffff';g.globalAlpha=rnd(0.3,0.9);const s=Math.random()<0.15?3:2;g.fillRect(Math.round(rnd(0,W)),Math.round(rnd(0,230)),s,s);}
+ g.globalAlpha=1;
+ const cx=640,cy=300,R=118;
+ for(let y=-R;y<=R;y+=4){const half=Math.sqrt(R*R-y*y);if(y>0&&Math.floor(y/4)%3===0)continue;
+  g.fillStyle=y<-60?'#ffd23f':y<-10?'#ffa63c':y<40?'#ff6a5e':'#ff2e88';g.fillRect(Math.round(cx-half),cy+y,Math.round(half*2),4);}
+ // far city
+ let x=-10;while(x<W){const w=Math.round(rnd(28,64)),h=Math.round(rnd(90,220));g.fillStyle='#2a0d3d';g.fillRect(x,GROUND-h,w,h);
+  for(let wy=GROUND-h+8;wy<GROUND-10;wy+=10)for(let wx=x+5;wx<x+w-5;wx+=9)if(Math.random()<0.18){g.fillStyle=pick(['#ffcf5a','#2ef2ff','#ff5ea8']);g.globalAlpha=0.55;g.fillRect(wx,wy,4,4);g.globalAlpha=1;}
+  if(Math.random()<0.3){g.fillStyle='#2a0d3d';g.fillRect(x+w/2,GROUND-h-24,2,24);g.fillStyle='#ff2e2e';g.fillRect(x+w/2-1,GROUND-h-26,4,4);}
+  x+=w+Math.round(rnd(2,14));}
+ // near city
+ x=-20;const signs=[['ERR0R','#ff2e88'],['404','#2ef2ff'],['NO SIGNAL','#ffd23f'],['SYS FAIL','#5cff8a'],['OFFLINE','#ff2e88']];let si=0;
+ while(x<W){const w=Math.round(rnd(50,110)),h=Math.round(rnd(50,150));g.fillStyle='#14061f';g.fillRect(x,GROUND-h,w,h);
+  g.fillStyle='#1d0a2c';g.fillRect(x,GROUND-h,w,4);
+  for(let wy=GROUND-h+10;wy<GROUND-8;wy+=12)for(let wx=x+6;wx<x+w-6;wx+=12)if(Math.random()<0.1){g.fillStyle='#ffb64d';g.globalAlpha=0.4;g.fillRect(wx,wy,5,5);g.globalAlpha=1;}
+  if(Math.random()<0.45&&w>70&&x>120){const [t,c]=signs[si++%signs.length];g.font='10px '+FONT;const tw=g.measureText(t).width;g.fillStyle='#000';g.fillRect(x+8,GROUND-h+14,tw+10,18);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(x+8,GROUND-h+14,tw+10,18);g.fillStyle=c;g.fillText(t,x+13,GROUND-h+28);}
+  x+=w+Math.round(rnd(0,30));}
+ // ground
+ g.fillStyle='#1b1230';g.fillRect(0,GROUND,W,H-GROUND);
+ g.fillStyle='#2ef2ff';g.fillRect(0,GROUND,W,3);g.fillStyle='#0f8fa0';g.fillRect(0,GROUND+3,W,2);
+ g.fillStyle='#2a1d48';for(let tx=0;tx<W;tx+=32){g.fillRect(tx,GROUND+5,2,H-GROUND);}
+ for(let ty=GROUND+22;ty<H;ty+=22)g.fillRect(0,ty,W,2);
+})();
+const rain=Array.from({length:110},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(420,620)}));
+
+/* ================= STATE ================= */
+let state='title',prevState='title',time=0,shake=0,last=0;
+let player,base,enemies,pBul,eBul,parts,floats,fields,walls,slashes,toasts,popups;
+let score,hi=0,waveIdx,waveT,spawnIdx,clearT,wrongHits,wrongStreak,hintCd,popT,curW,codex,kills,lightning=0;
+try{hi=+localStorage.getItem('cyberRangerHi')||0;}catch(e){}
+
+function resetGame(){
+ player={x:180,y:GROUND,vx:0,vy:0,onGround:true,face:1,hp:100,lives:3,inv:0,cd:0,mcd:0,blocking:false,stamina:100,exhausted:false,poison:0,poisonRate:0,
+  cloaked:false,energy:100,slide:0,crouch:false,lockCd:0,wallCd:0,hintT:0,lastInputs:'IDLE'};
+ base={hp:100,flash:0};
+ enemies=[];pBul=[];eBul=[];parts=[];floats=[];fields=[];walls=[];slashes=[];toasts=[];clearPopups();
+ score=0;waveIdx=0;waveT=0;spawnIdx=0;clearT=-1;wrongHits=0;wrongStreak=0;hintCd=0;popT=4;curW=0;kills=0;
+ codex={};TORDER.forEach(t=>codex[t]={unlocked:false,kills:0});
+}
+resetGame();
+
+/* ================= OVERLAYS ================= */
+const OV={title:'ovTitle',brief:'ovBrief',info:'ovInfo',index:'ovIndex',pause:'ovPause',over:'ovEnd',win:'ovEnd'};
+function showState(s){state=s;document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));if(OV[s])$(OV[s]).classList.add('show');mouse.L=mouse.R=false;}
+function openSub(s,render){prevState=state;render();showState(s);}
+function closeOv(){showState(prevState);}
+function openInfo(){openSub('info',renderInfo);}
+function openIndex(){openSub('index',renderIndex);}
+function openPause(){prevState='play';showState('pause');}
+
+function renderInfo(){
+ const w=WEAP[curW];
+ $('infoBody').innerHTML=`<div class="tabs">${WEAP.map((x,i)=>`<span class="tab ${i===curW?'on':''}" data-i="${i}"><img src="${dataURL('i_'+x.id)}">${i+1}</span>`).join('')}</div>
+ <h2 style="color:${w.col}">${w.name}</h2>
+ <p><span class="tag">DEFENDS AGAINST:</span> <span class="red">${THREATS[w.vs].name}</span></p>
+ <p class="story">${w.how}</p>
+ <p class="story"><span class="tag">CONTROLS:</span> ${w.ctrl}</p>
+ <button class="btn" id="bInfoClose">BACK (E)</button>`;
+ $('infoBody').querySelectorAll('.tab').forEach(t=>t.onclick=()=>{curW=+t.dataset.i;renderInfo();});
+ $('bInfoClose').onclick=closeOv;
+}
+function renderIndex(){
+ const n=TORDER.filter(t=>codex[t].unlocked).length;
+ $('indexBody').innerHTML=`<h2>THREAT INDEX: ${n}/6 FILES</h2><p class="dim">Defeat a threat to unlock its file and learn how it damages a computer.</p><div class="grid">${TORDER.map(t=>{const T=THREATS[t],c=codex[t];
+  if(!c.unlocked)return `<div class="card locked"><b>??? LOCKED</b><p>Defeat one to unlock this file.</p></div>`;
+  return `<div class="card"><img src="${dataURL(T.spr)}"><b>${T.name}</b><br><span class="dim">DEFEATED: ${c.kills} &middot; ${T.score} PTS</span>
+   <p><span class="red">HOW IT DAMAGES YOUR COMPUTER:</span> ${T.damage}</p><p><span class="green">DEFENCE:</span> ${T.defence}</p></div>`;}).join('')}</div>
+   <button class="btn" id="bIdxClose">BACK (I)</button>`;
+ $('bIdxClose').onclick=closeOv;
+}
+function showBrief(i){
+ waveIdx=i;clearPopups();
+ const wv=WAVES[i];let h;
+ if(wv.threat==='final'){h=`<h2>FINAL WAVE ${i+1}/${WAVES.length}</h2><h1>ALL THREATS</h1><div class="brow">${TORDER.map(t=>`<img class="sprite" style="height:5cqw" src="${dataURL(THREATS[t].spr)}">`).join('')}</div><p class="story">Every attack type is coming for HOMEBASE at once. Survive this and the computer is safe.</p>`;}
+ else{const T=THREATS[wv.threat];
+  h=`<h2>WAVE ${i+1}/${WAVES.length} &middot; INCOMING THREAT</h2><div class="brow"><img class="sprite" src="${dataURL(T.spr)}"><div style="text-align:left"><h1>${T.name}</h1><p>THREAT LEVEL: <span class="red">${'&#9632;'.repeat(T.lvl)}</span><span class="dim">${'&#9632;'.repeat(5-T.lvl)}</span> &middot; ${T.score} PTS EACH</p></div></div>
+  <p class="story"><span class="tag">BEHAVIOUR:</span> ${T.behaviour}</p>`;}
+ h+=`<p class="cyan">${wv.hint}</p><p class="dim">Not sure which weapon? Press E to read what each one defends against.</p>
+ <button class="btn" id="bDeploy">DEPLOY (ENTER)</button><button class="btn alt" id="bBInfo">WEAPON INFO (E)</button>`;
+ $('briefBody').innerHTML=h;$('bDeploy').onclick=deploy;$('bBInfo').onclick=openInfo;
+ showState('brief');
+}
+function deploy(){showState('play');waveT=0;spawnIdx=0;clearT=-1;popT=5;const wv=WAVES[waveIdx];toast(`WAVE ${waveIdx+1}: ${wv.threat==='final'?'ALL THREATS':THREATS[wv.threat].name}`,'#ffd23f',2.5);SFX.wave();ensureAudio();}
+function startGame(){ensureAudio();resetGame();showBrief(0);}
+function endGame(win,reason){
+ if(score>hi){hi=score;try{localStorage.setItem('cyberRangerHi',hi);}catch(e){}}
+ clearPopups();
+ const n=TORDER.filter(t=>codex[t].unlocked).length;
+ $('endBody').innerHTML=`<h1 style="color:${win?'#5cff8a':'#ff4d6d'}">${win?'HOMEBASE SECURE':'GAME OVER'}</h1><h2>${reason}</h2>
+ <div class="cols" style="max-width:60%"><div>SCORE</div><div class="cyan">${score}</div><div>HIGH SCORE</div><div class="cyan">${hi}</div>
+ <div>WAVES CLEARED</div><div>${win?WAVES.length:waveIdx}/${WAVES.length}</div><div>THREATS DEFEATED</div><div>${kills}</div>
+ <div>THREAT FILES</div><div>${n}/6</div><div>WRONG-WEAPON HITS</div><div class="${wrongHits>10?'red':'green'}">${wrongHits}</div></div>
+ <p class="story">${win?'You matched every attack with the right defence. The computer is protected, Ranger.':'Remember: each attack needs its own defence. Read your weapons with E and check the Threat Index with I.'}</p>
+ <button class="btn" id="bAgain">PLAY AGAIN (ENTER)</button><button class="btn alt" id="bEIdx">THREAT INDEX</button>`;
+ $('bAgain').onclick=startGame;$('bEIdx').onclick=openIndex;
+ showState(win?'win':'over');if(win)SFX.win();else SFX.life();
+}
+$('bStart').onclick=startGame;$('bIdx0').onclick=openIndex;
+$('bResume').onclick=closeOv;$('bPInfo').onclick=openInfo;$('bPIdx').onclick=openIndex;
+$('bQuit').onclick=()=>{resetGame();showState('title');};
+
+/* ================= INPUT ================= */
+const keys={};const mouse={x:W/2,y:H/2,L:false,R:false,Rp:false};
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if([' ','w','a','s','d','tab','arrowup','arrowdown'].includes(k))e.preventDefault();
+ keys[k]=true;if(e.repeat)return;onKey(k);
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.L=mouse.R=false;});
+function setMouse(e){const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*W;mouse.y=(e.clientY-r.top)/r.height*H;}
+addEventListener('mousemove',setMouse);
+cv.addEventListener('mousedown',e=>{setMouse(e);ensureAudio();if(state!=='play')return;if(e.button===0)mouse.L=true;if(e.button===2){mouse.R=true;mouse.Rp=true;}});
+addEventListener('mouseup',e=>{if(e.button===0)mouse.L=false;if(e.button===2)mouse.R=false;});
+addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='play')switchW((curW+(e.deltaY>0?1:-1)+6)%6);},{passive:false});
+function onKey(k){
+ if(k==='m'){muted=!muted;if(state==='play')toast(muted?'SOUND OFF':'SOUND ON','#fff',1);return;}
+ switch(state){
+  case 'title':if(k==='enter')startGame();else if(k==='i')openIndex();break;
+  case 'brief':if(k==='enter')deploy();else if(k==='e')openInfo();else if(k==='i')openIndex();break;
+  case 'over':case 'win':if(k==='enter')startGame();else if(k==='i')openIndex();break;
+  case 'info':if(k==='e'||k==='escape')closeOv();else if(k>='1'&&k<='6'&&k.length===1){curW=+k-1;renderInfo();}break;
+  case 'index':if(k==='i'||k==='escape')closeOv();break;
+  case 'pause':if(k==='p'||k==='escape')closeOv();break;
+  case 'play':
+   if(k.length===1&&k>='1'&&k<='6')switchW(+k-1);
+   else if(k==='e')openInfo();else if(k==='i')openIndex();else if(k==='p'||k==='escape')openPause();
+   break;
+ }
+}
+function switchW(i){if(i===curW)return;if(WEAP[curW].id==='encrypt'&&player.cloaked){player.cloaked=false;}curW=i;SFX.pick();float(player.x,player.y-62,WEAP[i].short,WEAP[i].col,0.8);}
+
+/* ================= HELPERS ================= */
+function float(x,y,text,col='#fff',life=1.1,size=8){floats.push({x,y,text,col,life,max:life,size});}
+function toast(text,col='#fff',life=2.2){toasts.push({text,col,life,max:life});if(toasts.length>3)toasts.shift();}
+function burst(x,y,col,n=12,sp=180,size=4){for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(sp*0.3,sp);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:rnd(0.3,0.7),col:Array.isArray(col)?pick(col):col,size});}}
+function eRect(e){return{l:e.x-e.w/2,r:e.x+e.w/2,t:e.y-e.h,b:e.y};}
+function pH(){return (player.crouch||player.slide>0)?30:48;}
+function pRect(){return{l:player.x-12,r:player.x+12,t:player.y-pH(),b:player.y};}
+function overlap(a,b){return a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t;}
+function inRect(x,y,r,pad=0){return x>r.l-pad&&x<r.r+pad&&y>r.t-pad&&y<r.b+pad;}
+function shoulder(){return[player.x+player.face*4,player.y-((player.crouch||player.slide>0)?20:31)];}
+function aimAng(){const[sx,sy]=shoulder();return Math.atan2(mouse.y-sy,mouse.x-sx);}
+function clearPopups(){if(popups)popups.forEach(p=>p.el.remove());popups=[];}
+
+/* ================= SPAWNING ================= */
+const DEF={malware:{hp:6,w:44,h:46},phishing:{hp:3,w:40,h:44},brute:{hp:16,w:72,h:80},dos:{hp:1,w:18,h:18},intercept:{hp:4,w:42,h:36},sql:{hp:6,w:42,h:48}};
+let gid=0;
+function mkE(type,o={}){const d=DEF[type];const e=Object.assign({type,hp:d.hp,maxhp:d.hp,w:d.w,h:d.h,x:W+40,y:GROUND,t:0,flash:0,stun:0,state:'walk',timer:0,baseT:0,face:-1,neT:0,fire:rnd(1.5,2.5)},o);enemies.push(e);return e;}
+function spawn(kind){
+ if(kind==='phishgroup'){const g=++gid,n=3,real=Math.floor(Math.random()*(n+1));
+  for(let i=0;i<=n;i++)mkE('phishing',{group:g,clone:i!==real,x:W+40+i*70,baseY:rnd(330,440),ph:rnd(0,6),shuffle:3.5,fire:rnd(2,4)});}
+ else if(kind==='dos')mkE('dos',{spd:rnd(120,190),ph:rnd(0,6),v:Math.random()<0.5,hitCd:0,x:W+rnd(10,60)});
+ else if(kind==='intercept')mkE('intercept',{y:300,offY:0,curOff:0,dodgeCd:0,drain:1.2,ph:rnd(0,6),fire:2});
+ else if(kind==='brute')mkE('brute',{guess:'password',guessT:0});
+ else mkE(kind);
+}
+
+/* ================= COMBAT ================= */
+function canHurt(e,wid){switch(e.type){
+ case 'malware':return wid==='antimalware';case 'phishing':return wid==='spyglass';case 'brute':return wid==='password';
+ case 'dos':return wid==='firewall';case 'intercept':return wid==='encrypt';case 'sql':return e.exposed>0||wid==='pentest';}return false;}
+function noEffect(e){
+ if(e.neT>0)return;e.neT=0.35;SFX.tink();wrongHits++;wrongStreak++;
+ if(e.type==='sql'&&WEAP[curW].id!=='pentest')float(e.x,e.y-e.h-14,'VALIDATE FIRST! (BLOCK)','#5cff8a',1.2);
+ else float(e.x,e.y-e.h-14,'NO EFFECT!','#b9b4d0',0.9);
+ if(wrongStreak>=3&&hintCd<=0){toast('WRONG DEFENCE! Press E to read your weapons','#ff4d6d',3);wrongStreak=0;hintCd=7;}
+}
+function applyHit(e,wid,dmg){
+ if(e.dead)return;
+ if(e.clone){if(wid==='spyglass'){e.dead=true;burst(e.x,e.y-22,['#5b6cff','#9aa8ff','#fff'],14);float(e.x,e.y-50,'FAKE!','#ffd23f');SFX.hit();}else noEffect(e);return;}
+ if(!canHurt(e,wid)){noEffect(e);return;}
+ wrongStreak=0;e.hp-=dmg;e.flash=0.1;SFX.hit();burst(e.x,e.y-e.h/2,'#ffffff',5,120,3);
+ if(e.hp<=0)kill(e);
+}
+function kill(e){
+ e.dead=true;const T=THREATS[e.type];score+=T.score;kills++;
+ burst(e.x,e.y-e.h/2,e.type==='brute'?['#7a7f8c','#ffcc00','#c25b1f']:e.type==='sql'?['#5cff3a','#0b3d00']:e.type==='phishing'?['#5b6cff','#00ffcc']:e.type==='intercept'?['#20c0a0','#ff2266','#fff']:['#ff3355','#ffe14d','#ff9a00'],e.type==='dos'?8:26,e.type==='dos'?150:260,e.type==='dos'?3:5);
+ float(e.x,e.y-e.h-6,'+'+T.score,'#ffd23f',1);
+ if(e.type==='dos')tone(600,0.04,'square',0.02);else{SFX.kill();shake=Math.max(shake,e.type==='brute'?10:4);}
+ const c=codex[e.type];c.kills++;
+ if(!c.unlocked){c.unlocked=true;toast(`NEW INDEX FILE: ${T.name} (press I)`,'#2ef2ff',3);setTimeout(SFX.unlock,200);}
+ if(e.type==='phishing')enemies.forEach(o=>{if(o.group===e.group&&o.clone&&!o.dead){o.dead=true;burst(o.x,o.y-22,['#5b6cff','#9aa8ff'],10);float(o.x,o.y-50,'CLONE GONE','#9aa8ff');}});
+}
+function damageBase(n,e,msg){
+ if(state!=='play')return;base.hp=Math.max(0,base.hp-n);base.flash=0.25;
+ if(msg)float(BASE_X-40,GROUND-270,msg,'#ff4d6d',1.3);
+ burst(BASE_X,rnd(GROUND-200,GROUND-40),['#ff3355','#ffd23f'],6,140,3);tone(120,0.12,'square',0.05);
+ if(base.hp<=0)endGame(false,'HOMEBASE WAS COMPROMISED');
+}
+function hurtPlayer(dmg,srcX,kind,src){
+ if(player.inv>0||state!=='play')return;
+ const facing=(srcX-player.x)*player.face>0;
+ if(player.blocking&&facing){
+  if(kind==='malware'&&WEAP[curW].id==='antimalware'){float(player.x,player.y-64,'BLOCKED!','#7fb2ff');SFX.block();burst(player.x+player.face*20,player.y-28,'#7fb2ff',8,150,3);if(src){src.state='rec';src.timer=0.8;src.x+=-player.face*-30;}return;}
+  dmg=Math.ceil(dmg*0.5);float(player.x,player.y-64,'HALF BLOCK','#b9b4d0',0.8);SFX.block();
+ }
+ player.hp-=dmg;player.inv=0.7;shake=Math.max(shake,6);SFX.hurt();burst(player.x,player.y-26,['#ff3355','#fff'],8,150,3);
+ if(player.hp<=0)loseLife();
+}
+function loseLife(){
+ player.lives--;player.hp=0;
+ if(player.lives<=0){endGame(false,'THE LAST CYBER RANGER HAS FALLEN');return;}
+ burst(player.x,player.y-24,['#2fae93','#e6e9f5','#1fd2ff'],30,260,5);
+ Object.assign(player,{x:180,y:GROUND,vx:0,vy:0,hp:100,inv:2.2,poison:0,cloaked:false,stamina:100,exhausted:false,slide:0});
+ eBul=[];toast(`LIFE LOST! ${player.lives} LEFT`,'#ff4d6d',2.2);SFX.life();
+}
+function spawnBolt(w){
+ const[sx,sy]=shoulder(),a=aimAng(),sp=w.id==='pentest'?520:720;
+ pBul.push({x:sx+Math.cos(a)*20,y:sy+Math.sin(a)*20,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,wid:w.id,dmg:w.dmg,kind:'bolt',col:w.col,life:w.id==='pentest'?0.4:1.4});SFX.shoot();
+}
+function spawnRocket(){const[sx,sy]=shoulder(),a=aimAng();pBul.push({x:sx+Math.cos(a)*26,y:sy+Math.sin(a)*26,vx:Math.cos(a)*470,vy:Math.sin(a)*470,wid:'firewall',dmg:3,kind:'rocket',col:'#ff5533',life:2.2});SFX.rocket();}
+function explode(x,y,direct){
+ SFX.boom();shake=Math.max(shake,7);burst(x,y,['#ff5533','#ffd23f','#ff9a00','#fff'],30,320,5);
+ parts.push({ring:true,x,y,life:0.3,max:0.3,r:80});
+ if(direct&&!canHurt(direct,'firewall')&&!direct.clone)noEffect(direct);
+ enemies.forEach(e=>{if(e.dead)return;const r=eRect(e);const cx=clamp(x,r.l,r.r),cy=clamp(y,r.t,r.b);if(Math.hypot(cx-x,cy-y)<80&&canHurt(e,'firewall')&&!e.clone)applyHit(e,'firewall',3);});
+}
+function melee(w){
+ const[sx,sy]=shoulder(),a=aimAng();slashes.push({x:sx,y:sy,a,life:0.16,max:0.16,col:w.id==='antimalware'?'#ffffff':w.col});
+ w.id==='antimalware'?SFX.slash():tone(500,0.06,'triangle',0.05,-200);
+ enemies.forEach(e=>{if(e.dead)return;const r=eRect(e);const cx=clamp(sx,r.l,r.r),cy=clamp(sy,r.t,r.b);const d=Math.hypot(cx-sx,cy-sy);
+  if(d>74)return;let da=Math.atan2((r.t+r.b)/2-sy,e.x-sx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<1.3||d<20)applyHit(e,w.id,w.id==='antimalware'?2:1);});
+}
+
+/* ================= PHISHING POPUPS ================= */
+function spawnPopup(){
+ if(popups.length>=2)return;const s=pick(SCAMS),d=document.createElement('div');d.className='pop';
+ d.innerHTML=`<div class="bar"><span>${s[0]}</span><span>X</span></div><div class="body">${s[1]}<span class="cta">${s[2]}</span></div><div class="stamp">SCAM DETECTED<br>CLICK TO REPORT</div>`;
+ d.style.left=rnd(18,60)+'%';d.style.top=rnd(14,48)+'%';
+ const o={el:d,life:6};
+ d.addEventListener('mousedown',ev=>{ev.preventDefault();ev.stopPropagation();if(state!=='play')return;clickPopup(o);});
+ $('popups').appendChild(d);popups.push(o);SFX.pick();
+}
+function clickPopup(o){
+ o.life=0;
+ if(WEAP[curW].id==='spyglass'){score+=50;toast('SCAM REPORTED +50','#5cff8a',1.8);SFX.block();}
+ else{player.hp-=15;player.inv=0.4;toast('YOU GOT PHISHED! Never click unexpected pop-ups','#ff4d6d',3);SFX.phish();shake=6;
+  burst(player.x,player.y-26,['#5b6cff','#ff66cc'],12,180,3);if(player.hp<=0)loseLife();}
+}
+
+/* ================= UPDATE ================= */
+function update(dt){
+ time+=dt;
+ for(const r of rain){r.y+=r.s*dt;r.x-=r.s*0.15*dt;if(r.y>GROUND){r.y=rnd(-40,0);r.x=rnd(0,W+80);}}
+ if(Math.random()<0.002)lightning=0.25;if(lightning>0)lightning-=dt;
+ if(state!=='play')return;
+ const p=player,w=WEAP[curW];
+ hintCd-=dt;base.flash-=dt;shake=Math.max(0,shake-dt*25);
+
+ // ---- waves ----
+ const wv=WAVES[waveIdx];waveT+=dt;
+ while(spawnIdx<wv.spawns.length&&waveT>=wv.spawns[spawnIdx][0]){spawn(wv.spawns[spawnIdx][1]);spawnIdx++;}
+ if(clearT<0&&spawnIdx>=wv.spawns.length&&enemies.length===0){
+  clearT=2.6;const bonus=150*(waveIdx+1);score+=bonus;p.hp=Math.min(100,p.hp+30);p.poison=0;eBul=[];clearPopups();
+  toast(`WAVE CLEARED! +${bonus}`,'#5cff8a',2.4);SFX.wave();
+ }
+ if(clearT>=0){clearT-=dt;if(clearT<0){if(waveIdx+1>=WAVES.length){endGame(true,'ALL THREATS NEUTRALISED');return;}showBrief(waveIdx+1);return;}}
+
+ // ---- player movement ----
+ let ax=(keys.d?1:0)-(keys.a?1:0);
+ p.lastInputs=[keys.w&&'W',keys.a&&'A',keys.s&&'S',keys.d&&'D',mouse.L&&'FIRE'].filter(Boolean).join('+')||'IDLE';
+ const wantBlock=keys[' ']&&!p.exhausted;
+ p.blocking=wantBlock&&p.stamina>0;
+ if(p.blocking){p.stamina-=(w.id==='pentest'?18:38)*dt;if(p.stamina<=0){p.stamina=0;p.exhausted=true;p.blocking=false;float(p.x,p.y-64,'BLOCK TIRED','#5aa9ff',0.8);}}
+ else{p.stamina=Math.min(100,p.stamina+30*dt);if(p.exhausted&&p.stamina>35)p.exhausted=false;}
+ if(keys.s&&p.onGround&&Math.abs(p.vx)>180&&p.slide<=0&&!p.crouch){p.slide=0.42;p.vx=Math.sign(p.vx)*440;tone(300,0.1,'triangle',0.03,-150);}
+ p.crouch=!!keys.s&&p.onGround;
+ if(p.slide>0){p.slide-=dt;p.vx*=Math.pow(0.2,dt);burst(p.x,p.y-2,'#2ef2ff',1,40,2);}
+ else{const sp=p.blocking?110:p.crouch?90:230;p.vx=ax*sp;}
+ if(keys.w&&p.onGround&&!p.crouch){p.vy=-640;p.onGround=false;tone(500,0.07,'square',0.03,300);}
+ p.vy+=1750*dt;const oldY=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.onGround=false;
+ if(p.y>=GROUND){p.y=GROUND;p.vy=0;p.onGround=true;}
+ for(const pl of PLATS){if(p.vy>=0&&oldY<=pl.y&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){p.y=pl.y;p.vy=0;p.onGround=true;}}
+ p.x=clamp(p.x,BASE_X+18,W-16);
+ p.face=mouse.x>=p.x?1:-1;
+ p.inv-=dt;p.cd-=dt;p.mcd-=dt;p.lockCd-=dt;p.wallCd-=dt;p.hintT-=dt;
+ if(p.poison>0){p.poison-=dt;p.hp-=p.poisonRate*dt;if(Math.random()<dt*8)parts.push({x:p.x+rnd(-10,10),y:p.y-rnd(10,40),vx:0,vy:-40,life:0.6,col:'#5cff3a',size:3});if(p.hp<=0)loseLife();}
+ if(p.cloaked){p.energy-=22*dt;if(p.energy<=0){p.energy=0;p.cloaked=false;float(p.x,p.y-64,'CLOAK DOWN','#c77dff');}}
+ else p.energy=Math.min(100,p.energy+12*dt);
+
+ // ---- attacks ----
+ if(!p.blocking){
+  if(mouse.L&&p.cd<=0){
+   if(!w.left){p.cd=0.4;if(p.hintT<=0){float(p.x,p.y-66,'SWORD = RIGHT CLICK','#ffffff',1);p.hintT=1.5;}}
+   else{p.cd=w.cd;w.left==='rocket'?spawnRocket():spawnBolt(w);}
+  }
+  if(w.right==='melee'&&mouse.R&&p.mcd<=0){melee(w);p.mcd=w.id==='antimalware'?0.3:0.45;}
+  if(mouse.Rp){
+   if(w.right==='lockout'){if(p.lockCd<=0){fields.push({x:p.x+p.face*70,life:3.2});p.lockCd=7;SFX.field();}else float(p.x,p.y-64,'RECHARGING','#b9b4d0',0.6);}
+   else if(w.right==='wall'){if(p.wallCd<=0){walls.push({x:clamp(p.x+p.face*80,BASE_X+30,W-30),life:6.5});p.wallCd=9;SFX.field();}else float(p.x,p.y-64,'RECHARGING','#b9b4d0',0.6);}
+   else if(w.right==='cloak'){if(!p.cloaked&&p.energy>15){p.cloaked=true;tone(900,0.2,'sine',0.05,-600);float(p.x,p.y-64,'ENCRYPTED','#c77dff');}else if(p.cloaked){p.cloaked=false;}}
+  }
+ }
+ mouse.Rp=false;
+
+ // ---- player bullets ----
+ for(const b of pBul){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+  if(b.kind==='rocket'){parts.push({x:b.x,y:b.y,vx:rnd(-20,20),vy:rnd(-20,20),life:0.3,col:pick(['#ffd23f','#ff9a00','#777']),size:4});}
+  if(b.x<0||b.x>W||b.y<-40||b.life<=0){b.dead=true;continue;}
+  if(b.y>=GROUND){b.dead=true;if(b.kind==='rocket')explode(b.x,GROUND-6);continue;}
+  for(const e of enemies){if(e.dead)continue;if(inRect(b.x,b.y,eRect(e),4)){b.dead=true;if(b.kind==='rocket')explode(b.x,b.y,e);else applyHit(e,b.wid,b.dmg);break;}}
+ }
+ pBul=pBul.filter(b=>!b.dead);
+
+ // ---- enemies ----
+ for(const e of enemies){if(!e.dead)updEnemy(e,dt);}
+ // phishing shuffle
+ for(const e of enemies){if(e.type==='phishing'&&!e.clone&&!e.dead){e.shuffle-=dt;if(e.shuffle<=0){e.shuffle=rnd(3,4.5);const cl=enemies.filter(o=>o.group===e.group&&o.clone&&!o.dead);
+   if(cl.length){const o=pick(cl);[e.x,o.x]=[o.x,e.x];[e.baseY,o.baseY]=[o.baseY,e.baseY];burst(e.x,e.y-22,'#9aa8ff',8,100,3);burst(o.x,o.y-22,'#9aa8ff',8,100,3);tone(1400,0.05,'sine',0.03,-800);}}}}
+ enemies=enemies.filter(e=>!e.dead);
+ // popups
+ if(enemies.some(e=>e.type==='phishing'&&!e.clone)){popT-=dt;if(popT<=0){popT=rnd(4.5,7);spawnPopup();}}
+ const spy=w.id==='spyglass';
+ for(const o of popups){o.life-=dt;o.el.classList.toggle('det',spy);if(o.life<=0)o.el.remove();}
+ popups=popups.filter(o=>o.life>0);
+
+ // ---- enemy bullets ----
+ const pr=pRect();
+ for(const b of eBul){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=(b.g||0)*dt;b.life-=dt;
+  if(b.x<-20||b.x>W+20||b.y>GROUND||b.life<=0){b.dead=true;if(b.y>GROUND-4&&b.type==='payload')burst(b.x,GROUND-2,'#5cff3a',5,80,3);continue;}
+  if(inRect(b.x,b.y,pr,b.r||4)){b.dead=true;enemyBulletHit(b);}
+ }
+ eBul=eBul.filter(b=>!b.dead);
+ // fields & walls
+ fields.forEach(f=>f.life-=dt);fields=fields.filter(f=>f.life>0);
+ walls.forEach(f=>f.life-=dt);walls=walls.filter(f=>f.life>0);
+ slashes.forEach(s=>s.life-=dt);slashes=slashes.filter(s=>s.life>0);
+ // particles / floats / toasts
+ for(const q of parts){q.life-=dt;if(!q.ring){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=400*dt;}}parts=parts.filter(q=>q.life>0);
+ for(const f of floats){f.life-=dt;f.y-=30*dt;}floats=floats.filter(f=>f.life>0);
+ for(const t of toasts)t.life-=dt;toasts=toasts.filter(t=>t.life>0);
+}
+
+function enemyBulletHit(b){
+ const p=player;if(p.inv>0)return;
+ const facing=(b.x-p.x)*p.face>0||(b.vx*p.face<0);
+ if(b.type==='payload'){
+  if(p.blocking&&facing){float(p.x,p.y-66,'INPUT VALIDATED!','#5cff8a',1.2);SFX.block();burst(b.x,b.y,['#5cff3a','#fff'],10,160,3);
+   if(b.src&&!b.src.dead){b.src.exposed=4.5;float(b.src.x,b.src.y-70,'EXPOSED!','#ffd23f',1.2);}return;}
+  const arm=WEAP[curW].id==='pentest';p.poison=arm?2:4;p.poisonRate=arm?2:6;
+  float(p.x,p.y-66,arm?'ARMOUR RESISTS':'POISONED!','#5cff3a',1.1);SFX.poison();p.inv=0.4;p.hp-=arm?2:5;if(p.hp<=0)loseLife();return;
+ }
+ if(b.type==='fakehook'){float(p.x,p.y-66,'IT WAS FAKE...','#9aa8ff',0.9);return;}
+ hurtPlayer(b.dmg,b.x-b.vx*0.05,b.type,null);
+}
+
+function updEnemy(e,dt){
+ e.t+=dt;e.flash-=dt;e.neT-=dt;
+ const atBase=e.x-e.w/2<=BASE_X+4,p=player;
+ switch(e.type){
+ case 'malware':{
+  if(e.state==='wind'){e.timer-=dt;if(e.timer<=0){e.state='rec';e.timer=0.55;e.x+=e.face*14;const dx=p.x-e.x;if(Math.abs(dx)<70&&Math.abs(p.y-e.y)<56)hurtPlayer(14,e.x,'malware',e);tone(200,0.08,'sawtooth',0.05);}break;}
+  if(e.state==='rec'){e.timer-=dt;if(e.timer<=0)e.state='walk';break;}
+  const dx=p.x-e.x,near=Math.abs(dx)<270&&p.y>GROUND-70;
+  if(near&&Math.abs(dx)<58){e.state='wind';e.timer=0.45;e.face=Math.sign(dx)||-1;break;}
+  if(atBase&&!near){e.baseT-=dt;if(e.baseT<=0){damageBase(8,e,'FILES CORRUPTED');e.baseT=1.1;}break;}
+  const dir=near?Math.sign(dx)||-1:-1;e.face=dir;e.x+=dir*78*dt;e.x=Math.max(e.x,BASE_X+e.w/2);break;}
+ case 'phishing':{
+  e.y=e.baseY+Math.sin(e.t*2.2+e.ph)*10;
+  if(!atBase)e.x-=32*dt;
+  else if(!e.clone){e.baseT-=dt;if(e.baseT<=0){damageBase(6,e,'PASSWORDS STOLEN');e.baseT=1.8;}}
+  e.fire-=dt;if(e.fire<=0&&e.x<W-10){e.fire=rnd(2.4,3.8);const sx=e.x,sy=e.y-26,a=Math.atan2(p.y-26-sy,p.x-sx);
+   eBul.push({x:sx,y:sy,vx:Math.cos(a)*240,vy:Math.sin(a)*240,type:e.clone?'fakehook':'hook',dmg:8,r:6,life:4});}
+  break;}
+ case 'brute':{
+  e.guessT-=dt;if(e.guessT<=0){e.guess=pick(GUESSES);e.guessT=0.22;}
+  if(e.stun>0){e.stun-=dt;break;}
+  if(e.state==='wind'){e.timer-=dt;if(e.timer<=0){e.state='rec';e.timer=1.1;shake=Math.max(shake,9);SFX.boom();burst(e.x-30,GROUND-4,['#7a7f8c','#c25b1f'],16,220,4);
+    if(Math.abs(p.x-e.x)<105&&p.y>GROUND-70)hurtPlayer(24,e.x,'brute',e);}break;}
+  if(e.state==='rec'){e.timer-=dt;if(e.timer<=0)e.state='walk';break;}
+  for(const f of fields){if(Math.abs(e.x-f.x)<e.w/2+10){e.stun=2.6;e.x+=50;f.life=Math.min(f.life,0.4);float(e.x,e.y-e.h-24,'ACCOUNT LOCKED!','#7fb2ff',1.4);SFX.block();burst(f.x,GROUND-70,'#3b82ff',14,200,3);break;}}
+  if(e.stun>0)break;
+  if(Math.abs(p.x-e.x)<88&&p.y>GROUND-70){e.state='wind';e.timer=0.85;break;}
+  if(atBase){e.baseT-=dt;if(e.baseT<=0){damageBase(14,e,'PASSWORD CRACKED');e.baseT=1.6;shake=6;}}
+  else e.x-=30*dt;break;}
+ case 'dos':{
+  e.y=GROUND-Math.abs(Math.sin(e.t*10+e.ph))*10;
+  let nx=e.x-e.spd*dt;
+  for(const f of walls){const fx=f.x+12;if(e.x>=fx-2&&nx<fx){nx=fx+rnd(0,4);}}
+  e.x=nx;e.hitCd-=dt;
+  if(e.hitCd<=0&&overlap(eRect(e),pRect())){hurtPlayer(4,e.x,'dos',e);e.hitCd=0.8;}
+  if(atBase){damageBase(2,e,null);e.dead=true;burst(e.x,e.y-8,'#ff9a00',5,100,3);}
+  break;}
+ case 'intercept':{
+  const side=p.x<560?1:-1,tx=clamp(p.x+side*330,170,920);
+  e.x+=(tx-e.x)*Math.min(1,dt*1.1);e.dodgeCd-=dt;
+  if(!p.cloaked&&e.dodgeCd<=0){for(const b of pBul){if(b.vx*(e.x-b.x)>0&&Math.abs(e.x-b.x)<170&&Math.abs((e.y-18)-b.y)<46){
+    if(Math.random()<0.88){e.offY=(e.curOff>0?-1:1)*rnd(75,110);float(e.x,e.y-48,'PREDICTED!','#ff2266',0.7);}e.dodgeCd=0.4;break;}}}
+  e.offY*=Math.pow(0.6,dt);e.curOff+=(e.offY-e.curOff)*Math.min(1,dt*12);
+  e.y=clamp(300+e.curOff+Math.sin(e.t*2+e.ph)*12,150,430);
+  e.fire-=dt;if(e.fire<=0){e.fire=1.6;const sx=e.x,sy=e.y-18;let tx2,ty2;
+   if(!p.cloaked){const dist=Math.hypot(p.x-sx,p.y-24-sy),t=dist/340;tx2=p.x+p.vx*t;ty2=Math.min(GROUND-12,p.y-24+(p.onGround?0:p.vy*t*0.4));}
+   else{tx2=rnd(150,900);ty2=GROUND-20;}
+   const a=Math.atan2(ty2-sy,tx2-sx);eBul.push({x:sx,y:sy,vx:Math.cos(a)*340,vy:Math.sin(a)*340,type:'sniff',dmg:10,r:4,life:3});tone(1500,0.05,'sine',0.03,500);}
+  e.drain-=dt;if(e.drain<=0){e.drain=1.4;damageBase(1,e,null);parts.push({x:BASE_X-30,y:GROUND-180,vx:rnd(80,140),vy:-rnd(60,120),life:0.8,col:'#20c0a0',size:3});}
+  break;}
+ case 'sql':{
+  if(e.exposed>0)e.exposed-=dt;
+  if(atBase){e.baseT-=dt;if(e.baseT<=0){damageBase(12,e,'DROP TABLE users;--');e.baseT=2;}}
+  else{const d=e.x-p.x;if(!(d>0&&d<230))e.x-=42*dt;}
+  e.fire-=dt;if(e.fire<=0){e.fire=rnd(2.3,3.1);const sx=e.x,sy=e.y-30,a=Math.atan2(p.y-26-sy,p.x-sx);
+   eBul.push({x:sx,y:sy,vx:Math.cos(a)*250,vy:Math.sin(a)*250,type:'payload',src:e,r:6,life:4,txt:pick(["' OR 1=1--","DROP TABLE","'; --","UNION SELECT"])});tone(260,0.12,'sine',0.04,200);}
+  break;}
+ }
+}
+
+/* ================= DRAW ================= */
+function txt(s,x,y,col='#fff',size=10,align='left',shadow=true){ctx.font=size+'px '+FONT;ctx.textAlign=align;ctx.textBaseline='alphabetic';if(shadow){ctx.fillStyle='#000';ctx.fillText(s,x+2,y+2);}ctx.fillStyle=col;ctx.fillText(s,x,y);}
+function bar(x,y,w,h,f,col,back='#2a1d48'){ctx.fillStyle='#000';ctx.fillRect(x-2,y-2,w+4,h+4);ctx.fillStyle=back;ctx.fillRect(x,y,w,h);ctx.fillStyle=col;ctx.fillRect(x,y,Math.round(w*clamp(f,0,1)),h);}
+function heart(x,y,on){const m=[".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."];ctx.fillStyle=on?'#ff3355':'#3a2a4a';m.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='r')ctx.fillRect(x+i*3,y+j*3,3,3);}));}
+
+function drawBase(){
+ const hp=base.hp/100,fl=base.flash>0;
+ // energy wall
+ for(let y=GROUND-260;y<GROUND;y+=6){ctx.globalAlpha=(0.15+0.35*hp)*(0.6+0.4*Math.sin(time*6+y*0.1));ctx.fillStyle=fl?'#ff3355':'#2ef2ff';ctx.fillRect(BASE_X,y,4,3);}
+ ctx.globalAlpha=1;
+ // tower
+ ctx.fillStyle='#2c2650';ctx.fillRect(22,GROUND-118,58,118);ctx.fillStyle='#3d3570';ctx.fillRect(26,GROUND-114,50,110);
+ for(let i=0;i<5;i++){ctx.fillStyle='#1a1535';ctx.fillRect(32,GROUND-100+i*12,38,4);}
+ ctx.fillStyle=Math.sin(time*8)>0?'#5cff8a':'#1f6b3a';ctx.fillRect(34,GROUND-24,6,6);ctx.fillStyle='#ffd23f';ctx.fillRect(46,GROUND-24,6,6);
+ // monitor
+ ctx.fillStyle='#4a4470';ctx.fillRect(44,GROUND-134,14,16);
+ ctx.fillStyle=fl?'#ff6680':'#cfc8e8';ctx.fillRect(4,GROUND-222,94,90);ctx.fillStyle='#8f88b0';ctx.fillRect(4,GROUND-136,94,4);
+ ctx.fillStyle='#03140a';ctx.fillRect(12,GROUND-214,78,70);
+ const sc=hp>0.6?'#5cff8a':hp>0.3?'#ffd23f':'#ff3355';
+ ctx.globalAlpha=0.35;ctx.fillStyle=sc;for(let i=0;i<6;i++){const w=((Math.sin(i*7+Math.floor(time*4))+1)*20+6)|0;ctx.fillRect(16,GROUND-210+i*11,w,3);}ctx.globalAlpha=1;
+ ctx.fillStyle=sc;ctx.fillRect(38,GROUND-196,6,8);ctx.fillRect(58,GROUND-196,6,8);
+ if(hp>0.6){ctx.fillRect(36,GROUND-172,30,4);ctx.fillRect(32,GROUND-176,4,4);ctx.fillRect(66,GROUND-176,4,4);}
+ else if(hp>0.3)ctx.fillRect(34,GROUND-172,34,4);
+ else{ctx.fillRect(36,GROUND-176,30,4);ctx.fillRect(32,GROUND-172,4,4);ctx.fillRect(66,GROUND-172,4,4);}
+ txt('HOMEBASE',51,GROUND-248,'#2ef2ff',8,'center');
+ bar(10,GROUND-240,82,6,hp,sc);
+}
+function drawPlats(){for(const pl of PLATS){ctx.fillStyle='#2a1d48';ctx.fillRect(pl.x,pl.y,pl.w,12);ctx.fillStyle='#ff2e88';ctx.fillRect(pl.x,pl.y,pl.w,3);ctx.fillStyle='#14061f';for(let x=pl.x+6;x<pl.x+pl.w;x+=20)ctx.fillRect(x,pl.y+6,8,3);ctx.fillStyle='#3a2a6a';ctx.fillRect(pl.x+10,pl.y+12,4,8);ctx.fillRect(pl.x+pl.w-14,pl.y+12,4,8);}}
+function drawFields(){
+ for(const f of fields){const a=Math.min(1,f.life*2);ctx.globalAlpha=0.3*a;ctx.fillStyle='#3b82ff';ctx.fillRect(f.x-10,GROUND-150,20,150);ctx.globalAlpha=0.8*a;ctx.fillStyle='#9cc3ff';
+  for(let y=GROUND-150;y<GROUND;y+=10)ctx.fillRect(f.x-10+((y/10+Math.floor(time*10))%2)*10,y,10,2);
+  ctx.fillStyle='#ffd23f';ctx.fillRect(f.x-6,GROUND-172,12,10);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.strokeRect(f.x-4,GROUND-180,8,8);ctx.globalAlpha=1;txt('LOCKOUT',f.x,GROUND-186,'#9cc3ff',7,'center');}
+ for(const f of walls){const a=Math.min(1,f.life*2);ctx.globalAlpha=a;
+  for(let y=0;y<9;y++)for(let x=0;x<2;x++){ctx.fillStyle=(x+y)%2?'#b8341f':'#d9482a';ctx.fillRect(f.x-12+x*12,GROUND-(y+1)*10,11,9);}
+  for(let i=0;i<4;i++){ctx.fillStyle=pick(['#ffd23f','#ff9a00','#ff5533']);ctx.fillRect(f.x-12+i*6,GROUND-90-rnd(4,16),6,8);}
+  ctx.globalAlpha=1;txt('FIREWALL',f.x,GROUND-112,'#ff9a3c',7,'center');}
+}
+function drawEnemy(e){
+ const spy=WEAP[curW].id==='spyglass';const s=SPR[e.type==='dos'?(e.v?'dos2':'dos'):e.type];
+ let alpha=1,ox=0,oy=0;
+ if(e.clone&&spy){alpha=0.3+0.15*Math.sin(time*20);if(Math.random()<0.25)ox=rnd(-5,5);}
+ if(e.state==='wind'){ox+=rnd(-2,2);}
+ if(e.stun>0){ox+=Math.sin(time*40)*2;}
+ const img=e.flash>0?s.white:s.img;
+ ctx.save();ctx.globalAlpha=alpha;ctx.translate(Math.round(e.x+ox),Math.round(e.y+oy));if(e.face>0&&e.type!=='dos')ctx.scale(-1,1);
+ ctx.drawImage(img,-img.width/2,-img.height);ctx.restore();ctx.globalAlpha=1;
+ const top=e.y-e.h-8;
+ if(e.type==='phishing'){
+  if(spy){if(e.clone)txt('FAKE',e.x,top,'#9aa8ff',7,'center');else{txt('PHISHER',e.x,top,'#ff4d6d',7,'center');ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.strokeRect(e.x-26,e.y-50,52,54);ctx.setLineDash([]);}}
+  else txt('TrustedBank',e.x,top,'#9cd6ff',7,'center');
+ }
+ if(e.type==='brute'){txt(e.stun>0?'LOCKED OUT':'TRY: '+e.guess,e.x,top,e.stun>0?'#7fb2ff':'#ffcc00',7,'center');}
+ if(e.type==='intercept'){txt(player.cloaked?'I SEE: ????':'I SEE: '+player.lastInputs,e.x,top,player.cloaked?'#c77dff':'#ff2266',7,'center');}
+ if(e.type==='sql'&&e.exposed>0){ctx.strokeStyle=Math.sin(time*20)>0?'#ffd23f':'#fff';ctx.lineWidth=2;ctx.strokeRect(e.x-e.w/2-4,e.y-e.h-4,e.w+8,e.h+8);txt('EXPOSED',e.x,top,'#ffd23f',7,'center');}
+ if(e.state==='wind')txt('!',e.x,top-14,'#ff3355',14,'center');
+ if(e.maxhp>1&&e.hp<e.maxhp&&!e.clone)bar(e.x-18,e.y+5,36,3,e.hp/e.maxhp,'#ff3355');
+}
+function drawPlayer(){
+ const p=player;if(p.inv>0&&!p.cloaked&&Math.floor(time*20)%2)return;
+ const low=p.crouch||p.slide>0;
+ const s=low?SPR.p_crouch:!p.onGround?SPR.p_run1:Math.abs(p.vx)>10?(Math.floor(time*9)%2?SPR.p_run1:SPR.p_run2):SPR.p_idle;
+ const a=p.cloaked?0.22+0.1*Math.sin(time*12):1;
+ ctx.save();ctx.globalAlpha=a;ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);
+ const img=p.poison>0&&Math.floor(time*8)%2?(s.green||(s.green=tint(s.img,'#5cff3a'))):s.img;ctx.drawImage(img,-img.width/2,-img.height);ctx.restore();
+ // weapon
+ const[sx,sy]=shoulder(),ang=aimAng(),w=WEAP[curW];
+ ctx.save();ctx.globalAlpha=a;ctx.translate(sx,sy);ctx.rotate(ang);if(Math.cos(ang)<0)ctx.scale(1,-1);
+ switch(w.id){
+  case 'antimalware':ctx.fillStyle='#ffd23f';ctx.fillRect(0,-4,6,8);ctx.fillStyle='#e8f0ff';ctx.fillRect(6,-2,28,4);ctx.fillStyle='#fff';ctx.fillRect(30,-2,4,2);break;
+  case 'spyglass':ctx.fillStyle='#8a6a2a';ctx.fillRect(0,-3,10,6);ctx.fillStyle='#c9a54a';ctx.fillRect(10,-4,12,8);ctx.fillStyle='#2ef2ff';ctx.fillRect(22,-4,3,8);break;
+  case 'password':ctx.fillStyle='#9aa0b8';ctx.fillRect(0,-4,22,8);ctx.fillRect(4,4,5,6);ctx.fillStyle='#ff9a3c';ctx.fillRect(22,-2,4,4);break;
+  case 'firewall':ctx.fillStyle='#6b7a3a';ctx.fillRect(-10,-5,34,10);ctx.fillStyle='#ff5533';ctx.fillRect(24,-4,6,8);ctx.fillStyle='#333';ctx.fillRect(2,5,5,6);break;
+  case 'encrypt':ctx.fillStyle='#7a3fb0';ctx.fillRect(0,-4,16,8);ctx.fillStyle='#ffd23f';ctx.fillRect(16,-2,6,4);ctx.fillRect(20,-2,2,6);break;
+  case 'pentest':ctx.fillStyle='#2e8f52';ctx.fillRect(0,-3,14,6);ctx.fillStyle='#5cff8a';ctx.fillRect(14,-2,10,4);break;
+ }
+ ctx.restore();
+ // shield/armour on arm or blocking barrier
+ if(w.id==='antimalware'&&!p.blocking){ctx.fillStyle='#3b82ff';ctx.fillRect(p.x-p.face*14-4,p.y-(low?26:36),8,14);ctx.fillStyle='#fff';ctx.fillRect(p.x-p.face*14-1,p.y-(low?24:34),2,10);}
+ if(p.blocking){const bx=p.x+p.face*20,col=w.id==='antimalware'?'#3b82ff':w.id==='pentest'?'#5cff8a':'#9aa0b8',bh=low?34:50;
+  ctx.globalAlpha=0.85;ctx.fillStyle=col;ctx.fillRect(bx-4,p.y-bh,8,bh);ctx.fillStyle='#fff';ctx.fillRect(bx-1,p.y-bh+8,2,bh-16);ctx.globalAlpha=1;}
+ if(w.id==='pentest'){ctx.strokeStyle='#5cff8a';ctx.globalAlpha=0.35;ctx.lineWidth=2;ctx.strokeRect(p.x-15,p.y-pH()-3,30,pH()+3);ctx.globalAlpha=1;}
+}
+function drawBullets(){
+ for(const b of pBul){if(b.kind==='rocket'){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.vy,b.vx));ctx.fillStyle='#6b7a3a';ctx.fillRect(-10,-4,14,8);ctx.fillStyle='#ff5533';ctx.fillRect(4,-3,6,6);ctx.restore();}
+  else{ctx.fillStyle=b.col;ctx.fillRect(b.x-4,b.y-3,8,6);ctx.globalAlpha=0.4;ctx.fillRect(b.x-b.vx*0.015-3,b.y-b.vy*0.015-2,6,4);ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillRect(b.x-1,b.y-1,3,3);}}
+ for(const b of eBul){
+  if(b.type==='hook'||b.type==='fakehook'){ctx.fillStyle='#9aa8ff';ctx.fillRect(b.x-2,b.y-8,3,10);ctx.fillRect(b.x-2,b.y,8,3);ctx.fillRect(b.x+4,b.y-4,3,6);}
+  else if(b.type==='sniff'){ctx.fillStyle='#ff2266';ctx.fillRect(b.x-4,b.y-4,8,8);ctx.fillStyle='#fff';ctx.fillRect(b.x-1,b.y-1,3,3);}
+  else if(b.type==='payload'){ctx.fillStyle='#5cff3a';ctx.fillRect(b.x-6,b.y-6,12,12);ctx.fillStyle='#0b3d00';ctx.fillRect(b.x-2,b.y-2,4,4);txt(b.txt,b.x,b.y-10,'#5cff3a',6,'center');}
+ }
+}
+function drawHUD(){
+ const p=player,w=WEAP[curW];
+ for(let i=0;i<3;i++)heart(14+i*26,12,i<p.lives);
+ txt('HP',14,48,'#fff',8);bar(40,40,140,9,p.hp/100,p.hp>30?'#3dff8a':'#ff3b5c');
+ txt('BLK',14,64,'#5aa9ff',7);bar(40,58,140,5,p.stamina/100,p.exhausted?'#555':'#5aa9ff');
+ let yy=80;
+ if(p.poison>0){txt('POISONED',14,yy,Math.floor(time*6)%2?'#5cff3a':'#2e8f1a',8);yy+=14;}
+ if(w.id==='encrypt'||p.cloaked){txt('CLK',14,yy,'#c77dff',7);bar(40,yy-6,140,5,p.energy/100,p.cloaked?'#e0aaff':'#c77dff');}
+ const wv=WAVES[waveIdx];
+ txt(`WAVE ${waveIdx+1}/${WAVES.length}`,W/2,24,'#ffd23f',12,'center');
+ txt(wv.threat==='final'?'ALL THREATS':THREATS[wv.threat].name,W/2,42,'#ff4d6d',8,'center');
+ txt('SCORE '+String(score).padStart(6,'0'),W-14,24,'#fff',11,'right');
+ txt('HI '+String(Math.max(hi,score)).padStart(6,'0'),W-14,42,'#8f86b8',8,'right');
+ txt('E:INFO  I:INDEX  P:PAUSE',W-14,58,'#8f86b8',7,'right');
+ // weapon bar
+ const sw=118,gap=6,tot=6*sw+5*gap,x0=(W-tot)/2,y0=H-54;
+ WEAP.forEach((x,i)=>{const bx=x0+i*(sw+gap),on=i===curW;
+  ctx.fillStyle='#000';ctx.fillRect(bx-2,y0-2,sw+4,48);ctx.fillStyle=on?'#2a0f40':'#120a24';ctx.fillRect(bx,y0,sw,44);
+  if(on){ctx.strokeStyle='#ff2e88';ctx.lineWidth=3;ctx.strokeRect(bx+1,y0+1,sw-2,42);}
+  ctx.drawImage(SPR['i_'+x.id].img,bx+6,y0+10);txt(String(i+1),bx+sw-12,y0+14,on?'#ffd23f':'#6f6698',8,'left',false);
+  txt(x.short,bx+34,y0+28,on?x.col:'#8f86b8',7,'left',false);
+  let cdf=-1;if(x.id==='password')cdf=p.lockCd/7;if(x.id==='firewall')cdf=p.wallCd/9;
+  if(cdf>0){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx+2,y0+36,(sw-4)*clamp(cdf,0,1),5);}else if(cdf!==-1){ctx.fillStyle=x.col;ctx.fillRect(bx+2,y0+38,sw-4,2);}
+ });
+ // toasts
+ toasts.forEach((t,i)=>{const a=Math.min(1,t.life*2,(t.max-t.life)*6+0.2);ctx.globalAlpha=a;txt(t.text,W/2,110+i*22,t.col,11,'center');});ctx.globalAlpha=1;
+}
+function drawCrosshair(){const c=WEAP[curW].col,x=Math.round(mouse.x),y=Math.round(mouse.y);ctx.fillStyle='#000';ctx.fillRect(x-11,y-2,8,4);ctx.fillRect(x+3,y-2,8,4);ctx.fillRect(x-2,y-11,4,8);ctx.fillRect(x-2,y+3,4,8);
+ ctx.fillStyle=c;ctx.fillRect(x-10,y-1,6,2);ctx.fillRect(x+4,y-1,6,2);ctx.fillRect(x-1,y-10,2,6);ctx.fillRect(x-1,y+4,2,6);ctx.fillRect(x-1,y-1,2,2);}
+
+function draw(){
+ ctx.imageSmoothingEnabled=false;
+ ctx.save();if(shake>0)ctx.translate(Math.round(rnd(-shake,shake)),Math.round(rnd(-shake,shake)));
+ ctx.drawImage(bg,0,0);
+ if(lightning>0){ctx.globalAlpha=lightning*1.2;ctx.fillStyle='#d9c8ff';ctx.fillRect(0,0,W,GROUND);ctx.globalAlpha=1;}
+ ctx.fillStyle='rgba(160,200,255,.35)';for(const r of rain)ctx.fillRect(Math.round(r.x),Math.round(r.y),1,8);
+ drawBase();drawPlats();
+ if(state!=='title'){
+  drawFields();
+  enemies.forEach(drawEnemy);
+  drawPlayer();drawBullets();
+  for(const s of slashes){const a=s.life/s.max;ctx.globalAlpha=a;ctx.strokeStyle=s.col;ctx.lineWidth=6;ctx.beginPath();ctx.arc(s.x,s.y,52,s.a-1.1,s.a+1.1);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,64,s.a-0.8,s.a+0.8);ctx.stroke();ctx.globalAlpha=1;}
+  for(const q of parts){if(q.ring){ctx.globalAlpha=q.life/q.max;ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(q.x,q.y,q.r*(1-q.life/q.max)+10,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;continue;}
+   ctx.globalAlpha=Math.min(1,q.life*3);ctx.fillStyle=q.col;ctx.fillRect(Math.round(q.x),Math.round(q.y),q.size,q.size);}ctx.globalAlpha=1;
+  for(const f of floats){ctx.globalAlpha=Math.min(1,f.life*2);txt(f.text,f.x,f.y,f.col,f.size,'center');}ctx.globalAlpha=1;
+ }
+ ctx.restore();
+ if(state!=='title')drawHUD();
+ if(state==='play'&&base.flash>0){ctx.fillStyle='rgba(255,40,80,.12)';ctx.fillRect(0,0,W,H);}
+ if(state==='play'&&player.poison>0){ctx.fillStyle='rgba(92,255,58,.07)';ctx.fillRect(0,0,W,H);}
+ if(state==='play')drawCrosshair();
+}
+
+function loop(t){const dt=Math.min(0.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

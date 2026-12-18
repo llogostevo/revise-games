@@ -1,5 +1,15 @@
 [
   {
+    "slug": "cyber-ranger",
+    "title": "Cyber Ranger",
+    "by": "",
+    "description": "Defend the last uncorrupted computer from monsters that are real cyber attacks. Each one can only be beaten with the matching defence, and every threat you defeat unlocks a file on how it damages a computer.",
+    "genre": "Arcade shooter",
+    "controls": "Keyboard and mouse",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "packet-run",
     "title": "Packet Run",
     "by": "",
