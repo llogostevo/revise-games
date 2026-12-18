@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fetch–Execute Run</title>
+<meta name="claude:search" content="An arcade-style teaching game about the CPU fetch-decode-execute cycle. The player steers a small courier robot around a top-down CPU board, visiting the Program Counter, MAR, RAM, MDR, Control Unit, ALU and Accumulator in the right order against a timer. Missions get harder each cycle: less guidance, shorter timers and glitches on the buses. A GCSE computer science revision game about von Neumann architecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15122b;--panel:#1f1a3d;--line:#3a3366;--ink:#f1eefc;--soft:#b9b2dc;--cu:#e08a4f;--data:#3fd0c9;--hot:#ffd23f;--bad:#ff5a6e;--f:#7a6cff;--d:#e08a4f;--e:#3fd0c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--hot);background:var(--hot);color:#1a1530;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:3px solid var(--data);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px)}
+header h1 span{color:var(--hot)}
+header p{margin:4px 0 0;color:var(--soft);max-width:60ch}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.hud div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-align:center}
+.hud b{display:block;font:700 22px "Chakra Petch",sans-serif}
+.hud small{color:var(--soft);font-size:13px}
+.back{display:block;font-size:14px;color:var(--soft);text-decoration:none;margin-bottom:6px}.back:hover{color:var(--ink)}
+</style>
+<header>
+  <div>
+    <a class="back" href="/">← Student Games</a>
+    <h1>Fetch–Execute <span>Run</span></h1>
+    <p>Carry each instruction through the CPU, one stage at a time. Every cycle you complete makes the next one harder.</p>
+  </div>
+  <div class="hud">
+    <div><small>Cycle</small><b id="hCycle">1</b></div>
+    <div><small>Score</small><b id="hScore">0</b></div>
+    <div><small>Lives</small><b id="hLives">♥♥♥</b></div>
+    <div><small>Best</small><b id="hBest">0</b></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 16px 32px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+.mission{background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.phase{font:700 14px "Chakra Petch",sans-serif;padding:4px 10px;border-radius:999px;background:var(--f);color:#fff}
+#mText{flex:1 1 260px;font-size:17px;font-weight:500}
+#hintBtn{min-height:40px;padding:0 14px}
+.timer{height:10px;background:#0e0b1f;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+#tBar{height:100%;width:100%;background:var(--data);transition:background .2s}
+.wrap{position:relative;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden;background:#0e0b1f}
+canvas{display:block;width:100%;aspect-ratio:1000/620;touch-action:none;cursor:crosshair}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 0}
+.chip{font:600 13px "Chakra Petch",sans-serif;padding:4px 9px;border-radius:7px;border:1px solid var(--line);color:var(--soft)}
+.chip.done{color:#1a1530;border-color:transparent}
+.chip.now{border-color:var(--hot);color:var(--hot)}
+.chip.F.done{background:var(--f);color:#fff}.chip.D.done{background:var(--d)}.chip.E.done{background:var(--e)}
+.arrow{color:var(--line);align-self:center;font-size:13px}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:90%;background:#0e0b1fee;border:2px solid var(--bad);border-radius:10px;padding:8px 14px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#toast.show{opacity:1}#toast.good{border-color:var(--data)}
+.ov{position:absolute;inset:0;background:#15122bf2;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov[hidden]{display:none}
+.card{max-width:620px}
+.card h2{font-size:clamp(26px,4vw,40px);margin-bottom:10px}
+.card p{margin:6px 0;color:var(--soft)}
+.card ul{margin:8px 0 14px;padding-left:20px}
+.card li{margin:3px 0}
+.route{font:600 15px "Chakra Petch",sans-serif;color:var(--data);margin:8px 0;word-spacing:2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.keys{font-size:14px;color:var(--soft)}
+kbd{font:600 13px "Chakra Petch",sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink)}
+</style>
+<main>
+<section>
+  <div class="mission"><span class="phase" id="mPhase">FETCH</span><span id="mText">Press Start to begin.</span><button class="ghost" id="hintBtn" hidden>Hint (−50)</button></div>
+  <div class="timer"><div id="tBar"></div></div>
+  <div class="wrap">
+    <canvas id="game" aria-label="CPU board game area"></canvas>
+    <div id="toast"></div>
+    <div class="ov" id="ovTitle">
+      <div class="card">
+        <h2>You are the data courier</h2>
+        <p>The CPU runs programs by repeating the fetch–decode–execute cycle. You carry addresses, instructions and data between its parts.</p>
+        <ul>
+          <li>Start on the pad and head to the <b>Program Counter</b> for the address of the next instruction.</li>
+          <li>Visit each stage in the right order before the timer runs out.</li>
+          <li>Wrong component costs 2 seconds. Running out of time costs a life.</li>
+          <li>Cycles 1–2 light up the target. Cycles 3–4 only name it. From cycle 5 you just get the job, so you need to know which component does it. Glitches start crawling the board from cycle 4.</li>
+        </ul>
+        <p class="keys">Move with <kbd>←↑↓→</kbd> or <kbd>WASD</kbd>, or tap/click where to go. <kbd>H</kbd> hint · <kbd>P</kbd> pause</p>
+        <div class="btns"><button id="startBtn">Start</button></div>
+      </div>
+    </div>
+    <div class="ov" id="ovMid" hidden>
+      <div class="card">
+        <h2 id="midH">Cycle complete</h2>
+        <p id="midP"></p>
+        <div class="route" id="midRoute"></div>
+        <p id="midNext"></p>
+        <div class="btns"><button id="nextBtn">Next cycle</button></div>
+      </div>
+    </div>
+    <div class="ov" id="ovPause" hidden>
+      <div class="card"><h2>Paused</h2><div class="btns"><button id="resumeBtn">Resume</button></div></div>
+    </div>
+    <div class="ov" id="ovOver" hidden>
+      <div class="card">
+        <h2>System halted</h2>
+        <p id="overP"></p>
+        <div class="btns"><button id="againBtn">Play again</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h3{font-size:18px;margin-bottom:8px}
+#carry{font:700 22px "Chakra Petch",sans-serif;color:var(--hot);min-height:28px}
+#log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+#log li{font-size:14px;border-left:3px solid var(--f);padding-left:10px;color:var(--soft)}
+#log li:first-child{color:var(--ink)}
+#log li.D{border-color:var(--d)}#log li.E{border-color:var(--e)}
+dl{margin:0;font-size:14px}
+dt{font-weight:600;margin-top:8px}
+dd{margin:0;color:var(--soft)}
+</style>
+<aside>
+  <div class="box"><h3>Carrying</h3><div id="carry">Nothing yet</div></div>
+  <div class="box"><h3>What just happened</h3><ul id="log"><li>Each stage you complete is explained here.</li></ul></div>
+  <details class="box"><summary><b>Key terms</b></summary>
+    <dl>
+      <dt>PC – Program Counter</dt><dd>Holds the address of the next instruction to be fetched. It is incremented each cycle.</dd>
+      <dt>MAR – Memory Address Register</dt><dd>Holds the address of the memory location to be read from or written to.</dd>
+      <dt>MDR – Memory Data Register</dt><dd>Holds data fetched from memory or about to be written to memory. A buffer between the CPU and main memory.</dd>
+      <dt>ACC – Accumulator</dt><dd>Stores the results of calculations performed by the ALU, and temporarily holds data being processed.</dd>
+      <dt>CU – Control Unit</dt><dd>Decodes instructions and sends control signals to the rest of the CPU.</dd>
+      <dt>ALU – Arithmetic Logic Unit</dt><dd>Carries out calculations and logical comparisons.</dd>
+    </dl>
+  </details>
+</aside>
+</main>
+
+<script>
+{
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=1000,H=620,$=id=>document.getElementById(id);
+const ST={
+  PC:{x:130,y:110,name:'Program Counter',role:'It holds the address of the next instruction.',kind:'reg'},
+  MAR:{x:490,y:110,name:'Memory Address Register',role:'It holds the address of the memory location to read or write.',kind:'reg'},
+  CU:{x:130,y:320,name:'Control Unit',role:'It decodes instructions.',kind:'unit'},
+  ALU:{x:490,y:320,name:'Arithmetic Logic Unit',role:'It does calculations.',kind:'unit'},
+  ACC:{x:260,y:520,name:'Accumulator',role:'It holds data being processed and results from the ALU.',kind:'reg'},
+  MDR:{x:520,y:520,name:'Memory Data Register',role:'It buffers data travelling to and from memory.',kind:'reg'},
+  RAM:{x:860,y:310,w:240,h:560,name:'Main memory (RAM)',role:'It stores the program instructions and data.',kind:'ram'}
+};
+for(const k in ST){const s=ST[k];s.w=s.w||170;s.h=s.h||96;s.key=k}
+const START={x:700,y:580};
+let S,best=0;
+try{best=+localStorage.getItem('fde-best')||0}catch(e){}
+
+const keys={};
+const PH={F:'FETCH',D:'DECODE',E:'EXECUTE'};
+
+function fresh(){
+  S={mode:'title',cycle:1,i:0,steps:[],time:15,score:0,lives:3,pc:0,mar:null,mdr:null,acc:0,cu:'',res:null,carry:'',ram:[],progLen:0,ramHi:-1,
+     p:{x:START.x,y:START.y},target:null,lastZone:null,stun:0,inv:0,bugs:[],floats:[],shake:0,reveal:false,route:[],pulse:0,progDone:null};
+  newProgram();
+}
+
+function newProgram(){
+  const r=()=>1+Math.floor(Math.random()*15);
+  const ram=Array(10).fill(null);
+  ram[6]=r();ram[7]=r();ram[8]=r();ram[9]=0;
+  const T=[
+    [['LDA',6],['ADD',7],['STA',9]],
+    [['LDA',6],['ADD',7],['SUB',8],['STA',9]],
+    [['LDA',8],['SUB',6],['STA',9]],
+    [['LDA',7],['ADD',8],['ADD',6],['STA',9]]
+  ];
+  const prog=T[Math.floor(Math.random()*T.length)];
+  prog.forEach((p,i)=>ram[i]={op:p[0],addr:p[1]});
+  S.ram=ram;S.progLen=prog.length;S.pc=0;S.acc=0;S.mar=null;S.mdr=null;S.cu='';S.res=null;S.ramHi=-1;
+}
+const cell=c=>c===null?'—':typeof c==='object'?c.op+' '+c.addr:String(c);
+const meaning=ins=>({LDA:`load the value at address ${ins.addr} into the Accumulator.`,ADD:`add the value at address ${ins.addr} to the Accumulator.`,SUB:`subtract the value at address ${ins.addr} from the Accumulator.`,STA:`store the Accumulator's value at address ${ins.addr}.`})[ins.op];
+
+function buildSteps(){
+  const a0=S.pc,ins=S.ram[a0],txt=cell(ins),a=ins.addr,op=ins.op;
+  const st=[
+    {s:'PC',ph:'F',task:'Go to the Program Counter to collect the address of the next instruction.',clue:'Find the register that holds the address of the next instruction.',
+     act:()=>{S.carry='Address '+a0},learn:`PC = ${a0}. The Program Counter holds the address of the next instruction to be fetched.`},
+    {s:'MAR',ph:'F',task:`Copy address ${a0} into the Memory Address Register.`,clue:'Which register tells memory which location to access?',
+     act:()=>{S.mar=a0;S.pc=a0+1;float('PC +1',ST.PC.x,ST.PC.y-60,'#ffd23f')},learn:`Address ${a0} copied into the MAR. The PC is incremented to ${a0+1}, so it points at the next instruction.`},
+    {s:'RAM',ph:'F',task:`Send address ${a0} along the address bus to RAM and fetch the instruction stored there.`,clue:'Travel along the address bus to where the program is stored.',
+     act:()=>{S.carry=txt;S.ramHi=a0},learn:`RAM finds address ${a0} and sends back its contents, ${txt}, along the data bus.`},
+    {s:'MDR',ph:'F',task:'Carry the instruction along the data bus into the Memory Data Register.',clue:'Drop the instruction into the buffer between memory and the CPU.',
+     act:()=>{S.mdr=txt},learn:`The MDR now holds ${txt}. Everything passing between the CPU and memory goes through it.`},
+    {s:'CU',ph:'D',task:'Take the instruction to the Control Unit to be decoded.',clue:'Something has to work out what this instruction means.',
+     act:()=>{S.cu=txt;S.carry='Address '+a},learn:`Decoded ${txt}: ${meaning(ins)}`}
+  ];
+  if(op==='STA'){
+    st.push(
+      {s:'MAR',ph:'E',task:`You are writing to memory. Put destination address ${a} into the MAR.`,clue:`You are writing to location ${a}. Which register says where?`,
+       act:()=>{S.mar=a;S.carry=''},learn:`Address ${a} goes into the MAR. Writes, like reads, need the address first.`},
+      {s:'ACC',ph:'E',task:'Collect the value to be stored from the Accumulator.',clue:'What are we storing? Collect it from where results are kept.',
+       act:()=>{S.carry='Data '+S.acc},learn:()=>`The Accumulator holds ${S.acc}, the value to be saved.`},
+      {s:'MDR',ph:'E',task:'Put the value into the MDR, ready to be written to memory.',clue:'Data on its way to memory waits in a buffer register.',
+       act:()=>{S.mdr=S.acc},learn:()=>`The MDR holds ${S.acc}, ready to be written to memory.`},
+      {s:'RAM',ph:'E',task:`Write the value into address ${a} in RAM.`,clue:'Use the data bus to write it to memory.',
+       act:()=>{S.ram[a]=S.acc;S.ramHi=a;S.carry=''},learn:()=>`${S.acc} is written to address ${a}. The result is now saved in memory.`}
+    );
+  }else{
+    st.push(
+      {s:'MAR',ph:'E',task:`The data is at address ${a}. Put that address into the MAR.`,clue:`The data is at address ${a}. Where must the address go first?`,
+       act:()=>{S.mar=a},learn:`Reading data works like fetching: address ${a} goes into the MAR first.`},
+      {s:'RAM',ph:'E',task:`Fetch the value stored at address ${a}.`,clue:`Use the address bus to read location ${a}.`,
+       act:()=>{S.carry='Data '+S.ram[a];S.ramHi=a},learn:()=>`Address ${a} holds ${S.ram[a]}. It comes back along the data bus.`},
+      {s:'MDR',ph:'E',task:'Bring the value back into the MDR.',clue:'Data from memory always arrives in the same buffer register.',
+       act:()=>{S.mdr=S.ram[a]},learn:()=>`The MDR now holds the data value ${S.ram[a]}.`}
+    );
+    if(op==='LDA'){
+      st.push({s:'ACC',ph:'E',task:'Load the value into the Accumulator.',clue:'LDA puts the value into the register that holds working data.',
+        act:()=>{S.acc=S.ram[a];S.carry=''},learn:()=>`ACC = ${S.acc}. The Accumulator holds data being processed.`});
+    }else{
+      const sign=op==='ADD'?'+':'−';
+      st.push(
+        {s:'ALU',ph:'E',task:`Take the value to the ALU to be ${op==='ADD'?'added to':'subtracted from'} the Accumulator.`,clue:'Which component does the arithmetic?',
+         act:()=>{const v=S.ram[a];S.res=op==='ADD'?S.acc+v:S.acc-v;S.carry='Result '+S.res},learn:()=>`The ALU calculates ${S.acc} ${sign} ${S.ram[a]} = ${S.res}.`},
+        {s:'ACC',ph:'E',task:'Store the result in the Accumulator.',clue:'Where does the ALU put its results?',
+         act:()=>{S.acc=S.res;S.carry=''},learn:()=>`ACC = ${S.acc}. The ALU's result is stored in the Accumulator.`}
+      );
+    }
+  }
+  return st;
+}
+
+const level=()=>S.cycle<=2?0:S.cycle<=4?1:2;
+const stepTime=()=>Math.max(4,15-(S.cycle-1)*1.1);
+
+function startCycle(){
+  if(S.pc>=S.progLen){S.progDone=S.ram[9];newProgram()}
+  S.steps=buildSteps();S.i=0;S.time=stepTime();S.route=[];S.reveal=false;S.ramHi=-1;
+  const n=S.cycle>=4?Math.min(6,S.cycle-3):0,sp=70+S.cycle*9;
+  S.bugs=[];
+  for(let k=0;k<n;k++){const ang=Math.random()*Math.PI*2;S.bugs.push({x:200+Math.random()*500,y:200+Math.random()*250,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,ph:Math.random()*6})}
+  S.lastZone=zoneAt(S.p.x,S.p.y);
+  S.mode='play';
+  ui();
+}
+
+function zoneAt(x,y){
+  for(const k in ST){const s=ST[k];if(Math.abs(x-s.x)<=s.w/2+6&&Math.abs(y-s.y)<=s.h/2+6)return k}
+  return null;
+}
+
+function float(t,x,y,c){S.floats.push({t,x,y,c,life:1.4})}
+let toastT;
+function toast(msg,good){const t=$('toast');t.textContent=msg;t.className='show'+(good?' good':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2600)}
+
+function addLog(text,ph){
+  const li=document.createElement('li');li.textContent=text;li.className=ph;
+  const log=$('log');log.prepend(li);while(log.children.length>8)log.lastChild.remove();
+}
+
+function enter(z){
+  const step=S.steps[S.i];
+  if(z===step.s){
+    const pts=100+Math.round(S.time*10);
+    S.score+=pts;float('+'+pts,ST[z].x,ST[z].y-60,'#3fd0c9');
+    step.act();
+    addLog(typeof step.learn==='function'?step.learn():step.learn,step.ph);
+    S.route.push(z);S.i++;S.reveal=false;
+    if(S.i>=S.steps.length)cycleDone();else S.time=stepTime();
+    ui();
+  }else{
+    S.time=Math.max(0.5,S.time-2);S.score=Math.max(0,S.score-20);S.shake=.3;
+    float('−2s',ST[z].x,ST[z].y-60,'#ff5a6e');
+    toast(`That's the ${ST[z].name}. ${ST[z].role} Not this step.`);
+    ui();
+  }
+}
+
+function cycleDone(){
+  const bonus=150+S.cycle*50;S.score+=bonus;
+  S.mode='between';
+  const ins=S.cu;
+  $('midH').textContent=`Cycle ${S.cycle} complete: ${ins}`;
+  $('midP').textContent=`+${bonus} cycle bonus. The route you took:`;
+  $('midRoute').textContent=S.route.join(' → ');
+  const c=S.cycle+1,notes=[];
+  if(S.pc>=S.progLen)notes.push(`That was the last instruction. Address 9 now holds ${S.ram[9]}. A new program loads next.`);
+  if(c===3)notes.push('Targets will no longer light up. Read the mission carefully.');
+  if(c===4)notes.push('Glitches are loose on the board. Touching one stuns you.');
+  if(c===5)notes.push('From now on missions only describe the job. You need to know which component does it. Press H for a hint (−50).');
+  if(c>5&&c%2===0)notes.push('More glitches, moving faster.');
+  notes.push(`Time per stage next cycle: ${Math.max(4,15-(c-1)*1.1).toFixed(1)} s.`);
+  $('midNext').textContent=notes.join(' ');
+  $('ovMid').hidden=false;$('nextBtn').focus();
+  saveBest();ui();
+}
+
+function timeout(){
+  S.lives--;S.shake=.5;
+  const step=S.steps[S.i];
+  if(S.lives<=0){gameOver();return}
+  toast(`Out of time! You needed the ${ST[step.s].name}. −1 life`);
+  S.time=stepTime();S.reveal=true;ui();
+}
+
+function gameOver(){
+  S.mode='over';saveBest();
+  const done=S.cycle-1;
+  $('overP').textContent=`You completed ${done} full cycle${done===1?'':'s'} and scored ${S.score}. ${S.score>=best&&S.score>0?'New best!':'Best: '+best}`;
+  $('ovOver').hidden=false;$('againBtn').focus();ui();
+}
+function saveBest(){if(S.score>best){best=S.score;try{localStorage.setItem('fde-best',best)}catch(e){}}}
+
+function hint(){
+  if(S.mode!=='play'||level()<2||S.reveal)return;
+  S.reveal=true;S.score=Math.max(0,S.score-50);ui();
+}
+function pause(){
+  if(S.mode==='play'){S.mode='pause';$('ovPause').hidden=false;$('resumeBtn').focus()}
+  else if(S.mode==='pause'){S.mode='play';$('ovPause').hidden=true}
+}
+
+function ui(){
+  $('hCycle').textContent=S.cycle;$('hScore').textContent=S.score;
+  $('hLives').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives));
+  $('hBest').textContent=Math.max(best,S.score);
+  $('carry').textContent=S.carry||'Nothing';
+  const step=S.steps[S.i],lv=level();
+  const ph=$('mPhase');
+  if(step&&S.mode!=='title'){
+    ph.textContent=PH[step.ph];ph.style.background=`var(--${step.ph.toLowerCase()})`;ph.style.color=step.ph==='F'?'#fff':'#1a1530';
+    $('mText').textContent=(lv<2||S.reveal)?step.task:step.clue;
+  }
+  $('hintBtn').hidden=!(S.mode==='play'&&lv===2&&!S.reveal);
+  const ch=$('chips');
+  ch.innerHTML=S.steps.map((s,k)=>{
+    const done=k<S.i,now=k===S.i&&S.mode==='play';
+    const show=done||lv===0||(now&&(lv===1||S.reveal));
+    return `${k?'<span class="arrow">›</span>':''}<span class="chip ${s.ph} ${done?'done':''} ${now?'now':''}">${show?s.s:'?'}</span>`;
+  }).join('');
+}
+
+/* input */
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){
+    if(S.mode==='play'){e.preventDefault();keys[k]=true;S.target=null}
+  }else if(k==='h')hint();
+  else if(k==='p'||k==='escape'){if(S.mode==='play'||S.mode==='pause')pause()}
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(S.mode==='play')pause()});
+cv.addEventListener('pointerdown',e=>{
+  if(S.mode!=='play')return;
+  const r=cv.getBoundingClientRect();
+  S.target={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};
+});
+$('startBtn').onclick=()=>{$('ovTitle').hidden=true;startCycle()};
+$('nextBtn').onclick=()=>{$('ovMid').hidden=true;S.cycle++;startCycle()};
+$('resumeBtn').onclick=pause;
+$('hintBtn').onclick=hint;
+$('againBtn').onclick=()=>{$('ovOver').hidden=true;fresh();$('log').innerHTML='';startCycle()};
+
+/* loop */
+function update(dt){
+  S.pulse+=dt;
+  for(const f of S.floats){f.life-=dt;f.y-=30*dt}
+  S.floats=S.floats.filter(f=>f.life>0);
+  if(S.shake>0)S.shake-=dt;
+  if(S.mode!=='play')return;
+  const sp=270;let vx=0,vy=0;
+  if(keys.arrowleft||keys.a)vx--;if(keys.arrowright||keys.d)vx++;
+  if(keys.arrowup||keys.w)vy--;if(keys.arrowdown||keys.s)vy++;
+  if(S.stun>0){S.stun-=dt;vx=vy=0;S.target=null}
+  else if(!vx&&!vy&&S.target){
+    const dx=S.target.x-S.p.x,dy=S.target.y-S.p.y,d=Math.hypot(dx,dy);
+    if(d<4)S.target=null;else{vx=dx/d;vy=dy/d;if(d<sp*dt){S.p.x=S.target.x;S.p.y=S.target.y;vx=vy=0;S.target=null}}
+  }
+  const m=Math.hypot(vx,vy)||1;
+  S.p.x=Math.min(W-16,Math.max(16,S.p.x+vx/m*sp*dt));
+  S.p.y=Math.min(H-16,Math.max(16,S.p.y+vy/m*sp*dt));
+  if(S.inv>0)S.inv-=dt;
+  for(const b of S.bugs){
+    b.x+=b.vx*dt;b.y+=b.vy*dt;b.ph+=dt*8;
+    if(b.x<20||b.x>W-20)b.vx*=-1;if(b.y<20||b.y>H-20)b.vy*=-1;
+    b.x=Math.min(W-20,Math.max(20,b.x));b.y=Math.min(H-20,Math.max(20,b.y));
+    if(S.inv<=0&&Math.hypot(b.x-S.p.x,b.y-S.p.y)<26){
+      S.stun=1;S.inv=2;S.shake=.3;float('GLITCH!',S.p.x,S.p.y-40,'#ff5a6e');toast('A glitch hit you. Stunned for 1 second.');
+    }
+  }
+  const z=zoneAt(S.p.x,S.p.y);
+  if(z!==S.lastZone){S.lastZone=z;if(z)enter(z)}
+  if(S.mode!=='play')return;
+  S.time-=dt;if(S.time<=0)timeout();
+  const frac=Math.max(0,S.time/stepTime()),bar=$('tBar');
+  bar.style.width=(frac*100)+'%';bar.style.background=frac<.3?'var(--bad)':frac<.6?'var(--hot)':'var(--data)';
+}
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function txt(t,x,y,size,col,weight,font){ctx.font=`${weight||600} ${size}px ${font||'"Chakra Petch",sans-serif'}`;ctx.fillStyle=col;ctx.fillText(t,x,y)}
+
+function draw(){
+  const sx=cv.width/W,sy=cv.height/H;
+  let ox=0,oy=0;if(S.shake>0){ox=(Math.random()-.5)*10;oy=(Math.random()-.5)*10}
+  ctx.setTransform(sx,0,0,sy,ox*sx,oy*sy);
+  ctx.fillStyle='#0e0b1f';ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.fillStyle='#231d45';
+  for(let x=10;x<W;x+=30)for(let y=10;y<H;y+=30)ctx.fillRect(x,y,2,2);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+
+  // CPU chip
+  rr(20,20,650,580,18);ctx.fillStyle='#17132f';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#e08a4f';ctx.stroke();
+  ctx.fillStyle='#e08a4f';
+  for(let x=50;x<660;x+=40){ctx.fillRect(x,12,14,8);ctx.fillRect(x,600,14,8)}
+  ctx.textAlign='left';txt('CPU',38,48,22,'#e08a4f',700);ctx.textAlign='center';
+
+  // internal traces
+  ctx.strokeStyle='#3a3366';ctx.lineWidth=4;ctx.setLineDash([]);
+  const tr=[['PC','MAR'],['MAR','ALU'],['CU','ALU'],['PC','CU'],['CU','ACC'],['ALU','ACC'],['ACC','MDR'],['ALU','MDR']];
+  for(const[a,b]of tr){ctx.beginPath();ctx.moveTo(ST[a].x,ST[a].y);ctx.lineTo(ST[b].x,ST[b].y);ctx.stroke()}
+
+  // buses
+  const bus=(y,col,label,x0)=>{
+    ctx.strokeStyle=col;ctx.lineWidth=12;ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(740,y);ctx.stroke();ctx.globalAlpha=1;
+    ctx.lineWidth=3;ctx.setLineDash([10,10]);ctx.lineDashOffset=-S.pulse*40;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(740,y);ctx.stroke();ctx.setLineDash([]);
+    txt(label,(x0+740)/2,y-22,14,col,600);
+  };
+  bus(ST.MAR.y,'#ffd23f','Address bus',ST.MAR.x+85);
+  bus(ST.MDR.y,'#3fd0c9','Data bus',ST.MDR.x+85);
+
+  // start pad
+  rr(START.x-36,START.y-22,72,44,8);ctx.strokeStyle='#4a427f';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+  txt('START',START.x,START.y+32,13,'#8a82b8',600);
+
+  const step=S.mode==='play'||S.mode==='pause'?S.steps[S.i]:null;
+  const lit=step&&(level()===0||S.reveal)?step.s:null;
+
+  // stations
+  for(const k of['PC','MAR','CU','ALU','ACC','MDR']){
+    const s=ST[k],x=s.x-s.w/2,y=s.y-s.h/2;
+    if(lit===k){ctx.shadowColor='#ffd23f';ctx.shadowBlur=20+Math.sin(S.pulse*6)*10}
+    rr(x,y,s.w,s.h,12);ctx.fillStyle=s.kind==='reg'?'#2a2350':'#3a2234';ctx.fill();ctx.shadowBlur=0;
+    ctx.lineWidth=lit===k?4:2;ctx.strokeStyle=lit===k?'#ffd23f':s.kind==='reg'?'#7a6cff':'#e08a4f';ctx.stroke();
+    txt(k,s.x,y+24,26,'#f1eefc',700);
+    txt(s.name,s.x,y+48,13,'#b9b2dc',500,'"IBM Plex Sans",sans-serif');
+    const v={PC:S.pc,MAR:S.mar??'—',MDR:S.mdr??'—',ACC:S.acc,CU:S.cu||'—',ALU:S.res??'—'}[k];
+    rr(x+20,y+62,s.w-40,26,6);ctx.fillStyle='#0e0b1f';ctx.fill();
+    txt(String(v),s.x,y+76,17,'#ffd23f',700);
+  }
+
+  // RAM
+  const R=ST.RAM,rx=R.x-R.w/2,ry=R.y-R.h/2;
+  if(lit==='RAM'){ctx.shadowColor='#ffd23f';ctx.shadowBlur=20+Math.sin(S.pulse*6)*10}
+  rr(rx,ry,R.w,R.h,12);ctx.fillStyle='#1b2a33';ctx.fill();ctx.shadowBlur=0;
+  ctx.lineWidth=lit==='RAM'?4:2;ctx.strokeStyle=lit==='RAM'?'#ffd23f':'#3fd0c9';ctx.stroke();
+  txt('RAM',R.x,ry+24,24,'#f1eefc',700);
+  txt('Main memory',R.x,ry+46,13,'#b9b2dc',500,'"IBM Plex Sans",sans-serif');
+  const rh=(R.h-70)/10;
+  for(let a=0;a<10;a++){
+    const yy=ry+62+a*rh;
+    rr(rx+12,yy,R.w-24,rh-6,6);
+    ctx.fillStyle=a===S.ramHi?'#3fd0c9':a===S.pc&&S.pc<S.progLen?'#2c3f4c':'#13202a';ctx.fill();
+    const c=a===S.ramHi?'#0e0b1f':'#f1eefc';
+    ctx.textAlign='left';txt(String(a),rx+26,yy+(rh-6)/2,16,a===S.ramHi?'#0e0b1f':'#8a82b8',600);
+    txt(cell(S.ram[a]),rx+70,yy+(rh-6)/2,18,c,700);ctx.textAlign='center';
+  }
+
+  // bugs
+  for(const b of S.bugs){
+    ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ph*.3);
+    ctx.fillStyle='#ff5a6e';ctx.beginPath();
+    for(let i=0;i<16;i++){const r=i%2?9:17,a=i/16*Math.PI*2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+    ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle='#0e0b1f';ctx.fillRect(b.x-6,b.y-3,4,4);ctx.fillRect(b.x+2,b.y-3,4,4);
+  }
+
+  // player
+  const p=S.p,flash=S.stun>0&&Math.floor(S.pulse*12)%2;
+  if(S.target){ctx.strokeStyle='#ffd23f88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.target.x,S.target.y,8,0,7);ctx.stroke()}
+  ctx.fillStyle='#000a';ctx.beginPath();ctx.ellipse(p.x,p.y+18,16,5,0,0,7);ctx.fill();
+  ctx.strokeStyle='#f1eefc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-16);ctx.lineTo(p.x,p.y-26);ctx.stroke();
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(p.x,p.y-27,4,0,7);ctx.fill();
+  rr(p.x-16,p.y-16,32,30,9);ctx.fillStyle=flash?'#ff5a6e':'#f1eefc';ctx.fill();
+  rr(p.x-11,p.y-9,22,10,4);ctx.fillStyle='#15122b';ctx.fill();
+  ctx.fillStyle='#3fd0c9';ctx.fillRect(p.x-7,p.y-6,4,4);ctx.fillRect(p.x+3,p.y-6,4,4);
+  if(S.carry){
+    ctx.font='700 15px "Chakra Petch",sans-serif';const w=ctx.measureText(S.carry).width+18;
+    rr(p.x-w/2,p.y-62,w,24,6);ctx.fillStyle='#e08a4f';ctx.fill();
+    txt(S.carry,p.x,p.y-50,15,'#1a1530',700);
+  }
+
+  for(const f of S.floats){ctx.globalAlpha=Math.min(1,f.life);txt(f.t,f.x,f.y,20,f.c,700)}
+  ctx.globalAlpha=1;
+}
+
+let last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(frame)}
+
+function start(d){
+  if(d&&d.best>best)best=d.best;
+  fresh();ui();
+  const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.width*H/W*dpr)});
+  ro.observe(cv);
+  requestAnimationFrame(frame);
+}
+start({});
+}
+</script>
+</body>
+</html>

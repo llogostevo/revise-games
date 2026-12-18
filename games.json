@@ -1,5 +1,15 @@
 [
   {
+    "slug": "fetch-execute-run",
+    "title": "Fetch–Execute Run",
+    "by": "",
+    "description": "Steer a courier robot around a CPU, carrying addresses, instructions and data between the PC, MAR, RAM, MDR, Control Unit, ALU and Accumulator in the right order. Each cycle gives you less help and less time, and glitches start appearing on the board.",
+    "genre": "Arcade",
+    "controls": "Keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "keep-ciphering",
     "title": "Keep Ciphering",
     "by": "",
