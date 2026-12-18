@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "run-x",
+    "title": "Run X",
+    "by": "",
+    "description": "The aliens' UFO has crashed. Run, jump and boost across the wreckage to get all 30 of them home.",
+    "genre": "Platformer",
+    "controls": "Keyboard, mouse or touch",
+    "accent": "#3fb6ff",
+    "added": "2026-12-18"
+  },
+  {
+    "slug": "journey",
+    "title": "Journey",
+    "by": "",
+    "description": "A traveller's path through the troll forest. Punch, dash and survive three levels of trolls.",
+    "genre": "Beat 'em up",
+    "controls": "Keyboard",
+    "accent": "#5bd18b",
+    "added": "2026-12-18"
+  },
+  {
+    "slug": "ashfall-1994",
+    "title": "Ashfall 1994",
+    "by": "",
+    "description": "Trapped in the quarantine zone. Scavenge by day, barricade by night and survive the Rotted.",
+    "genre": "Survival",
+    "controls": "Keyboard and mouse",
+    "accent": "#ff7a45",
+    "added": "2026-12-18"
+  }
+]
