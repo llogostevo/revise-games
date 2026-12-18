@@ -1,5 +1,15 @@
 [
   {
+    "slug": "packet-run",
+    "title": "Packet Run",
+    "by": "",
+    "description": "Fight off malware as you carry data packets from five network devices back to the router. Answer OCR GCSE Computer Science questions at terminals to unlock new abilities.",
+    "genre": "Roguelike",
+    "controls": "Keyboard and mouse",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "packet-travel",
     "title": "Packet Travel",
     "by": "",

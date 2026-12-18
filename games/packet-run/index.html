@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packet Run – computational thinking demo</title>
+<meta name="claude:search" content="A top-down roguelike browser game played on a grey rocky landscape, where the player fights malware enemies while carrying data packets from five network devices back to a router. Answering randomised OCR GCSE Computer Science (J277) questions at terminals unlocks abilities whose rarity matches the question's difficulty. A revision game in the style of a twin-stick shooter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14171b;--panel:#1d2127;--line:#2e343c;--ink:#e9edf2;--dim:#9aa4b0;--data:#3fd0ff;--hp:#ff5d5d;--c1:#cfd5dc;--c2:#4aa3ff;--c3:#b46cff;--c4:#ffb020;--ok:#5fdc8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,.disp{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:#0e1013;border-bottom:1px solid var(--line);flex:none}
+header h1{font-size:22px;letter-spacing:.5px}
+header h1 b{color:var(--data)}
+header .sub{color:var(--dim);font-size:13px}
+header .back{margin-left:auto;font-size:13px;color:var(--dim);text-decoration:none;padding:6px 4px}header .back:hover{color:var(--ink)}
+</style>
+<header><h1>Packet <b>Run</b></h1><span class="sub">Computational thinking · OCR GCSE (J277)</span><a class="back" href="/">← Student Games</a></header>
+
+<style>
+#wrap{position:relative;flex:1;overflow:hidden;background:#555}
+canvas#game{display:block;width:100%;height:100%;cursor:crosshair}
+.hud{position:absolute;pointer-events:none;font-size:13px}
+#hudL{left:12px;top:12px;width:280px}
+.bar{height:12px;background:#0008;border-radius:6px;overflow:hidden;border:1px solid #0006}
+.bar i{display:block;height:100%;background:var(--hp);transition:width .15s}
+.card{background:#11141acc;border:1px solid #ffffff1a;border-radius:8px;padding:8px 10px;margin-top:8px;backdrop-filter:blur(3px)}
+.card h3{font-size:13px;color:var(--data);margin-bottom:2px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+#hudR{right:12px;top:12px;width:250px}
+.dev{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:4px 0}
+.dev .pb{grid-column:1/3;height:6px;background:#0008;border-radius:3px;overflow:hidden}
+.dev .pb i{display:block;height:100%;background:var(--data)}
+.dev.unk{opacity:.55}
+#bar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px}
+.slot{width:86px;height:74px;border-radius:8px;background:#11141add;border:2px solid #ffffff22;position:relative;overflow:hidden;padding:4px 6px;font-size:11px;line-height:1.2}
+.slot .k{font-family:"Chakra Petch";font-weight:700;font-size:13px;color:var(--dim)}
+.slot .n{display:block;margin-top:2px;font-weight:600}
+.slot .lv{position:absolute;right:5px;top:4px;color:var(--dim)}
+.slot .cdv{position:absolute;left:0;right:0;bottom:0;background:#000a}
+.slot .ct{position:absolute;right:6px;bottom:4px;font-weight:700}
+#mini{position:absolute;right:12px;bottom:12px;width:150px;height:150px;border-radius:8px;border:1px solid #ffffff2a;background:#0009}
+#toasts{left:50%;top:14px;transform:translateX(-50%);width:min(520px,60%);display:flex;flex-direction:column;gap:6px;align-items:center}
+.toast{background:#0e1116e8;border:1px solid #ffffff22;border-left:4px solid var(--data);border-radius:6px;padding:7px 11px;font-size:13px;animation:tin .25s ease-out}
+.toast b{color:var(--data)}
+.toast.warn{border-left-color:var(--hp)}
+.toast.warn b{color:var(--hp)}
+.toast.good{border-left-color:var(--ok)}
+.toast.good b{color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#prompt{left:50%;bottom:100px;transform:translateX(-50%);background:#000c;padding:5px 12px;border-radius:6px;display:none}
+@media(max-width:820px){#hudR{width:190px}#hudL{width:200px}.slot{width:66px}#mini{width:110px;height:110px}}
+</style>
+<div id="wrap">
+<canvas id="game"></canvas>
+<div class="hud" id="hudL"></div>
+<div class="hud" id="hudR"></div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="bar"></div>
+<canvas class="hud" id="mini" width="150" height="150"></canvas>
+
+<style>
+.ov{position:absolute;inset:0;background:#0b0d10d9;display:none;align-items:center;justify-content:center;padding:16px;z-index:5;overflow:auto}
+.ov.on{display:flex}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:760px;width:100%;padding:22px;box-shadow:0 20px 60px #0008;max-height:100%;overflow:auto}
+.box h2{font-size:30px;line-height:1.05;margin-bottom:8px}
+.box p{margin:6px 0;color:#cfd6de}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:14px 0}
+.cols div{background:#ffffff08;border-radius:8px;padding:10px}
+.cols h3{font-size:15px;margin-bottom:4px;color:var(--data)}
+.btn{background:var(--data);color:#04131a;border:0;border-radius:8px;padding:11px 20px;font-weight:700;font-family:"Chakra Petch";font-size:17px;min-height:44px}
+.btn.alt{background:#ffffff14;color:var(--ink)}
+kbd{background:#ffffff1a;border-radius:4px;padding:0 5px;font-size:12px;font-family:ui-monospace,monospace}
+.tier{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;color:#111}
+.qtext{font-size:18px;margin:10px 0;line-height:1.4}
+pre.code{background:#0d1014;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;overflow:auto;margin:8px 0}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{text-align:left;background:#ffffff0c;border:1px solid #ffffff1f;color:var(--ink);border-radius:8px;padding:11px 14px;min-height:44px;font-size:15px}
+.opt:hover{background:#ffffff18}
+.opt.right{background:#5fdc8a2a;border-color:var(--ok)}
+.opt.wrong{background:#ff5d5d26;border-color:var(--hp)}
+.expl{margin-top:12px;padding:10px 12px;border-radius:8px;background:#ffffff0a;display:none}
+.expl.on{display:block}
+.rew{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:12px}
+.rew button{text-align:left;background:#ffffff0a;border:2px solid;border-radius:10px;padding:12px;color:var(--ink)}
+.rew button h3{font-size:17px}
+.rew button small{color:var(--dim)}
+.row{display:grid;grid-template-columns:170px 1fr 60px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.row .pb{height:10px;background:#0006;border-radius:5px;overflow:hidden}
+.row .pb i{display:block;height:100%;background:var(--ok)}
+.beast{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;margin:8px 0}
+.beast canvas{background:#666;border-radius:8px}
+</style>
+<div class="ov on" id="ovStart"><div class="box">
+<h2>Packet <span style="color:var(--data)">Run</span></h2>
+<p>Malware has overrun the network. Leave the router, find all <b>5 devices</b> and bring back <b>3 packets of data from each one</b>. Fight your way past the viruses, worms, trojans and spyware.</p>
+<div class="cols">
+<div><h3>Move &amp; fight</h3><kbd>W A S D</kbd> to move<br>Hold the <b>mouse</b> to fire at the cursor<br><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>F</kbd> use abilities<br><kbd>Space</kbd> use a terminal · <kbd>Esc</kbd> pause</div>
+<div><h3>Packets</h3>Walk onto a device to pick up a packet, then carry it back to the router. If you get hit, <b>half the packet's data is lost</b>, so you can only deliver half a packet.</div>
+<div><h3>Terminals</h3>Answer a GCSE question to unlock an ability. The harder the question, the rarer the ability: <span style="color:var(--c1)">Common</span> · <span style="color:var(--c2)">Rare</span> · <span style="color:var(--c3)">Epic</span> · <span style="color:var(--c4)">Legendary</span>.</div>
+</div>
+<p style="color:var(--dim);font-size:13px">The questions are drawn at random from every topic in the OCR J277 specification. Standing inside the router's firewall slowly restores your health.</p>
+<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="startBtn">Start run</button></div>
+</div></div>
+
+<div class="ov" id="ovQ"><div class="box" id="qBox"></div></div>
+<div class="ov" id="ovPause"><div class="box" id="pBox"></div></div>
+<div class="ov" id="ovEnd"><div class="box" id="eBox"></div></div>
+</div>
+
+<script>
+{
+/* ================= QUESTION BANK (OCR J277) ================= */
+const TOPIC={'1.1':'1.1 Systems architecture','1.2':'1.2 Memory and storage','1.3':'1.3 Networks, connections & protocols','1.4':'1.4 Network security','1.5':'1.5 Systems software','1.6':'1.6 Ethical, legal, cultural & environmental','2.1':'2.1 Algorithms','2.2':'2.2 Programming fundamentals','2.3':'2.3 Producing robust programs','2.4':'2.4 Boolean logic','2.5':'2.5 Languages & IDEs'};
+const B=[];
+const Q=(t,d,q,o,e,code)=>B.push({t,d,q,o,e,code});
+// 1.1
+Q('1.1',1,"Which part of the CPU carries out calculations and logical comparisons?",["ALU (Arithmetic Logic Unit)","CU (Control Unit)","Cache","MAR (Memory Address Register)"],"The ALU does arithmetic (e.g. add, subtract) and logic operations (e.g. comparisons).");
+Q('1.1',1,"What does the Program Counter (PC) hold?",["The address of the next instruction to be fetched","The data that has just been fetched","The result of the last calculation","The number of cores in the CPU"],"The PC holds an address: where the next instruction is. It is incremented during the fetch stage.");
+Q('1.1',1,"Which is the best example of an embedded system?",["The control system in a washing machine","A desktop PC used for homework","A laptop running office software","A cloud web server"],"An embedded system is a computer inside a larger device that performs a dedicated function.");
+Q('1.1',2,"Which register holds the address of the memory location being read from or written to?",["MAR","MDR","Accumulator","Program Counter"],"The MAR stores an address. The MDR stores the data or instruction found at that address.");
+Q('1.1',2,"Which component sends control signals to manage the fetch-execute cycle and decodes instructions?",["Control Unit","ALU","Cache","MDR"],"The CU decodes instructions and coordinates the other parts of the CPU using control signals.");
+Q('1.1',2,"Which is a typical characteristic of an embedded system?",["It performs one dedicated task inside a larger device","It is general purpose and runs many kinds of software","It always has a large hard disk drive","Users regularly install new apps on it"],"Embedded systems are usually small, low power, reliable and built for one job.");
+Q('1.1',3,"Why does a larger cache usually improve CPU performance?",["More frequently used instructions and data are kept close to the CPU, so fewer slower trips to RAM are needed","It increases the clock speed of every core","It adds extra cores to the processor","It stores data permanently when the power is off"],"Cache is very fast memory. A bigger cache means more 'hits', so the CPU waits for RAM less often.");
+Q('1.1',3,"Why might doubling the number of cores NOT double performance?",["Some programs can't be split into tasks that run at the same time","More cores reduce the clock speed to zero","Extra cores delete the cache","More cores always halve the amount of RAM"],"Cores only help when the work can be shared out. Coordinating cores also has an overhead.");
+Q('1.1',3,"During the fetch stage, what is copied into the MDR?",["The instruction stored at the address held in the MAR","The address of the next instruction","The result from the ALU","The clock speed of the CPU"],"The address in the MAR is used to find the instruction in memory, which is loaded into the MDR.");
+Q('1.1',4,"A CPU's clock speed rises from 2 GHz to 3 GHz. What is the effect?",["Up to 1 billion more fetch-execute cycles can happen each second","The cache becomes 1 GB larger","Programs use 1 GB less RAM","An extra core is added"],"1 GHz = 1 billion cycles per second, so 3 GHz allows up to 3 billion per second instead of 2 billion. More heat is produced too.");
+Q('1.1',4,"What does the accumulator store?",["The results of calculations carried out by the ALU","The address of the next instruction","Instructions waiting to be decoded by the CU","Data stored in the cache"],"The accumulator is a register that temporarily holds results produced in the ALU.");
+// 1.2
+Q('1.2',1,"Which type of memory is volatile (loses its contents when the power is off)?",["RAM","ROM","Solid state drive","Optical disc"],"RAM is volatile. ROM and secondary storage are non-volatile.");
+Q('1.2',1,"What is stored in ROM?",["The start-up (boot) instructions","The documents that are currently open","Virtual memory","The user's photos"],"ROM holds the bootstrap/BIOS instructions that are needed to start the computer. It is read-only.");
+Q('1.2',1,"How many bits are in a nibble?",["4","8","2","16"],"A nibble is 4 bits and a byte is 8 bits.");
+Q('1.2',1,"Which type of compression permanently removes some of the data?",["Lossy","Lossless","Defragmentation","Encryption"],"Lossy compression removes data that is thought less important (e.g. in JPEG and MP3). Lossless restores the original exactly.");
+Q('1.2',1,"Which type of storage has no moving parts?",["Solid state","Magnetic","Optical","Hard disk drive"],"Solid state (flash) storage uses electronic circuits, which makes it durable, fast and silent.");
+Q('1.2',2,"When is virtual memory used?",["When RAM is full, part of secondary storage is used as if it were RAM","When the cache is full, ROM is used instead","When the CPU overheats","When a file is being compressed"],"Data that isn't needed right now is moved from RAM to secondary storage to free up space.");
+Q('1.2',2,"Using 1 KB = 1,000 bytes, how many KB are in 3 MB?",["3,000 KB","300 KB","30,000 KB","24,000 KB"],"1 MB = 1,000 KB, so 3 MB = 3 × 1,000 = 3,000 KB.");
+Q('1.2',2,"A hiker records video on a camera. Which storage is most suitable?",["An SD card (solid state)","An external magnetic hard drive","A Blu-ray disc","A DVD-RW"],"Solid state is small, light and durable, and it has no moving parts to damage if it is dropped.");
+Q('1.2',2,"An image's colour depth goes up from 4 bits to 8 bits. What happens to the file size?",["It doubles","It halves","It stays the same","It quadruples"],"File size = colour depth × width × height, so doubling the colour depth doubles the size.");
+Q('1.2',2,"Which is an example of image metadata?",["The image's width and height","The colour code of every pixel","The screen it is shown on","The person looking at it"],"Metadata is data about the data, such as its width, height, colour depth and date taken.");
+Q('1.2',2,"What happens when the sample rate of a recording is increased?",["Playback is more accurate, and the file is bigger","The file is smaller, and quality is higher","The duration gets longer","The bit depth goes down"],"More samples per second gives a closer match to the analogue wave, but there is more data to store.");
+Q('1.2',2,"ASCII code for 'A' is 65. What is the code for 'D'?",["68","67","69","4"],"Character sets are logically ordered: A=65, B=66, C=67, D=68.");
+Q('1.2',3,"Why does using lots of virtual memory slow a computer down?",["Secondary storage is much slower than RAM, so moving data between them takes time","Virtual memory deletes files","It lowers the clock speed","ROM gets overwritten"],"Swapping data in and out of slow secondary storage causes delays (sometimes called disk thrashing).");
+Q('1.2',3,"An image is 100 × 50 pixels with a colour depth of 8 bits. What is its file size?",["5,000 bytes","40,000 bytes","625 bytes","400 bytes"],"8 × 100 × 50 = 40,000 bits. 40,000 ÷ 8 = 5,000 bytes.");
+Q('1.2',3,"Sample rate 1,000 Hz, bit depth 8 bits, duration 10 s. What is the file size?",["10,000 bytes","80,000 bytes","1,000 bytes","800 bytes"],"1,000 × 10 × 8 = 80,000 bits. 80,000 ÷ 8 = 10,000 bytes.");
+Q('1.2',3,"What is the effect of a right shift of 3 places on an unsigned binary number?",["It divides the number by 8 (any remainder is lost)","It multiplies the number by 8","It divides the number by 3","It multiplies the number by 3"],"Each right shift halves the number: 2 × 2 × 2 = 8.");
+Q('1.2',3,"Why does Unicode use more bits per character than ASCII?",["To represent far more characters, including other alphabets and emoji","To make text files smaller","Because ASCII does not use binary","To make text download faster"],"More bits means more unique codes. Unicode covers many languages, while ASCII only has a limited set.");
+Q('1.2',3,"A school needs to store 100 TB of backups as cheaply as possible. Which is most suitable?",["Magnetic hard disk drives","Solid state drives","DVDs","ROM chips"],"Magnetic storage has a high capacity and a low cost per GB, so it suits large backups.");
+Q('1.2',3,"Why must a program's source code be compressed with lossless compression?",["Losing any data would change the code, so it must be restored exactly","Lossy compression only works on text","Lossless always makes files smaller than lossy","Lossy compression encrypts the file"],"Lossless compression rebuilds the original file perfectly. Losing even one character could break a program.");
+Q('1.2',3,"Convert binary 10110110 to hexadecimal.",["B6","6B","A6","B5"],"Split it into nibbles: 1011 = B and 0110 = 6, which gives B6.");
+Q('1.2',4,"A text file has 2,000 characters stored in 8-bit ASCII. What is its size? (1 KB = 1,000 bytes)",["2 KB","16 KB","0.25 KB","250 KB"],"8 × 2,000 = 16,000 bits = 2,000 bytes = 2 KB.");
+Q('1.2',4,"How many different characters can a 7-bit character set represent?",["128","256","64","7"],"2⁷ = 128. Each extra bit doubles the number of possible codes.");
+Q('1.2',4,"Convert denary 173 to hexadecimal.",["AD","DA","BD","A13"],"173 ÷ 16 = 10 remainder 13. 10 = A and 13 = D, which gives AD.");
+// 1.3
+Q('1.3',1,"A network that covers a single school site is a…",["LAN","WAN","DNS","MAC"],"A LAN covers a small geographical area, and the hardware is usually owned by the organisation.");
+Q('1.3',1,"What does a DNS do?",["Converts a URL or domain name into an IP address","Encrypts data sent over the internet","Gives each device its MAC address","Stores every web page"],"A DNS is made up of many domain name servers that look up the IP address for a domain name.");
+Q('1.3',1,"Which protocol is used to send emails?",["SMTP","POP","FTP","HTTP"],"SMTP sends email. POP and IMAP are used to retrieve it.");
+Q('1.3',1,"What is the best connection for wireless earbuds and a phone?",["Bluetooth","Ethernet","Fibre optic cable","FTP"],"Bluetooth is a short-range, low-power wireless connection between two devices.");
+Q('1.3',2,"Which device forwards packets between different networks using IP addresses?",["Router","Switch","Wireless access point","NIC"],"Routers connect networks together (e.g. a LAN to the internet) and route packets between them.");
+Q('1.3',2,"In a star topology, which device sits at the centre and sends data only to the intended device?",["Switch","Router","Modem","Printer"],"A switch uses MAC addresses to send each frame only to the device it is meant for.");
+Q('1.3',2,"What is a key difference between IMAP and POP?",["IMAP keeps emails on the server and syncs them across devices","POP keeps emails on the server and syncs them across devices","IMAP is used to send email","POP encrypts emails"],"POP usually downloads emails and then deletes them from the server. IMAP keeps them on the server.");
+Q('1.3',2,"What does HTTPS add to HTTP?",["Encryption of the data being sent","Faster download speeds","The ability to send email","File compression"],"HTTPS encrypts data between the browser and the web server, so intercepted data can't be read.");
+Q('1.3',2,"In a peer-to-peer network…",["All computers have equal status and share resources directly","One central server controls all of the clients","Only servers can store files","Every device must be wireless"],"In client-server networks, a server provides services to clients. In P2P, every peer acts as both.");
+Q('1.3',2,"Why might a wired Ethernet connection be chosen over Wi-Fi?",["It is usually faster and more reliable, with less interference","It lets users move around freely","It needs no cables","It works over very long distances without any hardware"],"Wired connections avoid interference from walls and other signals, but they limit mobility.");
+Q('1.3',2,"What is a 'standard' in computing?",["An agreed set of rules, so hardware and software from different makers can work together","A type of network cable","A program that blocks viruses","The fastest possible bandwidth"],"Standards let products from different manufacturers be compatible (e.g. Wi-Fi, USB).");
+Q('1.3',3,"What is one advantage of a mesh topology?",["If one connection fails, data can take another route","It uses the least cabling of any topology","It needs no networking hardware at all","There is a single central point, which makes management easy"],"Mesh has many redundant paths, so it is very reliable, but it can be expensive.");
+Q('1.3',3,"Why are network protocols organised into layers?",["Each layer can be developed or changed separately without affecting the others","To increase the bandwidth of the network","So that all data is encrypted","To give every device a MAC address"],"Layers split a complex problem into parts, so each layer only deals with its own job. This is decomposition!");
+Q('1.3',3,"What is the role of TCP in TCP/IP?",["It splits data into numbered packets, checks they arrive and reassembles them in order, requesting any lost packets again","It converts domain names into IP addresses","It gives web pages their URLs","It physically connects devices with cables"],"This is exactly what happens in this game. Lost or damaged packets have to be sent again.");
+Q('1.3',3,"Which is a valid IPv4 address?",["192.168.10.254","192.168.300.1","00:1A:2B:3C:4D:5E","2001:0db8::1"],"IPv4 is 4 denary numbers from 0 to 255. 300 is too big, 00:1A:… is a MAC address and 2001:0db8::1 is IPv6.");
+Q('1.3',3,"What is a disadvantage of the cloud?",["You need an internet connection, and a third party controls the security of your data","Your data can't be accessed from more than one device","You have to buy and maintain your own servers","Storage can never be increased"],"Cloud services are remote, so they rely on your connection and on the provider.");
+Q('1.3',3,"Which factor is most likely to slow a home network down in the evening?",["Many devices sharing the bandwidth at the same time","The router being switched on","Using a star topology","Devices having MAC addresses"],"Performance drops when more devices compete for the same bandwidth.");
+Q('1.3',4,"What is the format of an IPv6 address?",["128 bits, written as 8 groups of hexadecimal digits","32 bits, written as 4 denary numbers","48 bits, written as 6 pairs of hex digits","64 bits, written in binary"],"IPv6 was introduced because IPv4 (32-bit) addresses were running out.");
+Q('1.3',4,"Which statement describes a MAC address?",["A unique 48-bit address assigned to a NIC, written as 6 pairs of hex, used to identify devices on a network","An address that is given out by the DNS","A 32-bit address written as 4 denary numbers","An address that changes each time you visit a website"],"MAC addresses are given to devices when they are manufactured. Switches use them to deliver data within a LAN.");
+Q('1.3',4,"What does a web server do?",["It hosts websites and sends web pages to clients when they request them","It turns URLs into IP addresses","It connects a LAN to the internet","It blocks malicious packets"],"Servers provide services to clients: web servers provide web pages and file servers provide file storage.");
+// 1.4
+Q('1.4',1,"What is phishing?",["Fake emails or messages designed to trick people into giving away personal details","Trying every possible password","Flooding a server with requests","Software that encrypts your files"],"Phishing is a form of social engineering. It targets people rather than computers.");
+Q('1.4',1,"What does a firewall do?",["Monitors incoming and outgoing traffic and blocks it based on a set of rules","Removes viruses from a hard drive","Speeds up a network","Backs up files to the cloud"],"Your router in this game has a firewall: malware can't get inside its zone.");
+Q('1.4',2,"What is a brute-force attack?",["Trying every possible combination until the password is found","Tricking a user into revealing a password","Inserting SQL into a form","Overloading a server with traffic"],"Strong passwords and locking an account after several wrong attempts both limit brute-force attacks.");
+Q('1.4',2,"What is the purpose of a denial of service (DoS) attack?",["To flood a server with requests so real users can't access it","To steal passwords","To encrypt files for a ransom","To copy software illegally"],"A DoS attack stops a service from working; it usually doesn't steal any data.");
+Q('1.4',2,"What is a trojan?",["Malware disguised as legitimate software","A virus that only spreads through Bluetooth","A firewall rule","A type of encryption"],"The user installs it themselves, thinking it is safe. Watch out for the big brown enemies!");
+Q('1.4',2,"How do user access levels help keep a network secure?",["They restrict what each user can view or change, which limits the damage that can be done","They encrypt every file","They stop all malware","They make passwords longer"],"For example, students can read files but not change system settings.");
+Q('1.4',3,"What is SQL injection?",["Typing SQL code into an input box so it runs on the database","Sending millions of requests to a server","Guessing passwords from a dictionary","Physically stealing a server"],"Input validation and sanitisation stop users from entering SQL commands.");
+Q('1.4',3,"What is penetration testing?",["Authorised, simulated attacks to find weaknesses before criminals do","Installing anti-malware software","Testing a program with boundary data","Checking a network cable for damage"],"Organisations hire testers to attack their own systems and then fix the problems they find.");
+Q('1.4',3,"Why are people often called the 'weak point' in a system?",["They can be tricked or make mistakes, such as clicking links or using weak passwords","They use too much bandwidth","They can't use firewalls","They cause hardware to overheat"],"Social engineering exploits human trust instead of technical weaknesses.");
+Q('1.4',4,"How does encryption protect against data interception?",["Intercepted data can't be understood without the key","It stops the data from being intercepted at all","It blocks DoS attacks","It removes malware from packets"],"Data can still be intercepted, but it is scrambled and meaningless to anyone without the key.");
+Q('1.4',4,"What does worm malware do that a virus doesn't need to do?",["It copies itself across a network without needing a host file or user action","It disguises itself as a game","It only damages ROM","It needs to be attached to an email"],"A virus attaches itself to a file and spreads when that file is run. Worms spread on their own.");
+// 1.5
+Q('1.5',1,"Which of these is utility software?",["Encryption software","A web browser","A word processor","A video game"],"Utility software does housekeeping tasks, such as encryption, defragmentation and compression.");
+Q('1.5',1,"Which OS function uses drivers to communicate with a printer?",["Peripheral management","User management","File management","Memory management"],"Drivers translate instructions so the OS can control each piece of hardware.");
+Q('1.5',2,"How does memory management allow multitasking?",["It gives each program its own space in RAM and moves data between memory and storage as needed","It closes all programs except one","It increases the clock speed","It deletes unused files"],"Programs can run at the same time without overwriting each other's data.");
+Q('1.5',2,"What does defragmentation do?",["It moves file fragments on a magnetic disk so that they are stored together","It encrypts files","It deletes duplicate files","It compresses images"],"Files stored together can be read faster, because the read/write head moves less.");
+Q('1.5',2,"Which of these is part of user management?",["Creating accounts and setting access rights","Naming and moving files","Translating code","Sending print jobs"],"User management covers accounts, logins and access rights.");
+Q('1.5',3,"Why shouldn't an SSD be defragmented?",["Access time is the same wherever data is stored, and extra writes shorten its life","SSDs can't store files","It would erase the operating system","SSDs are already encrypted"],"Defragmentation only helps magnetic drives, because they have moving parts.");
+Q('1.5',3,"Which of these is a file management task carried out by the OS?",["Naming, moving and allocating files to folders","Allocating RAM to applications","Controlling the graphics card","Checking a user's password"],"File management organises files: it saves, names, moves and deletes them.");
+// 1.6
+Q('1.6',1,"Which law makes it illegal to access a computer system without permission?",["Computer Misuse Act 1990","Data Protection Act 2018","Copyright, Designs and Patents Act 1988","Freedom of Information Act"],"The CMA covers unauthorised access, including access with intent to commit further crimes, and unauthorised modification.");
+Q('1.6',2,"Sharing a copy of a film online without permission breaks which law?",["Copyright, Designs and Patents Act 1988","Computer Misuse Act 1990","Data Protection Act 2018","No law"],"The CDPA protects creators' work from being copied or distributed without permission.");
+Q('1.6',2,"Under the Data Protection Act 2018, personal data must be…",["Used fairly and lawfully, kept secure and not kept for longer than necessary","Sold to any company that asks for it","Kept forever","Shared publicly"],"The DPA gives people rights over how organisations use their personal data.");
+Q('1.6',2,"What is a key feature of open source software?",["Users can access and change the source code","It always costs money","The source code is hidden","It can only be run on one computer"],"Proprietary software hides its source code and is usually bought off the shelf.");
+Q('1.6',3,"A company wants to sell its software and stop competitors from copying its code. Which licence fits?",["Proprietary","Open source","Public domain","Creative Commons"],"A proprietary licence keeps the source code private, and users pay to use the software.");
+Q('1.6',3,"Which of these is an environmental impact of digital technology?",["E-waste containing toxic materials being sent to landfill","Cyberbullying","The digital divide","Loss of privacy"],"Other environmental issues include the energy used by data centres and the mining of rare metals.");
+Q('1.6',4,"A student hacks the school system and changes their grades. Which offence is this?",["CMA – unauthorised modification of computer material","DPA – failing to keep data secure","CDPA – copying software","No offence if no data was stolen"],"Changing data without permission is a CMA offence, even if nothing is taken.");
+// 2.1
+Q('2.1',1,"What does abstraction mean?",["Removing unnecessary details to focus on what matters","Breaking a problem into smaller parts","Writing code in a high-level language","Testing a program"],"For example, a map of this game's network ignores the rocks and only shows the devices.");
+Q('2.1',1,"What does decomposition mean?",["Breaking a problem down into smaller, more manageable sub-problems","Removing unnecessary detail","Converting code to machine code","Sorting a list"],"For example: 'win the game' → find devices → collect packets → deliver to the router.");
+Q('2.1',2,"Which flowchart symbol is used for a decision?",["Diamond","Parallelogram","Rectangle","Rounded rectangle"],"Parallelogram = input/output, rectangle = process, rounded rectangle = terminal.");
+Q('2.1',2,"What must be true before a binary search can be used?",["The data must be sorted","The data must contain numbers only","The list must have an even number of items","The data must be stored in a 2D array"],"Binary search throws away half the list each time, which only works if the data is in order.");
+Q('2.1',2,"A linear search looks for 7 in [4, 9, 2, 7]. How many items are checked?",["4","1","2","3"],"A linear search checks each item in turn: 4, 9, 2, 7 – found on the 4th check.");
+Q('2.1',2,"What does a structure diagram show?",["How a problem is broken down into sub-sections and how they link","The order of instructions, using decision symbols","The values of variables as code runs","The logic gates in a circuit"],"Structure diagrams show decomposition visually.");
+Q('2.1',3,"After the FIRST pass of a bubble sort (into ascending order) on [5, 1, 4, 2], the list is:",["[1, 4, 2, 5]","[1, 2, 4, 5]","[1, 5, 4, 2]","[5, 4, 2, 1]"],"5 is swapped with 1, then 4, then 2, so the largest value 'bubbles' to the end.");
+Q('2.1',3,"Binary search for 42 in [3, 8, 15, 23, 31, 42, 50]. How many items are compared?",["2","6","3","1"],"The middle item is 23. 42 > 23, so look at [31, 42, 50]. Its middle item is 42, so it is found on the 2nd comparison.");
+Q('2.1',3,"How does merge sort work?",["It splits the list into single items, then repeatedly merges them into sorted lists","It swaps adjacent items until no swaps are needed","It inserts each item into the correct place in a sorted section","It checks every item in turn"],"Merge sort uses divide and conquer and is efficient on large lists.");
+Q('2.1',3,"A program reads two test scores and outputs their average. What is the process?",["Adding the two scores and dividing by 2","Reading the two scores","Printing the average","Storing the program"],"Inputs: the two scores. Process: the calculation. Output: the average.");
+Q('2.1',4,"After TWO passes of an insertion sort on [6, 3, 8, 1], the list is:",["[3, 6, 8, 1]","[3, 6, 1, 8]","[1, 3, 6, 8]","[3, 1, 6, 8]"],"Pass 1 inserts 3 → [3,6,8,1]. In pass 2, 8 is already in place → [3,6,8,1].");
+Q('2.1',4,"What does this algorithm output?",["19","15","11","8"],"i=1: 1×2+1=3. i=2: 3×2+2=8. i=3: 8×2+3=19.","x = 1\nfor i = 1 to 3\n    x = x * 2 + i\nnext i\nprint(x)");
+// 2.2
+Q('2.2',1,"Which data type is best for storing whether a door is locked?",["Boolean","Integer","String","Real"],"A Boolean has only two values: True or False.");
+Q('2.2',1,"Which data type should store the value 3.75?",["Real","Integer","Boolean","Character"],"Real (float) values have a decimal part.");
+Q('2.2',1,"What is a constant?",["A value that can't change while the program runs","A value that the user always enters","A loop that never ends","A variable that is only used once"],"Constants make code easier to maintain, e.g. const VAT = 0.2.");
+Q('2.2',2,"What is 17 MOD 5?",["2","3","3.4","85"],"MOD gives the remainder: 17 ÷ 5 = 3 remainder 2.");
+Q('2.2',2,"What is 17 DIV 5?",["3","2","3.4","12"],"DIV gives the whole-number quotient.");
+Q('2.2',2,"Which of these is a condition-controlled loop?",["while","for i = 1 to 10","if","switch"],"A while loop repeats until a condition changes. A for loop is count-controlled.");
+Q('2.2',2,"What are the possible values of x after x = random(1, 6)?",["Any whole number from 1 to 6","Any whole number from 1 to 5","Any decimal from 1 to 6","Only 1 or 6"],"In OCR Exam Reference Language, random(1,6) includes both 1 and 6.");
+Q('2.2',2,"In what order should these file operations be carried out?",["Open, read/write, close","Read, open, close","Close, open, write","Write, close, open"],"Always close the file afterwards so the data is saved and the file is released.");
+Q('2.2',3,"Why would you use int(age) in this code?",["input returns a string, and casting converts it to an integer so maths works","It rounds the age","It checks that the age is valid","It makes age a constant"],"Casting temporarily changes a value's data type.","age = input(\"Enter age\")\nage = int(age)\nnextYear = age + 1");
+Q('2.2',3,"What does \"COMPUTER\".substring(3, 3) return?",["\"PUT\"","\"MPU\"","\"PUTE\"","\"OMP\""],"Counting from 0, C=0, O=1, M=2, P=3, so 3 characters from position 3 gives PUT.");
+Q('2.2',3,"What does this SQL return?",["The Name of every student in Year 11","Every field for every student","The Year of the student called Name","Nothing, because the syntax is wrong"],"SELECT chooses the fields, FROM the table and WHERE the condition.","SELECT Name\nFROM Students\nWHERE Year = 11");
+Q('2.2',3,"What is the difference between a function and a procedure?",["A function returns a value and a procedure doesn't","A procedure returns a value and a function doesn't","Functions can't take parameters","Procedures can only be used once"],"Both are sub programs that make code structured and reusable.");
+Q('2.2',3,"What is a local variable?",["A variable that can only be used inside the sub program where it is declared","A variable that can be used anywhere","A variable that never changes","A variable stored on a server"],"Local variables free up memory once the sub program ends and avoid name clashes.");
+Q('2.2',4,"What is output by this code?",["6","10","20","4"],"i takes the values 0, 2 and 4, so the total is 0+2+4 = 6.","total = 0\nfor i = 0 to 4 step 2\n    total = total + i\nnext i\nprint(total)");
+Q('2.2',4,"grid = [[3,5,7],[2,4,6]]. What is grid[1,2]?",["6","5","7","4"],"Row 1 is [2,4,6] (counting from 0). Column 2 of that row is 6.");
+Q('2.2',4,"x = 7. What is (x > 5 AND x < 10) OR x == 0?",["True","False","7","Error"],"(True AND True) OR False = True.");
+Q('2.2',4,"What is a record?",["A data structure that stores related fields, which can be different data types","An array where every item must be the same type","A file that can only be read","A loop that stores values"],"For example, a student record could have Name (string), Age (integer) and Present (Boolean).");
+// 2.3
+Q('2.3',1,"Which validation check makes sure a number is between 1 and 100?",["Range check","Length check","Presence check","Type check"],"A range check makes sure that a value is within set limits.");
+Q('2.3',1,"Missing a closing bracket is an example of a…",["Syntax error","Logic error","Run-time feature","Boundary test"],"Syntax errors break the language's grammar rules and stop the program from running.");
+Q('2.3',2,"A program accepts ages 11 to 16. Which is boundary test data?",["16","17","\"eleven\"","13"],"Boundary data is the correct type and on the very edge of being valid (11 or 16).");
+Q('2.3',2,"What is authentication?",["Confirming the identity of a user, e.g. with a username and password","Checking input is in the right format","Adding comments to code","Testing at the end of development"],"Authentication helps to anticipate misuse by unauthorised users.");
+Q('2.3',2,"How do comments make a program more maintainable?",["They explain what the code does to other programmers","They make the code run faster","They stop syntax errors","They encrypt the code"],"Sub programs, sensible naming and indentation also improve maintainability.");
+Q('2.3',3,"A program accepts whole numbers from 1 to 10. Which is ERRONEOUS test data?",["\"seven\"","11","10","5"],"Erroneous = the wrong data type. 11 is invalid (right type, but rejected), 10 is boundary and 5 is normal.");
+Q('2.3',3,"A program should accept a score of 100, but it uses 'if score > 100 then reject'... and also 'if score < 100 then accept'. 100 is never accepted. What type of error is this?",["Logic error","Syntax error","Validation","Overflow"],"The program runs, but it produces unexpected output, which is a logic error.");
+Q('2.3',3,"What is the difference between iterative and final testing?",["Iterative testing checks modules during development, and final testing checks the whole program at the end","Iterative testing only uses erroneous data","Final testing is done before any code is written","There is no difference"],"Iterative testing catches problems early. Final (terminal) testing checks the complete program.");
+Q('2.3',4,"Which is the best example of anticipating misuse?",["Locking an account after 3 wrong password attempts","Indenting code inside loops","Using a for loop instead of a while loop","Choosing a real data type"],"Programmers think about how users might enter wrong data or try to break into the program.");
+// 2.4
+Q('2.4',1,"When does A AND B output 1?",["Only when A and B are both 1","When either A or B is 1","When both are 0","Always"],"AND (conjunction) needs every input to be 1.");
+Q('2.4',2,"What is NOT (1 OR 0)?",["0","1","2","Undefined"],"1 OR 0 = 1, and NOT 1 = 0.");
+Q('2.4',2,"When does an OR gate output 0?",["Only when both inputs are 0","When both inputs are 1","When one input is 1","Never"],"OR (disjunction) outputs 1 if at least one input is 1.");
+Q('2.4',3,"An alarm sounds if the door is open (D) AND the alarm is set (S), or if the panic button (P) is pressed. Which expression fits?",["(D AND S) OR P","D AND (S OR P)","(D OR S) AND P","NOT D AND S AND P"],"The brackets group the two conditions that must both be true.");
+Q('2.4',4,"For P = NOT (A OR B), how many of the 4 rows in the truth table output 1?",["1","2","3","0"],"A OR B is 0 only when A=0 and B=0, so NOT makes that row the only 1.");
+// 2.5
+Q('2.5',1,"Python is an example of a…",["High-level language","Low-level language","Machine code","Translator"],"High-level languages are easy for people to read and must be translated before they run.");
+Q('2.5',2,"What does a compiler do?",["Translates the whole program into machine code in one go, creating an executable","Translates and runs one line at a time","Finds logic errors automatically","Compresses the source code"],"A compiled program runs quickly and can be shared without the source code.");
+Q('2.5',2,"What is one benefit of an interpreter while developing a program?",["It stops at the first error and shows where it is, which makes debugging easier","It creates an executable file","It hides the source code","It always runs faster than compiled code"],"Interpreted code runs line by line, so errors are reported as soon as they are reached.");
+Q('2.5',2,"Which IDE tool highlights errors and shows the line they are on?",["Error diagnostics","Run-time environment","Translator","Editor auto-indent"],"Error diagnostics help programmers find and fix bugs.");
+Q('2.5',3,"Why might a games company distribute a compiled version of its game?",["Users don't need a translator, the code runs quickly and the source code stays hidden","It makes the game open source","Compiled code is easier to edit","It removes the need for testing"],"The executable can run without the source code being shared.");
+Q('2.5',3,"Why might a programmer use a low-level language?",["For direct control of the hardware and very efficient code, e.g. in embedded systems","Because it is easier to read","Because it is portable across all CPUs","Because it needs no translator for humans"],"Low-level code is specific to one processor and is harder to write.");
+Q('2.5',4,"Why are translators needed?",["The CPU can only execute machine code (binary instructions)","Programmers can't type binary","Translators add encryption","High-level code is too small"],"Source code must be converted into machine code before the processor can run it.");
+
+/* --- randomised generators --- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const bin=n=>n.toString(2).padStart(8,'0');
+const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const uniq=(c,ws,mk)=>{const s=new Set([String(c)]);const o=[c];for(const w of ws){if(!s.has(String(w))){s.add(String(w));o.push(w)}}let k=1;while(o.length<4){const w=mk(k++);if(!s.has(String(w))){s.add(String(w));o.push(w)}}return o.slice(0,4)};
+const GEN={1:[()=>{const n=ri(3,31);return{t:'1.2',d:1,q:`Convert binary ${bin(n)} to denary.`,o:uniq(n,[n+1,n-1,n*2],k=>n+k+2),e:`Add up the place values of the 1s: ${[128,64,32,16,8,4,2,1].filter(p=>n&p).join(' + ')} = ${n}.`}}],
+2:[()=>{const n=ri(20,250);return{t:'1.2',d:2,q:`Convert denary ${n} to hexadecimal.`,o:uniq(hex(n),[hex(n).split('').reverse().join(''),hex((n+16)%256),hex((n+1)%256)],k=>hex((n+k*3)%256)),e:`${n} ÷ 16 = ${Math.floor(n/16)} remainder ${n%16}, so the hex digits are ${hex(n)[0]} and ${hex(n)[1]}.`}},
+()=>{const A=ri(0,1),Bv=ri(0,1),C=ri(0,1);const r=((A&&!Bv)||C)?1:0;return{t:'2.4',d:2,q:`A = ${A}, B = ${Bv}, C = ${C}. What is (A AND NOT B) OR C?`,o:[r,1-r],e:`NOT B = ${1-Bv}. A AND NOT B = ${A&&!Bv?1:0}. Then OR C gives ${r}.`}}],
+3:[()=>{const w=ri(2,20)*10,h=ri(2,20)*10,d=[1,2,4,8,16][ri(0,4)];const bits=w*h*d,by=bits/8;return{t:'1.2',d:3,q:`An image is ${w} × ${h} pixels with a colour depth of ${d} bit${d>1?'s':''}. What is its size in bytes?`,o:uniq(by+' bytes',[bits+' bytes',(w*h)+' bytes',(by*2)+' bytes'],k=>(by+k*10)+' bytes'),e:`${d} × ${w} × ${h} = ${bits} bits. ${bits} ÷ 8 = ${by} bytes.`}},
+()=>{const n=ri(3,40),s=ri(1,2),r=(n<<s)&255;return{t:'1.2',d:3,q:`The binary number ${bin(n)} has a left shift of ${s} place${s>1?'s':''}. What is the result in denary?`,o:uniq(r,[n>>s,n*s,r+1],k=>r+k*2),e:`${bin(n)} → ${bin(r)}. Each left shift multiplies by 2, so ×${2**s}: ${n} × ${2**s} = ${r}.`}}],
+4:[()=>{let a=ri(60,220),b=ri(30,200);const s=a+b,st=bin(s&255),ov=s>255;const yes=`${st} – overflow error`,no=`${st} – no overflow`;return{t:'1.2',d:4,q:`Add these 8-bit binary numbers:\n${bin(a)} + ${bin(b)}`,o:uniq(ov?yes:no,[ov?no:yes,`${bin((s+2)&255)} – no overflow`,`${bin((s^16)&255)} – overflow error`],k=>`${bin((s+k*4)&255)} – no overflow`),e:`${a} + ${b} = ${s}. ${ov?`That is over 255, so a 9th bit is needed. This causes an overflow error, and only ${st} is stored.`:`That fits in 8 bits (≤ 255).`}`}}]};
+const used=new Set();
+function pickQ(tier){
+ if(GEN[tier]&&Math.random()<0.3){const g=GEN[tier][ri(0,GEN[tier].length-1)];return g()}
+ let pool=B.filter((q,i)=>q.d===tier&&!used.has(i));
+ if(!pool.length){B.forEach((q,i)=>{if(q.d===tier)used.delete(i)});pool=B.filter(q=>q.d===tier)}
+ const q=pool[ri(0,pool.length-1)];used.add(B.indexOf(q));return q;
+}
+
+/* ================= ABILITIES ================= */
+const RAR=['','Common','Rare','Epic','Legendary'];
+const RC=['','#cfd5dc','#4aa3ff','#b46cff','#ffb020'];
+const AB={
+ dash:{n:'Ricochet Dash',r:1,cd:4,d:'Dash in a straight line. If you hit a rock, a wall or a Trojan, you bounce off at an angle and your cooldown resets once.'},
+ trail:{n:'Trailblazer',r:1,cd:10,d:'For 4 seconds you leave a trail of fire behind you. Run in circles to draw traps around malware.'},
+ meteor:{n:'Delayed Meteor',r:1,cd:6,d:'Target a spot on the ground. A heavy strike lands there 2 seconds later, so herd enemies into it.'},
+ parry:{n:'Projectile Parry',r:1,cd:5,d:'Raise a shield towards the cursor for 0.5 seconds. Blocked shots are reflected at double speed, and your dash resets.'},
+ ring:{n:'Expanding Ring',r:2,cd:6,d:'Send out a shockwave ripple. Only the outer edge does damage, so it rewards careful spacing.'},
+ orbit:{n:'Boomerang Orbit',r:2,cd:5,d:'Throw a blade that curves around you in a widening spiral before it returns.'},
+ prism:{n:'Split-Shot Prism',r:2,cd:12,d:'Place a crystal at the cursor. Shots fired through it split into 3 fast bolts.'},
+ flash:{n:'Line-of-Sight Flash',r:2,cd:7,d:'Shine a cone of light. Enemies facing you are stunned, and enemies facing away take backstab damage.'},
+ tether:{n:'Tether Swap',r:3,cd:8,d:'Fire a tether that latches onto an enemy. Press again to swap places with it and damage anything in between.'},
+ well:{n:'Gravity Well',r:3,cd:10,d:'Drop a beacon at the cursor. It pulls in enemies and their shots, then detonates.'},
+ pinball:{n:'Pinball Orb',r:3,cd:8,d:'Fire a slow orb that bounces between enemies and speeds up with every bounce.'},
+ siphon:{n:'Vampiric Siphon',r:3,cd:9,d:'Channel a beam at the enemy nearest the cursor for 3 seconds. It drains their health to heal you, but you move slowly.'},
+ tri:{n:'Triangulate',r:4,cd:14,d:'Place 3 pylons at the cursor (press three times). Lasers join them into a triangle that traps and burns malware.'},
+ bubble:{n:'Time Bubble',r:4,cd:14,d:'Create a dome around you. Enemies and their shots inside it move at 20% speed.'},
+ over:{n:'Glass Cannon Overdrive',r:4,cd:15,d:'Double your fire rate and damage for 5 seconds, but any hit you take does double damage.'},
+ corpse:{n:'Corpse Detonation',r:4,cd:10,d:'All recently defeated enemies explode, dealing damage based on their maximum health.'}
+};
+const KEYS=['Q','E','R','F'];
+
+/* ================= DEVICES / ENEMIES INFO ================= */
+const DEVS=[
+ {k:'laptop',n:'Laptop',ip:'192.168.0.21',mac:'3C:52:82:1A:F4:07',f:'<b>Client device.</b> A laptop requests services from servers. It connects by Wi-Fi through a wireless access point, and its NIC has a unique MAC address.'},
+ {k:'phone',n:'Smartphone',ip:'192.168.0.34',mac:'A4:83:E7:5B:20:C9',f:'<b>Wireless client.</b> Phones use Wi-Fi to reach the LAN and Bluetooth for short-range devices like earbuds.'},
+ {k:'printer',n:'Network printer',ip:'192.168.0.50',mac:'00:1B:A9:7E:33:10',f:'<b>Shared peripheral.</b> The OS uses a driver to manage it. This is peripheral management.'},
+ {k:'server',n:'Web server',ip:'192.168.0.10',mac:'D8:9E:F3:04:6A:B2',f:'<b>Server.</b> A web server hosts websites and sends web pages to clients when they request them. This is client-server.'},
+ {k:'thermo',n:'Smart thermostat',ip:'192.168.0.77',mac:'18:B4:30:C2:9D:5E',f:'<b>Embedded system.</b> A small computer with one dedicated job inside a larger device. It is low power and very reliable.'}
+];
+const ETYPE={
+ virus:{n:'Virus',r:14,hp:30,sp:110,dmg:12,col:'#e0413a',f:'A <b>virus</b> attaches itself to a file and spreads when that file is run. Anti-malware software detects and removes it.'},
+ worm:{n:'Worm',r:10,hp:16,sp:175,dmg:8,col:'#5fbf3a',f:'A <b>worm</b> copies itself across a network without needing a host file. That is why they swarm fast.'},
+ trojan:{n:'Trojan',r:28,hp:130,sp:58,dmg:22,col:'#a5723c',big:1,f:'A <b>trojan</b> is malware disguised as legitimate software that the user installs themselves. It is big: dash into it to ricochet.'},
+ spyware:{n:'Spyware',r:15,hp:35,sp:95,dmg:10,col:'#8a4dff',f:'<b>Spyware</b> secretly records activity (like keystrokes) and sends it to the attacker. It intercepts data from range.'}
+};
+const ROUTER_FACTS=['TCP reassembles packets in the right order using their sequence numbers.','The router reads each packet\'s destination IP address to decide where to forward it.','Each packet has a header (source IP, destination IP, packet number) and a payload (the data).','If a packet is lost or damaged, TCP asks for it to be sent again.','Packets from the same file can travel by different routes and arrive out of order.','The router\'s firewall checks traffic against rules and blocks anything suspicious.'];
+
+/* ================= SETUP ================= */
+const cv=document.getElementById('game');let ctx=cv.getContext('2d');
+const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
+const wrap=document.getElementById('wrap');
+const $=id=>document.getElementById(id);
+const WW=3400,WH=3400;
+let vw=800,vh=600,dpr=1;
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);vw=wrap.clientWidth;vh=wrap.clientHeight;cv.width=vw*dpr;cv.height=vh*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+const ro=new ResizeObserver(resize);ro.observe(wrap);resize();
+
+// rocky tile
+const tile=document.createElement('canvas');tile.width=tile.height=512;
+{const t=tile.getContext('2d');t.fillStyle='#6d6e70';t.fillRect(0,0,512,512);
+ const wrapDraw=(f)=>{for(const ox of[-512,0,512])for(const oy of[-512,0,512]){t.save();t.translate(ox,oy);f();t.restore()}};
+ for(let i=0;i<2600;i++){const x=Math.random()*512,y=Math.random()*512,g=90+Math.random()*40|0;t.fillStyle=`rgba(${g},${g},${g+2},.35)`;t.fillRect(x,y,2,2)}
+ for(let i=0;i<55;i++){const x=Math.random()*512,y=Math.random()*512,r=3+Math.random()*9,g=96+Math.random()*24|0;wrapDraw(()=>{t.beginPath();for(let a=0;a<7;a++){const an=a/7*6.283,rr=r*(0.75+Math.random()*0.35);t.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr)}t.closePath();t.fillStyle=`rgba(${g},${g},${g+3},.7)`;t.fill()})}
+ t.strokeStyle='rgba(40,40,42,.45)';t.lineWidth=1.3;
+ for(let i=0;i<14;i++){let x=Math.random()*512,y=Math.random()*512;wrapDraw(()=>{t.beginPath();t.moveTo(x,y);let a=Math.random()*6.28,px=x,py=y;for(let s=0;s<6;s++){a+=(Math.random()-.5)*1.2;px+=Math.cos(a)*14;py+=Math.sin(a)*14;t.lineTo(px,py)}t.stroke()})}
+}
+const pattern=ctx.createPattern(tile,'repeat');
+
+/* ================= STATE ================= */
+let state='menu',G;
+const keys={},mouse={x:0,y:0,down:false};
+function newGame(){
+ G={time:0,cam:{x:0,y:0},shake:0,rocks:[],devs:[],terms:[],enemies:[],bullets:[],fx:[],fires:[],meteors:[],rings:[],orbits:[],prisms:[],wells:[],orbs:[],bubbles:[],corpses:[],pickups:[],tetherP:null,
+  P:{x:WW/2,y:WH/2+70,r:15,hp:100,max:100,aim:0,fire:0,inv:0,carry:null,dash:null,trailT:0,lastFire:null,parry:null,siphon:null,over:0,tether:null,pylons:[],tri:null,lives:0},
+  slots:[null,null,null,null],spawnT:6,kills:0,seenE:{},stats:{},answered:0,correct:0,firstLoss:true,packetsTaken:0,factI:0};
+ const R={x:WW/2,y:WH/2};G.router=R;
+ const off=Math.random()*6.283;
+ DEVS.forEach((d,i)=>{const a=off+i/5*6.283+(Math.random()-.5)*.5,dist=950+Math.random()*450;G.devs.push({...d,x:R.x+Math.cos(a)*dist,y:R.y+Math.sin(a)*dist,got:0,found:false,taken:0})});
+ const clear=(x,y,m)=>Math.hypot(x-R.x,y-R.y)>m+260&&G.devs.every(d=>Math.hypot(x-d.x,y-d.y)>m+90)&&G.terms.every(t=>Math.hypot(x-t.x,y-t.y)>m+60);
+ const tiers=[1,1,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4];
+ for(const tr of tiers){for(let k=0;k<200;k++){const a=Math.random()*6.283,dmin=[0,330,550,800,1150][tr],dist=dmin+Math.random()*(1500-dmin*0.6);const x=R.x+Math.cos(a)*dist,y=R.y+Math.sin(a)*dist;if(x<120||y<120||x>WW-120||y>WH-120)continue;if(!clear(x,y,40))continue;G.terms.push({x,y,tier:tr,lock:0,seen:false,q:null});break}}
+ for(let i=0;i<95;i++){for(let k=0;k<50;k++){const r=26+Math.random()*70,x=80+Math.random()*(WW-160),y=80+Math.random()*(WH-160);if(!clear(x,y,r))continue;if(G.rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+40))continue;const pts=[];const n=9+ri(0,4);for(let j=0;j<n;j++){const an=j/n*6.283;pts.push([Math.cos(an)*r*(0.82+Math.random()*0.25),Math.sin(an)*r*(0.82+Math.random()*0.25)])}G.rocks.push({x,y,r:r*0.92,pts,shade:70+ri(0,25)});break}}
+ renderSlots();updHud(true);
+ $('toasts').innerHTML='';
+ toast('<b>Find the 5 devices.</b> They appear on your minimap once you get close. Bring <b>3 packets</b> from each one back to the router.','good',7000);
+}
+
+/* ================= HELPERS ================= */
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return Math.abs(d)};
+function pushOut(e,bounce){let hit=null;for(const o of G.rocks){const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy),m=o.r+e.r;if(d<m&&d>0.01){e.x=o.x+dx/d*m;e.y=o.y+dy/d*m;hit={nx:dx/d,ny:dy/d}}}
+ if(e.x<e.r){e.x=e.r;hit={nx:1,ny:0}}if(e.y<e.r){e.y=e.r;hit={nx:0,ny:1}}if(e.x>WW-e.r){e.x=WW-e.r;hit={nx:-1,ny:0}}if(e.y>WH-e.r){e.y=WH-e.r;hit={nx:0,ny:-1}}return hit}
+const inRock=(x,y,r=0)=>G.rocks.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+r)||x<0||y<0||x>WW||y>WH;
+const mw=()=>({x:mouse.x+G.cam.x,y:mouse.y+G.cam.y});
+function slowF(o){for(const b of G.bubbles)if(Math.hypot(o.x-b.x,o.y-b.y)<b.r)return 0.2;return 1}
+const pw=s=>1+0.25*(s.lvl-1);
+function burst(x,y,col,n=10,sp=160,life=.45){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(0.3+Math.random());G.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:life,l:life,col})}}
+function boom(x,y,r,col){G.fx.push({k:'boom',x,y,r,t:.35,l:.35,col});G.shake=Math.max(G.shake,6)}
+function text(x,y,s,col){G.fx.push({k:'txt',x,y,s,col,t:1,l:1})}
+
+/* ================= TOASTS ================= */
+function toast(html,cls='',ms=4800){const el=document.createElement('div');el.className='toast '+cls;el.innerHTML=html;const box=$('toasts');box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),ms)}
+
+/* ================= DAMAGE ================= */
+function hurtEnemy(e,d,col){if(e.dead)return;if(G.P.over>0)d*=2;e.hp-=d;e.hit=0.1;if(e.hp<=0){e.dead=true;G.kills++;G.corpses.push({x:e.x,y:e.y,max:e.max,t:8,col:ETYPE[e.type].col});burst(e.x,e.y,ETYPE[e.type].col,14,200);
+ if(!G.seenE[e.type]){G.seenE[e.type]=1;toast(ETYPE[e.type].f,'',6500)}
+ if(Math.random()<0.07)G.pickups.push({x:e.x,y:e.y,t:14})}}
+function hurtPlayer(d,src){const P=G.P;if(P.inv>0||P.dash)return;
+ if(P.parry&&src&&angDiff(ang(P,src),P.parry.ang)<1.2)return;
+ if(P.over>0)d*=2;P.hp-=d;P.inv=0.7;G.shake=10;burst(P.x,P.y,'#ff6b6b',10,180);
+ if(P.carry){P.carry.val/=2;G.fx.push({k:'frag',x:P.x,y:P.y,t:1.4,l:1.4});
+  if(P.carry.val<0.25){toast('<b>Packet lost!</b> Too much data was damaged. Go back to the device and get it re-sent.','warn');P.carry=null}
+  else if(G.firstLoss){G.firstLoss=false;toast(`<b>Packet loss!</b> You were hit, so half the packet's data is gone and you can only deliver ${P.carry.val} of a packet. In TCP/IP, damaged or lost packets have to be sent again.`,'warn',7500)}
+  else toast(`<b>Packet damaged</b> – only ${P.carry.val} of a packet left.`,'warn',2500)}
+ if(P.hp<=0){P.hp=0;endGame(false)}}
+
+/* ================= ABILITY CASTING ================= */
+function cast(i){const s=G.slots[i];if(!s)return;const P=G.P,M=mw(),k=s.id,p=pw(s);
+ if(k==='tether'&&P.tether&&P.tether.e){doSwap(s);return}
+ if(s.cd>0)return;let start=true;
+ const a=P.aim;
+ switch(k){
+ case 'dash':{let dx=0,dy=0;if(keys.KeyW||keys.ArrowUp)dy--;if(keys.KeyS||keys.ArrowDown)dy++;if(keys.KeyA||keys.ArrowLeft)dx--;if(keys.KeyD||keys.ArrowRight)dx++;let an=(dx||dy)?Math.atan2(dy,dx):a;P.dash={t:.3,vx:Math.cos(an)*950,vy:Math.sin(an)*950,bounced:false,hit:new Set(),slot:s,p};break}
+ case 'trail':P.trailT=4;P.trailP=p;P.lastFire=null;break;
+ case 'meteor':G.meteors.push({x:M.x,y:M.y,t:2,r:115,p});break;
+ case 'parry':P.parry={t:.5,ang:a};break;
+ case 'ring':G.rings.push({x:P.x,y:P.y,r:10,max:360,hit:new Set(),p});break;
+ case 'orbit':G.orbits.push({t:0,dur:3,a,hits:new Map(),p,x:P.x,y:P.y});break;
+ case 'prism':G.prisms.push({x:M.x,y:M.y,t:10});break;
+ case 'flash':{G.fx.push({k:'cone',x:P.x,y:P.y,a,t:.35,l:.35});for(const e of G.enemies){const d=dist(P,e);if(d>290||angDiff(ang(P,e),a)>0.62)continue;const toP=ang(e,P);if(angDiff(e.face,toP)<Math.PI/2){e.stun=2;hurtEnemy(e,8*p);text(e.x,e.y-20,'STUNNED','#fff')}else{hurtEnemy(e,48*p);text(e.x,e.y-20,'BACKSTAB','#ffb020')}}break}
+ case 'tether':P.tether={x:P.x,y:P.y,vx:Math.cos(a)*900,vy:Math.sin(a)*900,life:.55,e:null,win:0,slot:s};start=false;break;
+ case 'well':G.wells.push({x:M.x,y:M.y,t:2.5,p});break;
+ case 'pinball':{const tg=nearestTo(M,600)||nearestTo(P,600);G.orbs.push({x:P.x,y:P.y,tg,last:null,sp:280,t:7,p,a});break}
+ case 'siphon':P.siphon={t:3,p,tg:null};break;
+ case 'tri':{P.pylons.push({x:M.x,y:M.y});if(P.pylons.length<3){s.cd=0.3;start=false}else{P.tri={pts:P.pylons.slice(),t:6,p};P.pylons=[]}break}
+ case 'bubble':G.bubbles.push({x:P.x,y:P.y,r:240,t:5});break;
+ case 'over':P.over=5;toast('<b>Overdrive!</b> Damage ×2, but hits taken ×2.','warn',2500);break;
+ case 'corpse':{const cs=G.corpses.filter(c=>c.t>0);if(!cs.length){text(P.x,P.y-30,'No corpses','#aaa');start=false;break}for(const c of cs){boom(c.x,c.y,120,'#ff7a3a');for(const e of G.enemies)if(dist(c,e)<120+e.r)hurtEnemy(e,c.max*0.6*p)}G.corpses=[];break}
+ }
+ if(start)s.cd=AB[k].cd*Math.pow(0.9,s.lvl-1)}
+function doSwap(s){const P=G.P,e=P.tether.e;if(!e.dead){const ox=P.x,oy=P.y;P.x=e.x;P.y=e.y;e.x=ox;e.y=oy;P.inv=Math.max(P.inv,.35);
+ for(const o of G.enemies){const d=segDist(o,{x:ox,y:oy},P);if(d<34+o.r)hurtEnemy(o,52*pw(s))}G.fx.push({k:'line',x1:ox,y1:oy,x2:P.x,y2:P.y,t:.3,l:.3,col:'#b46cff'})}
+ P.tether=null;s.cd=AB.tether.cd*Math.pow(0.9,s.lvl-1)}
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1;let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+dx*t),p.y-(a.y+dy*t))}
+function nearestTo(pt,max,ex){let b=null,bd=max;for(const e of G.enemies){if(e.dead||e===ex)continue;const d=dist(pt,e);if(d<bd){bd=d;b=e}}return b}
+function inTri(p,[a,b,c]){const s=(p1,p2,p3)=>(p1.x-p3.x)*(p2.y-p3.y)-(p2.x-p3.x)*(p1.y-p3.y);const d1=s(p,a,b),d2=s(p,b,c),d3=s(p,c,a);const n=d1<0||d2<0||d3<0,q=d1>0||d2>0||d3>0;return!(n&&q)}
+
+/* ================= UPDATE ================= */
+function update(dt){const P=G.P;G.time+=dt;
+ // movement
+ let dx=0,dy=0;if(keys.KeyW||keys.ArrowUp)dy--;if(keys.KeyS||keys.ArrowDown)dy++;if(keys.KeyA||keys.ArrowLeft)dx--;if(keys.KeyD||keys.ArrowRight)dx++;
+ const l=Math.hypot(dx,dy)||1;let sp=235*(P.siphon?0.35:1);
+ if(P.dash){const D=P.dash;P.x+=D.vx*dt;P.y+=D.vy*dt;D.t-=dt;const h=pushOut(P);
+  let big=null;for(const e of G.enemies){if(dist(P,e)<P.r+e.r+4){if(!D.hit.has(e)){D.hit.add(e);hurtEnemy(e,26*D.p)}if(ETYPE[e.type].big&&!big)big={nx:(P.x-e.x)/dist(P,e),ny:(P.y-e.y)/dist(P,e)}}}
+  const n=h||big;if(n){const dp=D.vx*n.nx+D.vy*n.ny;if(dp<0){D.vx-=2*dp*n.nx;D.vy-=2*dp*n.ny;const r=(Math.random()-.5)*.5,c=Math.cos(r),s2=Math.sin(r);[D.vx,D.vy]=[D.vx*c-D.vy*s2,D.vx*s2+D.vy*c];burst(P.x,P.y,'#cfd5dc',8,200);if(!D.bounced){D.bounced=true;D.slot.cd=0;D.t=Math.max(D.t,.18);text(P.x,P.y-26,'RICOCHET','#cfd5dc')}}}
+  G.fx.push({k:'ghost',x:P.x,y:P.y,t:.2,l:.2});if(D.t<=0)P.dash=null}
+ else{P.x+=dx/l*sp*dt;P.y+=dy/l*sp*dt;pushOut(P)}
+ const M=mw();P.aim=Math.atan2(M.y-P.y,M.x-P.x);
+ // shooting
+ P.fire-=dt;if(mouse.down&&P.fire<=0&&!P.siphon){const od=P.over>0?2:1;P.fire=0.22/od;/*dmg doubled in hurtEnemy*/const a=P.aim+(Math.random()-.5)*.05;G.bullets.push({x:P.x+Math.cos(a)*18,y:P.y+Math.sin(a)*18,vx:Math.cos(a)*640,vy:Math.sin(a)*640,dmg:10,life:.9,f:1,r:4})}
+ P.inv-=dt;if(P.over>0)P.over-=dt;
+ for(const s of G.slots)if(s&&s.cd>0)s.cd-=dt;
+ if(P.parry){P.parry.t-=dt;P.parry.ang=P.aim;if(P.parry.t<=0)P.parry=null}
+ // trail
+ if(P.trailT>0){P.trailT-=dt;if(!P.lastFire||dist(P,P.lastFire)>16){const f={x:P.x,y:P.y,t:3,p:P.trailP};G.fires.push(f);P.lastFire=f}}
+ for(const f of G.fires){f.t-=dt;for(const e of G.enemies)if(Math.hypot(e.x-f.x,e.y-f.y)<16+e.r)hurtEnemy(e,32*f.p*dt)}G.fires=G.fires.filter(f=>f.t>0);
+ // meteors
+ for(const m of G.meteors){m.t-=dt;if(m.t<=0){boom(m.x,m.y,m.r,'#ff8a3a');burst(m.x,m.y,'#ffb36b',24,320);for(const e of G.enemies)if(dist(m,e)<m.r+e.r)hurtEnemy(e,75*m.p)}}G.meteors=G.meteors.filter(m=>m.t>0);
+ // rings
+ for(const r of G.rings){r.r+=440*dt;for(const e of G.enemies){if(r.hit.has(e))continue;if(Math.abs(dist(r,e)-r.r)<e.r+10){r.hit.add(e);hurtEnemy(e,42*r.p);burst(e.x,e.y,'#4aa3ff',5,120)}}}G.rings=G.rings.filter(r=>r.r<r.max);
+ // orbits
+ for(const o of G.orbits){o.t+=dt;o.a+=7.5*dt;const rad=35+150*Math.sin(Math.PI*Math.min(1,o.t/o.dur));o.x=P.x+Math.cos(o.a)*rad;o.y=P.y+Math.sin(o.a)*rad;for(const e of G.enemies){if(dist(o,e)<e.r+14){const lt=o.hits.get(e)||0;if(G.time-lt>.4){o.hits.set(e,G.time);hurtEnemy(e,22*o.p)}}}}G.orbits=G.orbits.filter(o=>o.t<o.dur);
+ // prisms
+ for(const p of G.prisms)p.t-=dt;G.prisms=G.prisms.filter(p=>p.t>0);
+ // wells
+ for(const w of G.wells){w.t-=dt;for(const e of G.enemies){const d=dist(w,e);if(d<330&&d>5){const f=210*dt;e.x+=(w.x-e.x)/d*f;e.y+=(w.y-e.y)/d*f}}for(const b of G.bullets){if(b.f)continue;const d=dist(w,b);if(d<330&&d>5){b.vx+=(w.x-b.x)/d*500*dt;b.vy+=(w.y-b.y)/d*500*dt}}
+  if(w.t<=0){boom(w.x,w.y,150,'#b46cff');burst(w.x,w.y,'#d2a8ff',26,300);for(const e of G.enemies)if(dist(w,e)<150+e.r)hurtEnemy(e,65*w.p);G.bullets=G.bullets.filter(b=>b.f||dist(b,w)>150)}}G.wells=G.wells.filter(w=>w.t>0);
+ // pinball
+ for(const o of G.orbs){o.t-=dt;if(!o.tg||o.tg.dead)o.tg=nearestTo(o,320,o.last);if(o.tg){const a=ang(o,o.tg);o.x+=Math.cos(a)*o.sp*dt;o.y+=Math.sin(a)*o.sp*dt;if(dist(o,o.tg)<o.tg.r+10){hurtEnemy(o.tg,18*o.p);burst(o.x,o.y,'#b46cff',6,140);o.sp*=1.15;o.last=o.tg;o.tg=nearestTo(o,320,o.last)}}else{o.x+=Math.cos(o.a)*o.sp*dt;o.y+=Math.sin(o.a)*o.sp*dt;if(inRock(o.x,o.y))o.t=0}}G.orbs=G.orbs.filter(o=>o.t>0);
+ // siphon
+ if(P.siphon){const S=P.siphon;S.t-=dt;S.tg=null;let b=null,bd=1e9;for(const e of G.enemies){if(dist(P,e)>330)continue;const d=dist(M,e);if(d<bd){bd=d;b=e}}if(b){S.tg=b;const dr=38*S.p*dt;hurtEnemy(b,dr);P.hp=Math.min(P.max,P.hp+dr*0.7)}if(S.t<=0)P.siphon=null}
+ // tether
+ if(P.tether){const T=P.tether;if(!T.e){T.x+=T.vx*dt;T.y+=T.vy*dt;T.life-=dt;for(const e of G.enemies)if(dist(T,e)<e.r+6){T.e=e;T.win=4;break}if(T.life<=0||inRock(T.x,T.y)){P.tether=null;T.slot.cd=1}}else{T.win-=dt;if(T.e.dead||T.win<=0){P.tether=null;T.slot.cd=AB.tether.cd*.5}}}
+ // triangle
+ if(P.tri){P.tri.t-=dt;const pts=P.tri.pts;for(const e of G.enemies){let d=inTri(e,pts)?40:0;for(let i=0;i<3;i++)if(segDist(e,pts[i],pts[(i+1)%3])<e.r+6)d+=80;if(d)hurtEnemy(e,d*P.tri.p*dt)}if(P.tri.t<=0)P.tri=null}
+ for(const b of G.bubbles)b.t-=dt;G.bubbles=G.bubbles.filter(b=>b.t>0);
+ // bullets
+ for(const b of G.bullets){const f=b.f?1:slowF(b);b.x+=b.vx*dt*f;b.y+=b.vy*dt*f;b.life-=dt*f;if(inRock(b.x,b.y)){b.life=0;continue}
+  if(b.f){if(!b.split)for(const p of G.prisms)if(Math.hypot(b.x-p.x,b.y-p.y)<20){b.life=0;const a=Math.atan2(b.vy,b.vx);for(const o of[-.28,0,.28])G.bullets.push({x:p.x,y:p.y,vx:Math.cos(a+o)*980,vy:Math.sin(a+o)*980,dmg:b.dmg*1.6,life:.7,f:1,r:4,split:1});burst(p.x,p.y,'#9fd0ff',5,120);break}
+   if(b.life>0)for(const e of G.enemies)if(!e.dead&&Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){hurtEnemy(e,b.dmg);b.life=0;break}}
+  else{if(P.parry&&dist(b,P)<P.r+30&&angDiff(ang(P,b),P.parry.ang)<1.25){b.f=1;b.vx*=-2;b.vy*=-2;b.dmg*=2;b.life=1;b.split=1;burst(b.x,b.y,'#fff',6,150);const ds=G.slots.find(s=>s&&s.id==='dash');if(ds)ds.cd=0}
+   else if(dist(b,P)<P.r+b.r){hurtPlayer(b.dmg,b);b.life=0}}}
+ G.bullets=G.bullets.filter(b=>b.life>0);
+ // enemies
+ const R=G.router;
+ for(const e of G.enemies){const T=ETYPE[e.type];let f=slowF(e);if(e.stun>0){e.stun-=dt;f=0}e.hit-=dt;
+  const d=dist(e,P),a=ang(e,P);let mx=Math.cos(a),my=Math.sin(a);
+  if(e.type==='spyware'){if(d<230){mx=-mx;my=-my}else if(d<320){const s=e.side;mx=-Math.sin(a)*s;my=Math.cos(a)*s}e.cd-=dt*f;if(e.cd<=0&&d<480&&f>0){e.cd=2+Math.random();G.bullets.push({x:e.x,y:e.y,vx:Math.cos(a)*240,vy:Math.sin(a)*240,dmg:T.dmg,life:3,f:0,r:6})}}
+  if(e.type==='worm'){const w=Math.sin(G.time*8+e.seed)*.7;const c=Math.cos(w),s=Math.sin(w);[mx,my]=[mx*c-my*s,mx*s+my*c]}
+  const spd=T.sp*(P.carry?1.15:1);e.vx=mx*spd;e.vy=my*spd;e.x+=e.vx*dt*f;e.y+=e.vy*dt*f;if(f>0)e.face=Math.atan2(e.vy,e.vx);
+  for(const o of G.enemies){if(o===e)continue;const dd=dist(e,o),m=e.r+o.r;if(dd<m&&dd>0.1){const push=(m-dd)/2;e.x+=(e.x-o.x)/dd*push;e.y+=(e.y-o.y)/dd*push}}
+  pushOut(e);
+  const dr=dist(e,R);if(dr<150+e.r){e.x=R.x+(e.x-R.x)/dr*(150+e.r);e.y=R.y+(e.y-R.y)/dr*(150+e.r);if(Math.random()<.05)burst(e.x,e.y,'#3fd0ff',2,80)}
+  if(e.type==='worm'){e.trail.unshift({x:e.x,y:e.y});if(e.trail.length>14)e.trail.pop()}
+  if(T.dmg&&e.type!=='spyware'&&dist(e,P)<e.r+P.r){hurtPlayer(T.dmg,e);const k=ang(P,e);e.x+=Math.cos(k)*14;e.y+=Math.sin(k)*14}}
+ G.enemies=G.enemies.filter(e=>!e.dead);
+ // corpses / pickups / fx
+ for(const c of G.corpses)c.t-=dt;G.corpses=G.corpses.filter(c=>c.t>0);
+ for(const p of G.pickups){p.t-=dt;if(dist(p,P)<26){P.hp=Math.min(P.max,P.hp+12);p.t=0;text(P.x,P.y-24,'+12','#5fdc8a')}}G.pickups=G.pickups.filter(p=>p.t>0);
+ for(const x of G.fx){x.t-=dt;if(x.k==='p'){x.x+=x.vx*dt;x.y+=x.vy*dt;x.vx*=.92;x.vy*=.92}if(x.k==='txt')x.y-=30*dt}G.fx=G.fx.filter(x=>x.t>0);
+ G.shake*=0.85;
+ // spawning
+ const prog=G.devs.reduce((s,d)=>s+Math.min(3,d.got),0)/15;
+ G.spawnT-=dt;const cap=16+prog*24+Math.min(10,G.time/30);
+ if(G.spawnT<=0){G.spawnT=Math.max(.7,2.3-prog*1.3-G.time/400);if(G.enemies.length<cap){const n=Math.random()<.15+prog*.3?ri(2,4):1;for(let i=0;i<n;i++)spawnEnemy(prog)}}
+ // router zone
+ const inZone=dist(P,R)<150;if(inZone)P.hp=Math.min(P.max,P.hp+5*dt);
+ if(inZone&&P.carry){const c=P.carry,dv=c.dev;dv.got=Math.min(3,+(dv.got+c.val).toFixed(3));P.carry=null;P.hp=Math.min(P.max,P.hp+15);burst(R.x,R.y,'#3fd0ff',22,260);
+  const fact=ROUTER_FACTS[G.factI++%ROUTER_FACTS.length];
+  toast(`<b>Delivered ${c.val} packet${c.val===1?'':'s'}</b> from ${dv.n} (${dv.ip}). ${dv.n} data: ${fmt(dv.got)}/3. ${fact}`,'good',6000);
+  if(G.devs.every(d=>d.got>=3))endGame(true)}
+ // devices
+ for(const d of G.devs){const dd=dist(P,d);if(!d.found&&dd<400){d.found=true;toast(`<b>Found: ${d.n}</b> – ${d.f}`,'',7500)}
+  if(dd<62&&!P.carry&&d.got<3){d.taken++;G.packetsTaken++;P.carry={dev:d,val:1,num:d.taken,payload:[...d.n.slice(0,6)].map(c=>c.charCodeAt(0).toString(16).toUpperCase()).join(' ')};burst(d.x,d.y,'#3fd0ff',12,160);if(G.packetsTaken===1)toast('<b>Packet picked up.</b> Its header is shown on the left. Carry it back to the router at 192.168.0.1 without getting hit!','',6500)}}
+ // terminals
+ let near=null;for(const t of G.terms){if(t.lock>0)t.lock-=dt;const dd=dist(P,t);if(dd<620)t.seen=true;if(dd<56)near=t}
+ const pr=$('prompt');if(near){pr.style.display='block';pr.innerHTML=near.lock>0?`Terminal rebooting… ${Math.ceil(near.lock)}s`:`<kbd>Space</kbd> Answer a <b style="color:${RC[near.tier]}">${RAR[near.tier]}</b> question`}else pr.style.display='none';
+ G.near=near;
+ // camera
+ G.cam.x=Math.max(0,Math.min(WW-vw,P.x-vw/2));G.cam.y=Math.max(0,Math.min(WH-vh,P.y-vh/2));
+ if(vw>WW)G.cam.x=(WW-vw)/2;
+}
+const fmt=n=>(+n.toFixed(3)).toString();
+function spawnEnemy(prog){const P=G.P;const w={virus:4,worm:1.5+prog*4,trojan:.4+prog*2,spyware:.5+prog*3};const tot=Object.values(w).reduce((a,b)=>a+b);let r=Math.random()*tot,type='virus';for(const k in w){r-=w[k];if(r<=0){type=k;break}}
+ for(let k=0;k<20;k++){const a=Math.random()*6.283,d=Math.max(vw,vh)*0.6+80+Math.random()*120;const x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,T=ETYPE[type];if(inRock(x,y,T.r)||Math.hypot(x-G.router.x,y-G.router.y)<450)continue;G.enemies.push({type,x,y,vx:0,vy:0,hp:T.hp,max:T.hp,r:T.r,face:0,stun:0,hit:0,cd:1+Math.random()*2,side:Math.random()<.5?1:-1,seed:Math.random()*9,trail:[]});return}}
+
+/* ================= RENDER ================= */
+function render(){if(!G){ctx.fillStyle=pattern;ctx.fillRect(0,0,vw,vh);return}
+ const P=G.P,cx=G.cam.x+(Math.random()-.5)*G.shake,cy=G.cam.y+(Math.random()-.5)*G.shake;
+ ctx.save();ctx.fillStyle='#2b2c2e';ctx.fillRect(0,0,vw,vh);ctx.translate(-cx,-cy);
+ ctx.fillStyle=pattern;ctx.fillRect(Math.max(0,cx),Math.max(0,cy),Math.min(WW,cx+vw)-Math.max(0,cx),Math.min(WH,cy+vh)-Math.max(0,cy));
+ const vis=(x,y,m=120)=>x>cx-m&&x<cx+vw+m&&y>cy-m&&y<cy+vh+m;
+ // router zone
+ const R=G.router;ctx.beginPath();ctx.arc(R.x,R.y,150,0,6.283);ctx.fillStyle='rgba(63,208,255,.08)';ctx.fill();ctx.setLineDash([10,8]);ctx.lineDashOffset=-G.time*20;ctx.strokeStyle='rgba(63,208,255,.55)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+ // fires
+ for(const f of G.fires){if(!vis(f.x,f.y))continue;const a=Math.min(1,f.t);const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,18);g.addColorStop(0,`rgba(255,220,120,${a})`);g.addColorStop(.5,`rgba(255,110,30,${a*.8})`);g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y+Math.sin(G.time*20+f.x)*1.5,18,0,6.283);ctx.fill()}
+ // triangle
+ const drawTri=(pts,live)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(live){ctx.closePath();ctx.fillStyle='rgba(255,176,32,.12)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=3+Math.sin(G.time*30)*1.5;ctx.shadowColor='#ffb020';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0}else{ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(255,176,32,.5)';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([])}for(const p of pts){ctx.fillStyle='#3a2a08';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.fillStyle='#ffb020';ctx.beginPath();ctx.arc(p.x,p.y,4,0,6.283);ctx.fill()}};
+ if(P.tri)drawTri(P.tri.pts,true);if(P.pylons.length)drawTri(P.pylons,false);
+ // meteors target
+ for(const m of G.meteors){ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,6.283);ctx.strokeStyle='rgba(255,120,40,.8)';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(m.x,m.y,m.r*(1-m.t/2),0,6.283);ctx.fillStyle='rgba(255,120,40,.2)';ctx.fill();const hy=m.t*260;ctx.fillStyle='#4a2a14';ctx.beginPath();ctx.arc(m.x+hy*.4,m.y-hy,14,0,6.283);ctx.fill();ctx.fillStyle='rgba(255,170,60,.7)';ctx.beginPath();ctx.arc(m.x+hy*.4,m.y-hy,9,0,6.283);ctx.fill()}
+ // wells
+ for(const w of G.wells){ctx.beginPath();ctx.arc(w.x,w.y,330,0,6.283);ctx.strokeStyle='rgba(180,108,255,.25)';ctx.lineWidth=1;ctx.stroke();for(let i=0;i<3;i++){const rr=((G.time*120+i*110)%330);ctx.beginPath();ctx.arc(w.x,w.y,330-rr,0,6.283);ctx.strokeStyle=`rgba(180,108,255,${.1+rr/330*.4})`;ctx.stroke()}ctx.fillStyle='#2a1640';ctx.beginPath();ctx.arc(w.x,w.y,12,0,6.283);ctx.fill();ctx.fillStyle='#d2a8ff';ctx.beginPath();ctx.arc(w.x,w.y,5+Math.sin(G.time*12)*2,0,6.283);ctx.fill()}
+ // pickups / corpses
+ for(const c of G.corpses){if(!vis(c.x,c.y))continue;ctx.globalAlpha=Math.min(.5,c.t/8);ctx.fillStyle=c.col;ctx.beginPath();ctx.ellipse(c.x,c.y,12,7,0,0,6.283);ctx.fill();ctx.globalAlpha=1}
+ for(const p of G.pickups){ctx.fillStyle='#163a24';ctx.fillRect(p.x-8,p.y-8,16,16);ctx.fillStyle='#5fdc8a';ctx.fillRect(p.x-2,p.y-6,4,12);ctx.fillRect(p.x-6,p.y-2,12,4)}
+ // rocks
+ for(const o of G.rocks){if(!vis(o.x,o.y,o.r+20))continue;ctx.save();ctx.translate(o.x,o.y);ctx.beginPath();o.pts.forEach(([x,y],i)=>i?ctx.lineTo(x+6,y+8):ctx.moveTo(x+6,y+8));ctx.closePath();ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
+  ctx.beginPath();o.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();const g=ctx.createLinearGradient(-o.r,-o.r,o.r,o.r);g.addColorStop(0,`rgb(${o.shade+40},${o.shade+40},${o.shade+43})`);g.addColorStop(1,`rgb(${o.shade-15},${o.shade-15},${o.shade-12})`);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(20,20,22,.6)';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(o.pts[1][0]*.5,o.pts[1][1]*.5);ctx.lineTo(o.pts[4][0]*.4,o.pts[4][1]*.4);ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()}
+ // router
+ drawRouter(R);
+ // devices
+ for(const d of G.devs)if(vis(d.x,d.y,150))drawDevice(d);
+ // terminals
+ for(const t of G.terms)if(vis(t.x,t.y))drawTerm(t);
+ // prisms
+ for(const p of G.prisms){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(G.time);ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(14,10);ctx.lineTo(-14,10);ctx.closePath();ctx.fillStyle='rgba(160,210,255,.55)';ctx.fill();ctx.strokeStyle='#e6f4ff';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+ // enemies
+ for(const e of G.enemies)if(vis(e.x,e.y))drawEnemy(e);
+ // bullets
+ for(const b of G.bullets){if(!vis(b.x,b.y,20))continue;if(b.f){ctx.strokeStyle=b.split?'#b8e3ff':'#3fd0ff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.02,b.y-b.vy*.02);ctx.stroke()}else{ctx.fillStyle='#d9b8ff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();ctx.strokeStyle='#8a4dff';ctx.lineWidth=2;ctx.stroke()}}
+ // orbits / orbs / tether / siphon
+ for(const o of G.orbits){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(G.time*20);ctx.fillStyle='#4aa3ff';ctx.beginPath();ctx.moveTo(-14,0);ctx.quadraticCurveTo(0,-14,14,0);ctx.quadraticCurveTo(0,-5,-14,0);ctx.fill();ctx.restore()}
+ for(const o of G.orbs){ctx.fillStyle='rgba(180,108,255,.35)';ctx.beginPath();ctx.arc(o.x,o.y,15,0,6.283);ctx.fill();ctx.fillStyle='#e7d4ff';ctx.beginPath();ctx.arc(o.x,o.y,7,0,6.283);ctx.fill()}
+ if(P.tether){const T=P.tether,tx=T.e?T.e.x:T.x,ty=T.e?T.e.y:T.y;ctx.strokeStyle='#b46cff';ctx.lineWidth=2;ctx.setLineDash(T.e?[]:[6,4]);ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#b46cff';ctx.beginPath();ctx.arc(tx,ty,5,0,6.283);ctx.fill()}
+ if(P.siphon&&P.siphon.tg){const t=P.siphon.tg;ctx.strokeStyle='rgba(255,60,90,.9)';ctx.lineWidth=4+Math.sin(G.time*40)*2;ctx.beginPath();ctx.moveTo(P.x,P.y);const mx2=(P.x+t.x)/2+Math.sin(G.time*15)*12,my2=(P.y+t.y)/2+Math.cos(G.time*15)*12;ctx.quadraticCurveTo(mx2,my2,t.x,t.y);ctx.stroke()}
+ // player
+ drawPlayer(P);
+ // fx
+ for(const x of G.fx){const a=x.t/x.l;if(x.k==='p'){ctx.globalAlpha=a;ctx.fillStyle=x.col;ctx.fillRect(x.x-2,x.y-2,4,4)}
+  else if(x.k==='boom'){ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x.x,x.y,x.r*(1.1-a*.4),0,6.283);ctx.fillStyle=x.col;ctx.globalAlpha=a*.35;ctx.fill();ctx.globalAlpha=a;ctx.lineWidth=4;ctx.strokeStyle=x.col;ctx.stroke()}
+  else if(x.k==='txt'){ctx.globalAlpha=a;ctx.font='700 13px "Chakra Petch",sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(x.s,x.x+1,x.y+1);ctx.fillStyle=x.col;ctx.fillText(x.s,x.x,x.y)}
+  else if(x.k==='cone'){ctx.globalAlpha=a*.6;ctx.beginPath();ctx.moveTo(x.x,x.y);ctx.arc(x.x,x.y,290,x.a-.62,x.a+.62);ctx.closePath();ctx.fillStyle='#fff6c8';ctx.fill()}
+  else if(x.k==='line'){ctx.globalAlpha=a;ctx.strokeStyle=x.col;ctx.lineWidth=10*a;ctx.beginPath();ctx.moveTo(x.x1,x.y1);ctx.lineTo(x.x2,x.y2);ctx.stroke()}
+  else if(x.k==='ghost'){ctx.globalAlpha=a*.4;ctx.fillStyle='#3fd0ff';ctx.beginPath();ctx.arc(x.x,x.y,15,0,6.283);ctx.fill()}
+  else if(x.k==='frag'){ctx.globalAlpha=a;for(let i=0;i<4;i++){const an=i*1.57+(1-a)*3;ctx.fillStyle='#3fd0ff';ctx.fillRect(x.x+Math.cos(an)*(1-a)*60-4,x.y+Math.sin(an)*(1-a)*60-4,8,8)}}}
+ ctx.globalAlpha=1;
+ // rings & bubbles on top
+ for(const r of G.rings){ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.283);ctx.strokeStyle=`rgba(74,163,255,${1-r.r/r.max})`;ctx.lineWidth=8;ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#dff0ff';ctx.stroke()}
+ for(const b of G.bubbles){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fillStyle='rgba(255,210,120,.10)';ctx.fill();ctx.strokeStyle=`rgba(255,200,90,${.4+Math.sin(G.time*6)*.2})`;ctx.lineWidth=3;ctx.stroke();ctx.save();ctx.translate(b.x,b.y);ctx.rotate(G.time*.5);ctx.strokeStyle='rgba(255,200,90,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-b.r*.5);ctx.moveTo(0,0);ctx.lineTo(b.r*.3,0);ctx.stroke();ctx.restore()}
+ ctx.restore();
+ // guidance arrow
+ let tgt=null,col='#3fd0ff';if(P.carry)tgt=R;else{let bd=1e9;for(const d of G.devs)if(d.found&&d.got<3){const dd=dist(P,d);if(dd<bd){bd=dd;tgt=d}}col='rgba(255,255,255,.75)'}
+ if(tgt){const sx=tgt.x-G.cam.x,sy=tgt.y-G.cam.y;if(sx<0||sy<0||sx>vw||sy>vh){const a=Math.atan2(sy-vh/2,sx-vw/2);const m=46;const ex=Math.max(m,Math.min(vw-m,vw/2+Math.cos(a)*vw)),ey=Math.max(m+40,Math.min(vh-m-80,vh/2+Math.sin(a)*vh));ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-10);ctx.lineTo(-4,0);ctx.lineTo(-8,10);ctx.closePath();ctx.fill();ctx.restore()}}
+ if(P.over>0){ctx.strokeStyle=`rgba(255,176,32,${.3+Math.sin(G.time*20)*.2})`;ctx.lineWidth=8;ctx.strokeRect(4,4,vw-8,vh-8)}
+ if(P.inv>0.5){ctx.fillStyle='rgba(255,60,60,.12)';ctx.fillRect(0,0,vw,vh)}
+ drawMini();
+}
+function drawPlayer(P){ctx.save();ctx.translate(P.x,P.y);
+ if(P.inv>0&&Math.floor(P.inv*20)%2)ctx.globalAlpha=.45;
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(3,5,16,13,0,0,6.283);ctx.fill();
+ ctx.rotate(P.aim);
+ ctx.fillStyle='#1e5d7a';ctx.beginPath();ctx.arc(0,0,15,0,6.283);ctx.fill();
+ ctx.fillStyle='#2f9bc7';ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fill();
+ ctx.fillStyle='#bff0ff';ctx.beginPath();ctx.ellipse(6,0,4,8,0,0,6.283);ctx.fill();
+ ctx.fillStyle='#163c4f';ctx.fillRect(10,-3,12,6);
+ if(P.parry){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,30,-1.1,1.1);ctx.stroke();ctx.strokeStyle='rgba(207,213,220,.4)';ctx.lineWidth=12;ctx.stroke()}
+ ctx.restore();ctx.globalAlpha=1;
+ if(P.carry){const s=8+10*P.carry.val,bob=Math.sin(G.time*5)*3;ctx.save();ctx.translate(P.x,P.y-30+bob);ctx.rotate(G.time*1.5);ctx.shadowColor='#3fd0ff';ctx.shadowBlur=16;ctx.fillStyle='#3fd0ff';ctx.fillRect(-s/2,-s/2,s,s);ctx.shadowBlur=0;ctx.strokeStyle='#e8fbff';ctx.lineWidth=1.5;ctx.strokeRect(-s/2,-s/2,s,s);ctx.restore()}
+ if(G.P.siphon){ctx.strokeStyle='rgba(255,60,90,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,22,0,6.283);ctx.stroke()}}
+function drawRouter(R){ctx.save();ctx.translate(R.x,R.y);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-36,-12,80,40);
+ ctx.fillStyle='#22262c';ctx.fillRect(-40,-18,80,36);ctx.fillStyle='#30363e';ctx.fillRect(-40,-18,80,8);
+ for(let i=0;i<5;i++){ctx.fillStyle=(Math.floor(G.time*4+i*1.7)%3)?'#3fd0ff':'#0f3240';ctx.beginPath();ctx.arc(-28+i*10,4,3,0,6.283);ctx.fill()}
+ ctx.strokeStyle='#22262c';ctx.lineWidth=4;ctx.lineCap='round';for(const x of[-30,30]){ctx.beginPath();ctx.moveTo(x,-18);ctx.lineTo(x*1.15,-46);ctx.stroke()}
+ for(let i=1;i<=3;i++){const r=((G.time*30+i*20)%60)+10;ctx.strokeStyle=`rgba(63,208,255,${.6-r/120})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-30,r,-2.4,-.74);ctx.stroke()}
+ label('Router 192.168.0.1',0,40,'#3fd0ff');ctx.restore()}
+function label(s,x,y,c){ctx.font='600 12px Inter,sans-serif';ctx.textAlign='center';const w=ctx.measureText(s).width+10;ctx.fillStyle='rgba(10,12,16,.75)';ctx.fillRect(x-w/2,y-12,w,17);ctx.fillStyle=c;ctx.fillText(s,x,y+1)}
+function drawDevice(d){ctx.save();ctx.translate(d.x,d.y);
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(4,6,44,34,0,0,6.283);ctx.fill();
+ ctx.fillStyle='#3d4148';ctx.beginPath();ctx.arc(0,0,42,0,6.283);ctx.fill();ctx.strokeStyle='#22262c';ctx.lineWidth=3;ctx.stroke();
+ const done=d.got>=3;ctx.beginPath();ctx.arc(0,0,48,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,d.got/3));ctx.strokeStyle=done?'#5fdc8a':'#3fd0ff';ctx.lineWidth=5;ctx.stroke();
+ const scr=done?'#5fdc8a':'#3fd0ff';ctx.lineWidth=2;
+ switch(d.k){
+ case 'laptop':ctx.fillStyle='#1b1e23';ctx.fillRect(-22,-20,44,28);ctx.fillStyle=scr;ctx.fillRect(-18,-16,36,20);ctx.fillStyle='#8c939c';ctx.beginPath();ctx.moveTo(-26,10);ctx.lineTo(26,10);ctx.lineTo(30,20);ctx.lineTo(-30,20);ctx.fill();break;
+ case 'phone':ctx.fillStyle='#1b1e23';ctx.beginPath();ctx.roundRect(-13,-24,26,48,6);ctx.fill();ctx.fillStyle=scr;ctx.fillRect(-9,-18,18,32);ctx.fillStyle='#555';ctx.fillRect(-4,18,8,2);break;
+ case 'printer':ctx.fillStyle='#e9ecef';ctx.fillRect(-14,-26,28,16);ctx.fillStyle='#8c939c';ctx.fillRect(-26,-12,52,26);ctx.fillStyle='#1b1e23';ctx.fillRect(-18,4,36,4);ctx.fillStyle=scr;ctx.fillRect(14,-6,6,4);ctx.fillStyle='#e9ecef';ctx.fillRect(-12,14,24,10);break;
+ case 'server':ctx.fillStyle='#1b1e23';ctx.fillRect(-18,-28,36,56);for(let i=0;i<4;i++){ctx.fillStyle='#30363e';ctx.fillRect(-14,-24+i*13,28,10);ctx.fillStyle=(Math.floor(G.time*3+i)%2)?scr:'#0f3240';ctx.fillRect(6,-21+i*13,4,4)}break;
+ case 'thermo':ctx.fillStyle='#e9ecef';ctx.beginPath();ctx.arc(0,0,24,0,6.283);ctx.fill();ctx.fillStyle='#1b1e23';ctx.beginPath();ctx.arc(0,0,17,0,6.283);ctx.fill();ctx.fillStyle=scr;ctx.font='700 13px "Chakra Petch"';ctx.textAlign='center';ctx.fillText('21°',0,5);ctx.strokeStyle=scr;ctx.beginPath();ctx.arc(0,0,21,2.4,2.4+3.5);ctx.stroke();break}
+ label(`${d.n} · ${d.ip}`,0,66,done?'#5fdc8a':'#e9edf2');
+ if(!done&&!G.P.carry&&Math.hypot(G.P.x-d.x,G.P.y-d.y)<200)label('Walk in to collect a packet',0,-58,'#3fd0ff');
+ ctx.restore()}
+function drawTerm(t){ctx.save();ctx.translate(t.x,t.y);const c=t.lock>0?'#555':RC[t.tier];
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-14,-8,34,30);
+ if(t.lock<=0){ctx.shadowColor=c;ctx.shadowBlur=14+Math.sin(G.time*3+t.x)*6}
+ ctx.fillStyle='#1d2127';ctx.beginPath();ctx.roundRect(-18,-16,36,32,5);ctx.fill();ctx.shadowBlur=0;
+ ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke();
+ ctx.fillStyle=t.lock>0?'#333':c;ctx.globalAlpha=.25;ctx.fillRect(-13,-11,26,22);ctx.globalAlpha=1;
+ ctx.fillStyle=c;ctx.font='700 18px "Chakra Petch"';ctx.textAlign='center';ctx.fillText(t.lock>0?'…':'?',0,7);
+ for(let i=0;i<t.tier;i++){ctx.beginPath();ctx.arc(-9+i*6,-22,2.2,0,6.283);ctx.fill()}
+ ctx.restore()}
+function drawEnemy(e){const T=ETYPE[e.type];ctx.save();ctx.translate(e.x,e.y);
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(3,5,e.r,e.r*.8,0,0,6.283);ctx.fill();
+ const fl=e.hit>0;
+ if(e.type==='virus'){ctx.rotate(G.time*2+e.seed);ctx.strokeStyle=fl?'#fff':'#8f1f1a';ctx.lineWidth=3;for(let i=0;i<8;i++){const a=i*.785;ctx.beginPath();ctx.moveTo(Math.cos(a)*e.r*.8,Math.sin(a)*e.r*.8);ctx.lineTo(Math.cos(a)*(e.r+7),Math.sin(a)*(e.r+7));ctx.stroke();ctx.fillStyle=fl?'#fff':'#ff8a7a';ctx.beginPath();ctx.arc(Math.cos(a)*(e.r+7),Math.sin(a)*(e.r+7),2.6,0,6.283);ctx.fill()}
+  ctx.fillStyle=fl?'#fff':T.col;ctx.beginPath();ctx.arc(0,0,e.r,0,6.283);ctx.fill();ctx.fillStyle='#6d1510';ctx.beginPath();ctx.arc(2,-2,e.r*.45,0,6.283);ctx.fill();ctx.fillStyle='#ff9b8f';ctx.beginPath();ctx.arc(-4,4,2.5,0,6.283);ctx.fill()}
+ else if(e.type==='worm'){ctx.restore();ctx.save();for(let i=e.trail.length-1;i>=0;i-=3){const p=e.trail[i],r=e.r*(1-i/22);ctx.fillStyle=i%2?'#3f8f22':'#5fbf3a';ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.283);ctx.fill()}ctx.translate(e.x,e.y);ctx.rotate(e.face);ctx.fillStyle=fl?'#fff':'#7ad94f';ctx.beginPath();ctx.arc(0,0,e.r,0,6.283);ctx.fill();ctx.fillStyle='#132';ctx.beginPath();ctx.arc(5,-4,2.4,0,6.283);ctx.arc(5,4,2.4,0,6.283);ctx.fill()}
+ else if(e.type==='trojan'){ctx.rotate(e.face);ctx.fillStyle='#5a3a1a';for(const[x,y]of[[-14,-20],[-14,20],[12,-20],[12,20]]){ctx.fillRect(x-4,y-4,8,8)}
+  ctx.fillStyle=fl?'#fff':T.col;ctx.beginPath();ctx.ellipse(0,0,e.r,e.r*.62,0,0,6.283);ctx.fill();ctx.strokeStyle='#5a3a1a';ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*8,-e.r*.55);ctx.lineTo(i*8,e.r*.55);ctx.stroke()}
+  ctx.fillStyle=fl?'#fff':'#8b5c2e';ctx.beginPath();ctx.ellipse(e.r+4,0,11,8,0,0,6.283);ctx.fill();ctx.fillStyle='#3a240f';ctx.beginPath();ctx.moveTo(e.r-4,-6);ctx.lineTo(e.r-12,-12);ctx.lineTo(e.r-8,-3);ctx.fill();ctx.beginPath();ctx.moveTo(e.r-4,6);ctx.lineTo(e.r-12,12);ctx.lineTo(e.r-8,3);ctx.fill();ctx.fillStyle='#ff4b3a';ctx.beginPath();ctx.arc(e.r+8,-3,2,0,6.283);ctx.arc(e.r+8,3,2,0,6.283);ctx.fill();
+  ctx.fillStyle='#3a240f';ctx.beginPath();ctx.moveTo(-e.r,0);ctx.lineTo(-e.r-12,-4+Math.sin(G.time*8)*4);ctx.lineTo(-e.r-12,4+Math.sin(G.time*8)*4);ctx.fill()}
+ else{ctx.fillStyle=fl?'#fff':'#2a1745';ctx.beginPath();ctx.arc(0,0,e.r+3,0,6.283);ctx.fill();ctx.fillStyle='#f3eefc';ctx.beginPath();ctx.ellipse(0,0,e.r,e.r*.7,0,0,6.283);ctx.fill();const a=ang(e,G.P);ctx.fillStyle=T.col;ctx.beginPath();ctx.arc(Math.cos(a)*5,Math.sin(a)*4,7,0,6.283);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(Math.cos(a)*6,Math.sin(a)*5,3,0,6.283);ctx.fill();ctx.strokeStyle='#8a4dff';ctx.lineWidth=2;for(let i=0;i<4;i++){const an=-1.2+i*.8;ctx.beginPath();ctx.moveTo(Math.cos(an-1.57)*e.r,Math.sin(an-1.57)*e.r);ctx.lineTo(Math.cos(an-1.57)*(e.r+8),Math.sin(an-1.57)*(e.r+8));ctx.stroke()}}
+ ctx.restore();
+ if(e.hp<e.max){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(e.x-16,e.y-e.r-14,32,4);ctx.fillStyle='#ff5d5d';ctx.fillRect(e.x-16,e.y-e.r-14,32*e.hp/e.max,4)}
+ if(e.stun>0){ctx.fillStyle='#fff6c8';for(let i=0;i<3;i++){const a=G.time*5+i*2.09;ctx.beginPath();ctx.arc(e.x+Math.cos(a)*12,e.y-e.r-6+Math.sin(a)*4,2.5,0,6.283);ctx.fill()}}}
+function drawMini(){const s=150/WW;mctx.clearRect(0,0,150,150);mctx.fillStyle='rgba(110,110,112,.35)';mctx.fillRect(0,0,150,150);
+ mctx.fillStyle='rgba(40,40,42,.8)';for(const o of G.rocks){mctx.beginPath();mctx.arc(o.x*s,o.y*s,Math.max(1,o.r*s),0,6.283);mctx.fill()}
+ for(const t of G.terms)if(t.seen){mctx.fillStyle=t.lock>0?'#555':RC[t.tier];mctx.fillRect(t.x*s-2,t.y*s-2,4,4)}
+ for(const d of G.devs)if(d.found){mctx.fillStyle=d.got>=3?'#5fdc8a':'#3fd0ff';mctx.beginPath();mctx.arc(d.x*s,d.y*s,4,0,6.283);mctx.fill()}
+ mctx.strokeStyle='#3fd0ff';mctx.lineWidth=1.5;mctx.strokeRect(G.router.x*s-4,G.router.y*s-4,8,8);
+ mctx.fillStyle='rgba(255,93,93,.8)';for(const e of G.enemies)mctx.fillRect(e.x*s-1,e.y*s-1,2,2);
+ mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(G.P.x*s,G.P.y*s,3,0,6.283);mctx.fill();
+ mctx.strokeStyle='rgba(255,255,255,.4)';mctx.lineWidth=1;mctx.strokeRect(G.cam.x*s,G.cam.y*s,vw*s,vh*s)}
+
+/* ================= HUD ================= */
+let hudT=0;
+function updHud(force){hudT-=1;if(hudT>0&&!force)return;hudT=6;const P=G.P;
+ let h=`<div class="bar"><i style="width:${P.hp/P.max*100}%"></i></div><div style="margin-top:3px;color:var(--dim)">Health ${Math.ceil(P.hp)}/${P.max}</div>`;
+ if(P.carry){const c=P.carry;h+=`<div class="card"><h3>Carrying packet – ${fmt(c.val)} of a packet</h3><div class="mono">Src IP: ${c.dev.ip}<br>Dest IP: 192.168.0.1 (router)<br>Src MAC: ${c.dev.mac}<br>Packet no.: ${c.num}<br>Payload: ${c.payload}${c.val<1?'<span style="color:var(--hp)"> ▒▒ data lost</span>':''}</div></div>`}
+ else h+=`<div class="card" style="color:var(--dim)">No packet. Walk onto a device to collect one.</div>`;
+ $('hudL').innerHTML=h;
+ let r=`<div class="card" style="margin-top:0"><h3>Devices (3 packets each)</h3>`;
+ for(const d of G.devs){r+=d.found?`<div class="dev"><span>${d.n}</span><span class="mono">${fmt(d.got)}/3</span><div class="pb"><i style="width:${d.got/3*100}%;${d.got>=3?'background:var(--ok)':''}"></i></div></div>`:`<div class="dev unk"><span>??? – not found</span><span class="mono">0/3</span><div class="pb"><i style="width:0"></i></div></div>`}
+ r+=`</div>`;$('hudR').innerHTML=r}
+function renderSlots(){ $('bar').innerHTML=G.slots.map((s,i)=>s?`<div class="slot" style="border-color:${RC[AB[s.id].r]}"><span class="k">${KEYS[i]}</span><span class="lv">Lv${s.lvl}</span><span class="n" style="color:${RC[AB[s.id].r]}">${AB[s.id].n}</span><div class="cdv" id="cd${i}"></div><span class="ct" id="ct${i}"></span></div>`:`<div class="slot"><span class="k">${KEYS[i]}</span><span class="n" style="color:var(--dim);font-weight:400">Empty</span></div>`).join('')}
+function updSlots(){G.slots.forEach((s,i)=>{if(!s)return;const el=$('cd'+i),ct=$('ct'+i);if(!el)return;const max=AB[s.id].cd*Math.pow(.9,s.lvl-1);const f=Math.max(0,s.cd)/max;el.style.height=(f*100)+'%';let t=s.cd>0?Math.ceil(s.cd)+'s':'';if(s.id==='tri'&&G.P.pylons.length)t=G.P.pylons.length+'/3';if(s.id==='tether'&&G.P.tether&&G.P.tether.e)t='SWAP';ct.textContent=t})}
+
+/* ================= QUESTIONS UI ================= */
+function openTerm(t){if(t.lock>0)return;state='q';mouse.down=false;const q=t.q||pickQ(t.tier);t.q=q;
+ const order=q.o.map((o,i)=>({o,i})).sort(()=>Math.random()-.5);
+ const box=$('qBox');
+ box.innerHTML=`<span class="tier" style="background:${RC[t.tier]}">${RAR[t.tier]} question</span> <span style="color:var(--dim);font-size:13px;margin-left:6px">${TOPIC[q.t]}</span>
+ <div class="qtext">${esc(q.q).replace(/\n/g,'<br>')}</div>${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}
+ <div class="opts">${order.map(x=>`<button class="opt" data-i="${x.i}">${esc(String(x.o))}</button>`).join('')}</div>
+ <div class="expl" id="expl"></div>`;
+ $('ovQ').classList.add('on');
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(t,q,+b.dataset.i,box));
+ box.querySelector('.opt').focus()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function answer(t,q,i,box){const ok=i===0;G.answered++;if(ok)G.correct++;const st=G.stats[q.t]||(G.stats[q.t]={a:0,c:0});st.a++;if(ok)st.c++;
+ box.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.i===0)b.classList.add('right');else if(+b.dataset.i===i)b.classList.add('wrong')});
+ const ex=$('expl');ex.classList.add('on');
+ ex.innerHTML=`<b style="color:${ok?'var(--ok)':'var(--hp)'}">${ok?'Correct!':'Not quite.'}</b> ${esc(q.e)}<div style="margin-top:12px"><button class="btn" id="qNext">${ok?'Choose your reward':'Back to the game'}</button></div>`;
+ $('qNext').focus();
+ $('qNext').onclick=()=>{if(ok){t.q=null;G.terms.splice(G.terms.indexOf(t),1);reward(t.tier)}else{t.q=null;t.lock=20;closeQ()}}}
+function reward(tier){const pool=Object.keys(AB).filter(k=>AB[k].r===tier).sort(()=>Math.random()-.5).slice(0,2);
+ const box=$('qBox');box.innerHTML=`<h2 style="font-size:26px">Pick a <span style="color:${RC[tier]}">${RAR[tier]}</span> ability</h2><p>If you already have it, it levels up (more power, shorter cooldown).</p><div class="rew">${pool.map(k=>{const own=G.slots.find(s=>s&&s.id===k);return`<button data-k="${k}" style="border-color:${RC[tier]}"><h3 style="color:${RC[tier]}">${AB[k].n}${own?` → Lv${own.lvl+1}`:''}</h3><small>${AB[k].d}</small><div style="margin-top:6px;color:var(--dim);font-size:12px">Cooldown ${AB[k].cd}s</div></button>`}).join('')}</div>`;
+ box.querySelectorAll('.rew button').forEach(b=>b.onclick=()=>take(b.dataset.k));box.querySelector('.rew button').focus()}
+function take(k){const own=G.slots.find(s=>s&&s.id===k);if(own){own.lvl++;own.cd=0;renderSlots();closeQ();toast(`<b>${AB[k].n}</b> levelled up to Lv${own.lvl}.`,'good',3000);return}
+ const e=G.slots.findIndex(s=>!s);if(e>=0){G.slots[e]={id:k,lvl:1,cd:0};renderSlots();closeQ();toast(`<b>${AB[k].n}</b> added to slot <kbd>${KEYS[e]}</kbd>. ${AB[k].d}`,'good',6000);return}
+ const box=$('qBox');box.innerHTML=`<h2 style="font-size:24px">Your slots are full</h2><p>Choose an ability to replace with <b>${AB[k].n}</b>.</p><div class="rew">${G.slots.map((s,i)=>`<button data-i="${i}" style="border-color:${RC[AB[s.id].r]}"><h3>${KEYS[i]} · ${AB[s.id].n}</h3><small>Lv${s.lvl} ${RAR[AB[s.id].r]}</small></button>`).join('')}<button data-i="-1" style="border-color:#555"><h3>Keep what I have</h3><small>Discard ${AB[k].n}</small></button></div>`;
+ box.querySelectorAll('.rew button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i>=0){G.slots[i]={id:k,lvl:1,cd:0};renderSlots()}closeQ()})}
+function closeQ(){$('ovQ').classList.remove('on');state='play';last=performance.now()}
+
+/* ================= PAUSE / END ================= */
+function statRows(){return Object.keys(TOPIC).map(k=>{const s=G.stats[k];if(!s)return'';return`<div class="row"><span>${TOPIC[k]}</span><div class="pb"><i style="width:${s.c/s.a*100}%"></i></div><span class="mono">${s.c}/${s.a}</span></div>`}).join('')||'<p style="color:var(--dim)">No questions answered yet.</p>'}
+function pause(){if(state!=='play')return;state='pause';mouse.down=false;
+ $('pBox').innerHTML=`<h2>Paused</h2><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><div><h3>Malware met</h3>${Object.keys(ETYPE).map(k=>G.seenE[k]?`<div class="beast"><canvas width="56" height="56" data-e="${k}"></canvas><div style="font-size:13px">${ETYPE[k].f}</div></div>`:`<div class="beast"><canvas width="56" height="56"></canvas><div style="font-size:13px;color:var(--dim)">??? – defeat one to learn about it</div></div>`).join('')}</div><div><h3>Your answers by topic</h3>${statRows()}</div></div><button class="btn" id="resume">Resume</button> <button class="btn alt" id="restart">Restart run</button>`;
+ $('ovPause').classList.add('on');
+ $('pBox').querySelectorAll('canvas[data-e]').forEach(c=>{const x=c.getContext('2d');const sv=ctx;const e={type:c.dataset.e,x:28,y:28,r:ETYPE[c.dataset.e].r*.8,face:0,hit:0,hp:1,max:1,stun:0,seed:0,trail:[]};ctxSwap(x,()=>drawEnemy(e))});
+ $('resume').onclick=resume;$('restart').onclick=()=>{$('ovPause').classList.remove('on');start()};$('resume').focus()}
+function ctxSwap(x,f){const old=ctx;ctx=x;try{f()}finally{ctx=old}}
+function resume(){$('ovPause').classList.remove('on');state='play';last=performance.now()}
+function endGame(win){state='end';mouse.down=false;const m=Math.floor(G.time/60),s=Math.floor(G.time%60);const acc=G.answered?Math.round(G.correct/G.answered*100):0;
+ $('eBox').innerHTML=`<h2 style="color:${win?'var(--ok)':'var(--hp)'}">${win?'Network secured!':'Connection lost'}</h2><p>${win?'All 5 devices have sent their data, and the router has reassembled every packet.':'The malware overwhelmed you. Every run makes a new map, so try again.'}</p>
+ <div class="cols"><div><h3>Time</h3><span class="disp" style="font-size:28px">${m}:${String(s).padStart(2,'0')}</span></div><div><h3>Questions</h3><span class="disp" style="font-size:28px">${G.correct}/${G.answered}</span> <span style="color:var(--dim)">${acc}%</span></div><div><h3>Malware removed</h3><span class="disp" style="font-size:28px">${G.kills}</span></div></div>
+ <h3 style="margin:8px 0 4px">Topic breakdown – revise the lowest bars</h3>${statRows()}
+ <div style="margin-top:16px"><button class="btn" id="again">New run</button></div>`;
+ $('ovEnd').classList.add('on');$('again').onclick=()=>{$('ovEnd').classList.remove('on');start()};$('again').focus()}
+
+/* ================= INPUT ================= */
+addEventListener('keydown',e=>{keys[e.code]=true;
+ if(state==='play'){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  const m={KeyQ:0,KeyE:1,KeyR:2,KeyF:3,Digit1:0,Digit2:1,Digit3:2,Digit4:3}[e.code];if(m!==undefined&&!e.repeat)cast(m);
+  if(e.code==='Space'&&G.near&&!e.repeat)openTerm(G.near);
+  if(e.code==='Escape'||e.code==='KeyP')pause()}
+ else if(state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))resume()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false});
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
+cv.addEventListener('mousedown',e=>{if(e.button===0)mouse.down=true;const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
+addEventListener('mouseup',()=>mouse.down=false);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= LOOP ================= */
+let last=performance.now();
+function start(){newGame();state='play';last=performance.now();$('ovStart').classList.remove('on')}
+$('startBtn').onclick=start;
+function loop(t){let dt=(t-last)/1000;last=t;if(!(dt>0))dt=0;dt=Math.min(dt,.033);if(state==='play'&&G){update(dt);updHud();updSlots()}render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
