@@ -1,5 +1,15 @@
 [
   {
+    "slug": "cipherboard",
+    "title": "Cipherboard",
+    "by": "",
+    "description": "Escape three dark rooms inside a computer: RAM, main memory and the accumulator. Decrypt Caesar, Vigenère, Kryptos, Vernam, XOR and transposition ciphers to follow a chain of clues and find each 8-character door code, against the clock.",
+    "genre": "Escape room",
+    "controls": "Mouse, keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "fetch-execute-run",
     "title": "Fetch–Execute Run",
     "by": "",

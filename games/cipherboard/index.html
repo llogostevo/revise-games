@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipherboard escape room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05080a;--ink:#e6efe9;--dim:#93a39a;--panel:#0d1513;--line:#1f2f2a;--acc:#7cffb2;--warn:#ffb454;--bad:#ff6b6b;--room:#0f3b2a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;line-height:1.05;margin:0 0 .5em}
+button{font:600 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:#14211d;border:1px solid #2b4038;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#04120a;border-color:var(--acc)}button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{font:16px "IBM Plex Mono",monospace;color:var(--ink);background:#060b0a;border:1px solid #2b4038;border-radius:8px;padding:10px;width:100%}
+textarea{resize:vertical;min-height:80px}
+.mono{font-family:"IBM Plex Mono",monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#title{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 40%,#0f3b2a 0,#05080a 70%);overflow:auto}
+#title .card{max-width:760px;width:100%;text-align:center}
+#title h1{font-size:clamp(40px,8vw,72px);color:var(--acc);text-shadow:0 0 30px #7cffb255}
+#title p{color:var(--dim);max-width:600px;margin:0 auto 20px}
+#title .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#title svg{width:100%;max-width:640px;height:auto;margin:10px 0 20px}
+#best{margin-top:18px;color:var(--dim);font-size:14px}
+</style>
+<section id="title">
+ <a class="home" href="/" style="position:absolute;top:8px;left:12px;color:#93a39a;font-size:18px;text-decoration:none">← Student Games</a>
+ <div class="card">
+  <svg viewBox="0 0 640 200" aria-hidden="true">
+   <rect x="10" y="20" width="620" height="160" rx="10" fill="#0c2a1e" stroke="#1d5a40"/>
+   <g stroke="#1f6e4d" stroke-width="2" fill="none"><path d="M30 60h120v40h80"/><path d="M30 140h60v-30h140"/><path d="M610 60h-90v50h-60"/><path d="M610 150h-140v-30"/><path d="M330 30v40"/><path d="M330 170v-40"/></g>
+   <g fill="#111"><rect x="60" y="70" width="70" height="60" rx="3"/><rect x="150" y="70" width="70" height="60" rx="3"/><rect x="240" y="70" width="70" height="60" rx="3"/></g>
+   <g fill="#c9a43b"><rect x="60" y="150" width="6" height="22"/><rect x="74" y="150" width="6" height="22"/><rect x="88" y="150" width="6" height="22"/><rect x="102" y="150" width="6" height="22"/><rect x="116" y="150" width="6" height="22"/><rect x="130" y="150" width="6" height="22"/><rect x="144" y="150" width="6" height="22"/><rect x="158" y="150" width="6" height="22"/></g>
+   <rect x="380" y="55" width="200" height="90" rx="6" fill="#1a1410" stroke="#ff8a3d"/>
+   <text x="480" y="108" text-anchor="middle" fill="#ff8a3d" font-family="Chakra Petch,sans-serif" font-size="26">ACC</text>
+   <text x="95" y="105" fill="#7cffb2" font-family="IBM Plex Mono,monospace" font-size="12">RAM</text>
+   <text x="185" y="105" fill="#7cffb2" font-family="IBM Plex Mono,monospace" font-size="12">MEM</text>
+   <text x="268" y="105" fill="#7cffb2" font-family="IBM Plex Mono,monospace" font-size="12">0x1A</text>
+  </svg>
+  <h1>Cipherboard</h1>
+  <p>You've been shrunk and trapped inside a computer, and the lights are off. Decrypt your way out through RAM, main memory and the accumulator. The clock starts as soon as you begin.</p>
+  <div class="row">
+   <button class="pri" id="bNew">New game</button>
+   <button id="bCont" hidden>Continue</button>
+  </div>
+  <div id="best"></div>
+ </div>
+</section>
+
+<style>
+#game{position:fixed;inset:0;display:none;grid-template-rows:auto 1fr}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:#070c0b;border-bottom:1px solid var(--line)}
+#hud .room{font:700 18px "Chakra Petch",sans-serif;color:var(--acc);margin-right:auto}
+#hud .room small{display:block;font:13px "IBM Plex Sans";color:var(--dim)}
+#timer{font:600 22px "IBM Plex Mono",monospace;padding:4px 10px;border-radius:8px;background:#0b1412;border:1px solid var(--line)}
+#timer small{font-size:12px;color:var(--warn);margin-left:6px}
+#hud button{padding:8px 12px}
+#stage{position:relative;overflow:hidden;background:#000;touch-action:manipulation}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--x,50%) var(--y,45%),rgba(0,0,0,0) 0,rgba(0,0,0,0) var(--r1,80px),rgba(1,2,3,var(--a,.975)) var(--r2,210px),rgba(1,2,3,var(--a,.975)) 100%)}
+.turn{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:84px;font-size:26px;background:#0b1412cc}
+#tl{left:10px}#tr{right:10px}
+#wall{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px "IBM Plex Mono",monospace;color:var(--dim);background:#000a;padding:4px 10px;border-radius:20px;pointer-events:none}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:min(640px,92%);background:#0d1513f2;border:1px solid #2b4038;border-radius:10px;padding:12px 16px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+.hot{cursor:pointer}.hot .lbl{opacity:.0;transition:opacity .2s}.hot:hover .lbl,.hot:focus .lbl{opacity:1}
+.hot:hover .hit{stroke:#7cffb2aa}.hot:focus{outline:none}.hot:focus .hit{stroke:#7cffb2}
+</style>
+<section id="game">
+ <header id="hud">
+  <div class="room" id="roomName">Room</div>
+  <div id="timer">00:00:00</div>
+  <button id="hFolder">Folder</button>
+  <button id="hBench">Workbench</button>
+  <button id="hNotes">Notebook</button>
+  <button id="hMenu">Menu</button>
+ </header>
+ <div id="stage">
+  <svg id="scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice"></svg>
+  <div id="dark"></div>
+  <button class="turn" id="tl" aria-label="Turn left">◀</button>
+  <button class="turn" id="tr" aria-label="Turn right">▶</button>
+  <div id="wall">North wall</div>
+  <div id="toast"></div>
+ </div>
+</section>
+
+<style>
+#modal{position:fixed;inset:0;display:none;place-items:center;background:#000c;padding:12px;z-index:10}
+#modal.on{display:grid}
+#mbox{width:min(1180px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid #2b4038;border-radius:14px;padding:20px;position:relative}
+#mbox.narrow{width:min(720px,100%)}
+#mclose{position:sticky;float:right;top:0;margin:-6px -6px 0 10px;z-index:2}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cipher{font:600 17px/1.7 "IBM Plex Mono",monospace;background:#030605;border:1px solid var(--line);border-radius:10px;padding:14px;word-break:break-word;white-space:pre-wrap;color:#c7ffd9}
+.cipher.wide{font-size:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0;font-size:15px}
+.kv b{color:var(--dim);font-weight:600}.kv span{font-family:"IBM Plex Mono",monospace;word-break:break-word}
+.brief{border:1px solid #2e5a46;background:#0a1d16;border-radius:10px;padding:12px 16px;margin:10px 0}
+.brief summary{cursor:pointer;font:700 16px "Chakra Petch",sans-serif;color:var(--acc);min-height:30px}
+.brief p,.page p{margin:.5em 0}
+.ok{color:var(--acc)}.no{color:var(--bad)}.muted{color:var(--dim);font-size:14px}
+.plain{font:600 16px/1.6 "IBM Plex Mono",monospace;background:#06140d;border:1px solid #2e5a46;border-radius:10px;padding:14px;color:#eafff2}
+.hint{border-left:3px solid var(--warn);padding:4px 10px;margin:6px 0;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{padding:6px 10px;min-height:38px;font-size:14px}
+.tabs button.on{background:var(--acc);color:#04120a}
+.tabs button.lock{opacity:.5}
+.tool label{display:block;font-size:14px;color:var(--dim);margin:8px 0 4px}
+.out{font:15px/1.6 "IBM Plex Mono",monospace;background:#030605;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;white-space:pre-wrap;word-break:break-word}
+.bars{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;align-items:end;height:120px;margin-top:8px}
+.bars div{background:var(--acc);border-radius:2px 2px 0 0;position:relative}
+.bl{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;font:12px "IBM Plex Mono",monospace;text-align:center;color:var(--dim)}
+.tab{font:13px/1.25 "IBM Plex Mono",monospace;border-collapse:collapse;margin:8px 0}
+.tab td,.tab th{padding:1px 3px;text-align:center}.tab th{color:var(--acc)}
+.tabwrap{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:8px}
+.page{min-height:300px}
+.page table{border-collapse:collapse;margin:8px 0;font:14px "IBM Plex Mono",monospace}.page td{border:1px solid var(--line);padding:3px 7px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+.note{background:#e9e1c8;color:#2a2418;border-radius:6px;padding:22px 26px;font:17px/1.6 "IBM Plex Sans";transform:rotate(-.5deg);box-shadow:0 10px 30px #0008}
+.note h2{color:#2a2418}
+.code8{font:700 28px "IBM Plex Mono",monospace;letter-spacing:.3em;text-align:center}
+.nb h3{color:var(--acc);margin-top:14px}.nb .plain{margin:6px 0;font-size:15px}
+.sel{background:#03130b;border:1px solid var(--acc)}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div id="mbox"><button id="mclose" aria-label="Close">✕</button><div id="mbody"></div></div></div>
+
+<div id="benchHome" hidden>
+ <div id="bench" class="tool">
+  <h3>Workbench</h3>
+  <div class="tabs" id="btabs"></div>
+  <div id="bpane"></div>
+ </div>
+</div>
+
+<script>
+const DATA = {"rooms": [[{"cipher": "uif ofyu tijgu jt uisff. mppl voefs nfnpsz dijq pof, ju gffmt Wfsz xbsn.", "extras": [["Method", "Caesar cipher"], ["Shift used to encrypt", "+1 (every letter moved 1 place forward)"]], "spaces": true, "check": "f4X3MsvlflPCQzrcG95GMPvf5BMAeI0s2r2PZZGOglk=", "len": 56, "seal": "TQRB1YYZKw6sWNCWABFsdLVcW1ib6XBrjwNepn10wvaCiRtP7ju3Kr8U4zIWUlwg5KYHFaHtypTD2cdWAdOs5+WwotOk2KjH"}, {"cipher": "udp irujhwv hyhubwklqj zkhq wkh sRzhu lv fxw. wkh qhaw vkliw lv vpdoohu wkdq vla. vhdufk wkh jrog slqv.", "extras": [["Method", "Caesar cipher"], ["Shift used to encrypt", "+3 (from the previous message)"]], "spaces": true, "check": "aoGl8PbHKOek4igURYtdjfLwpqjzSzBm4O16bM00IDA=", "len": 82, "seal": "yRhJuMU/7VaC0RE28lO0OvBjjw4csoD4Eax1llzTAmcRK7rOmE816K1b1Ux5eVlyk45XtswDb8I95HSA7JrpbHSJIX+2u8E5A9tRCjZOqIFP+JQAqWgdmE992KEdu4qnnf6n9qHl2A=="}, {"cipher": "iegl qiqsvc gipp mw e xmrc getegmxsv xlex Pieow mxw glevki. ribx, xas wlmjxw evi wxegoih: jsyv, xlir wizir. gligo xli getegmxsv.", "extras": [["Method", "Caesar cipher"], ["Shift", "unknown, but smaller than 6"]], "spaces": true, "check": "qgyFCVaVSmF6h7BtGS+jLgVN7K3FQFfwRm4CErMb/4E=", "len": 101, "seal": "1Y1cZW99+ZMyw+xC3frRLxnFKW1w4668j1itTnsWwDdU+GSIshWxT992ODgZ9TL9a6IZ0iJAhro/eGSpXcvNgNLdAx7YdzMm9qv9Kj4YoxGIx2pw3yMxMh867i8fi40t+avVcChGoW+P1EA0Cq6poS98RFxoNbl9moyBQ/ejUYc="}, {"cipher": "delnvpo dstqed dtxawj loo ezrpespc. escpp wljpcd hlte tydtop esp sple dacplopc: awfd qtgp, xtyfd ehz, awfd epy. deLj nzzw.", "extras": [["Method", "Stacked Caesar"], ["Layer 1", "+4"], ["Layer 2", "+7"]], "spaces": true, "check": "79CkUu7BIBPgg3w+IVLBorfF9wQIZyHGAwoSH+5f5dk=", "len": 97, "seal": "tjxXibOVxUUHHNLu9u50pyGmY2SBTc1UZMdyebdSClh4fonXXQlM/SisDDQIGJVVy9hhCCk/oDJqcwbID/PQkJBBojViLECDfzUkmtu2vcBWl6CEETLjPiZNAEJf+SzO0GkaNkz5LekMDfMCimZtUCewNNE9rWonpLA="}, {"cipher": "n fuvsg bs guvegrra haqbrf vgfrys. arkg, gur fuvsg vf haxabja naq gbb ovt gb thrff dhvpxyl, fb pbhag gur yrGgref naq svaq gur yrggre r. tb gb gur erserfu pybpx.", "extras": [["Method", "Stacked Caesar (3 layers)"], ["Layer 1", "+5"], ["Layer 2", "\u22122"], ["Layer 3", "+10"]], "spaces": true, "check": "5dhbyLAxAamLYNNifXrfQjwruCVWBOMe8Sb6/3elZ9k=", "len": 125, "seal": "ClCShRUsSul9EX1SaHNhUDfJkAIUi9x330j6f+Jr3a+pVMN3M/EHfOSbDYwf4OjkcTB5452t4BJh2W9xPjoXrVO9f9kyQ8nwl3WLJqa8wom76/umXhm3YN6pwvaIU7eSwJ4ln3eqm4F/wsBJIRauBUINZHQPhHZsSHwIQlPpY98ooZo6bMxHoO6QBhWBabDBq0iYFvndFX4dsn1ME529tA=="}, {"cipher": "uperdzt dvdfip dljk sv ivwivjyvu kyfljreuj fw kzdvj vmvip jvtfeu fi kyv jkfivu szkj wruv rnrp. kyv dfjk tfddfe cvkkvi ze vexczjy kvok zj v, kyve k reu r. evok kyv jgrtvj riv ivdfmvu, jf ljv kyv cvkkvi tflekj rcfev. kyv crsvc jkztbvi yfcuj kyv evok dvjjrxv. bvvg xfZex.", "extras": [["Method", "Caesar cipher"], ["Shift", "unknown (spaces kept)"]], "spaces": true, "check": "5FAnVyQXMQjSoeHYd01iuW0EocP+PlfJbPkmxHvUWgQ=", "len": 213, "seal": "u2o21E02rN1hrbB7p0WylAwDyyMlLCRc1ax43XRPhlwW4ZvX1+8v/e2c6qGBT3GZIXEO5mccl6U2RCyXIwPgWBarSixmlMVWrdyvVyLIWYcQzxaOzUO9Mi/Rv0jL3Lm8iQxy/2uK4+ngQ1tyi86Lx+SaU6VosgX8GGscpL2usQIonzFb14kNBsTiDJXmESbzFdF1LoBbomtclgLfu3MN9PNdIh39NuXuPOV+47nVSPVvZghKus8a3uugvZMn6PEM4qCKUvQ18O+HsTKGAZshJDz8nh9hbOi1bm13Ky8/DN9+JLwoYyEq27YDxPiftgKjEcb5/hySVIFqGcS6VugYsfBawYB5YgVxy1S68w=="}, {"cipher": "nwjzk iwyya ooiaw jopdw pwjuw zznao oywjx anawz ejpda owiaw ikqjp kbpei ajkiw ppans danap dazwp weoop knazp dabej whiao owcad anadw ohwua nopdw pukqg jkswj zkjah wuanp dwpuk qzkjk pbejz epkjp daolz ydelp daHep phayd elxao ezapd azkkn", "extras": [["Method", "Caesar cipher"], ["Shift", "unknown"], ["Format", "spaces and punctuation removed, letters in groups of 5"]], "spaces": false, "check": "wqAfjW6gRsdQUqdZSU1V4Uvj17eAmfCLJbBRgyJ9toA=", "len": 195, "seal": "vi+BrF+9V4QUOUHUkO/JAIfsBipyDwKSY7ThbFXeEQLzIaM/HnIMH3IklkVACIX6b4YoV8BRXAe0J/uWm67x9eaNQ6cvNjDEFtIzniAIavt0dx/kPOkioVm3y4dISUi9/KZDS5C8nojUW5VrGayjcE6xSBjEmmmfw7OYqFF0p6gKmeE/eJHP7n8WUJFnSoKClbSqW8Q+o6Hj/XfyBIofwEh4rilydsQ55XSCUPQZLafqayG1wh26zZTpAc9L7hAf0nTevfbNJA6WkRsfHWK0/1sIrcdVgnpKxp8++yJ/+/GzEeAPEP9nzOEsfgeq6oUzyvcKsLd38vDd"}, {"cipher": "hpwwo zypez pdnla pelvp espdt yrwpn latel wwpee pcqcz xpgpc jxpdd lrpty estdc zzxty zcopc qczxe spgpc jqtcd expdd lrpez estdz yPesp yejap espxt yezes pvpja lozye spozz cespn zoptd nldpd pydte tgp", "extras": [["Method", "Stacked Caesar (3 layers)"], ["Layer 1", "+9"], ["Layer 2", "unknown"], ["Layer 3", "\u22124"], ["Format", "spaces removed, groups of 5"]], "spaces": false, "check": "Eb695ncIBDU9SN1OvmXxRJTVmn2Qpw2ie4S+y7DWIek=", "len": 163, "seal": "P/gfbWZrzzJVpQAqN9l+MntMhtMJau+Wfji9gbtxUPExGYU4SL8a7mTvcJQS2Uz4QrxBtYxt9hN+Vc7waXv4iVLam9WYDlncaAegqxqHKn6VuZhmhjOlRWQmFF2dhl7bUPyC5ZqVKd1O6SzPS3pXX6OhLzVBWDKtkUSlSWoySJf50z1pRVxubhG0TJl/TU+8CwHRCTzZZEkSoJWGx6TIwp87BErx29krcXgjOmBmBA1I+sXKf+lYKVyCbwe1JSUvtDjp73AJ7gyqe+oBoZU9Dg=="}], [{"cipher": "NZRM NVNLIB SLOWH WZGZ ZMW RMHGIFXGRLMH HRWV YB HRWV. GSV MVCG PVBDLIW RH NVNLIB. uRMW GSV NZI YLLGS.", "extras": [["Method", "Atbash (reversed alphabet)"], ["Key", "none needed"]], "spaces": true, "check": "9cj8XAK20QQF2gk1x6SvU/ZHGNGUFAO3rJNIWTeVj6U=", "len": 81, "seal": "Lqhc5BCig432+UdueDmcaHYedDuCBS3mzjJsxWiB0EUx/Yc8lvcOxGLEY4CUvpAU6r+iHZLGW8US6z26w/QKyO0ZrvwkFoNu7DHKlCWvmMHNvamGplCr31/fGBCk8onf7dYDiY8="}, {"cipher": "SCY IMP CKHRQ SCY MRRPYQQ KA SCY OYHH EYDJB TQYR. JYWS, SCY QCDAS OCMJByQ VDSC YUYPX HYSSYP. SCY GYX DQ ETQ. QYMPOC SCY MRRPYQQ ETQ.", "extras": [["Method", "Keyword substitution"], ["Keyword", "MEMORY (from the previous message)"]], "spaces": true, "check": "Lmd6MXwFIqjTVz1OJ6OvFhExDX+SW87pgCuxMJhPzPA=", "len": 103, "seal": "HHhMoAt3pziQtPlTabZOse5rvDVeOnNTukupymF7msk6yqHsvVRT/ZDhN+tHDFmsXF2/zaDVaNPiOFlm19PP0JILK8hCB+G4UtD3j9zbYvKvGJH1NjVupHnRa1jPCCAT1zj8unLoHXPpIfzEZ/zzi98uLQc/Uus2VzvBP/mLOMkaORtL"}, {"cipher": "BXVSYKTYK PHDZ NJBPWM IFF QSZ. NZF HWYN CFS AT UVELWTM. DPIC BN LIY VBnS COK.", "extras": [["Method", "Vigen\u00e8re cipher"], ["Key", "BUS"]], "spaces": true, "check": "4rxWqKytjrpZ5+AckAYUEDliEVz4oTdW4H3TnxKWM6c=", "len": 60, "seal": "CUvO6snX0e8cbyM+tLvVVyM9UkZmnPdfCstXnO2mAGELqGuVAlg4i63VJ5bfvdX6M9G7Qb5yM1kmk+IeQSfoSvu7tiEfVRhGB55o6Uo="}, {"cipher": "TKH UELS BXV TEJJIHV MEDMEV EFXZ OABV SILOEHQ KLW HRRFVWKGR DQU QWEOUB. KLW FEAW BIQ AS WKV XZJEH OVXLWR UHXMKLEU WYEL TUIIVVK LHRVV ZSDUHV. tLWUK LWJ HWKK.", "extras": [["Method", "Vigen\u00e8re cipher"], ["Key", "ADDRESS"]], "spaces": true, "check": "WjdevEYTWv1+p2Ihl2D4uaywmlpIJJ58bGA20I6RxVk=", "len": 127, "seal": "5tzS28L+FMZGAksPFzPW8EO4HKXfiNZeYzdoWe1nL131b6DuXXrR/7EjyBJDUCfHs5Rjb+C/9m4McFYHwrvjywY93UXdhfrppoyUVWpSJM4qqdq8d9Ep9QEEzGkP1421Os1IIBhEq7OyS1tPzDOZYSqv5d0D9atsxsrksXTwvvwIRTuuvysE4BqJrZU3VUPkbaGGsnvnWGz6M00x"}, {"cipher": "FKV YGI TRCPV VMFY HDCGH IQDU RUFY RI IUZFWVZ WF YHDAUP. ZHOF FFYHJ FKV WUPBWFE PVFKFP: DCBKRNHK WHPIRIP NIKSKAV, BQB JFRIQ. RGQQ CAFBQU 1010 ZZ WYQ kRXO.", "extras": [["Method", "Vigen\u00e8re cipher"], ["Key", "the answer to the riddle in the previous message"]], "spaces": true, "check": "rfHmX1zajYMw50V9qvQbQUHAcnft/yFvFbgHSIkc6AU=", "len": 123, "seal": "s//r63p0uORQc5Uwm7qqfCg9H59fqUdq1O2ap0kT7yj30Xi7FrRqQiM6j3kIy87fgA8hZkoMhmcV/I8KdbsFQxeLrz4JRZn5GTnmDrvIKbKtFZ7fRBeKurKTOW5xX7BLAS0c0NRGN8PRu0ASP2IdsEe7IPQBYtaRAgZO0N+8aUsOJ0LERYHe29NiWGYuNMGtNQzmTlmtAQAjZQ=="}, {"cipher": "LKJYG WCHRVA NE B TRVGFFLH FEUAIEA MZH DQYB CXF QGW GF FLEI BI G BQNV. ZIPO IQI ETMIIE EKFEBTVGO. EBPL EVTZGFJO, ELS BYJNOFN. IAS CIV ICXOFEU GVL FRqOQQIE.", "extras": [["Method", "Kryptos (keyed Vigen\u00e8re)"], ["Alphabet keyword", "KRYPTOS"], ["Key", "STORE"]], "spaces": true, "check": "5cwZl5b+8V4wwL9WWu11elUsgXBJ3jCR8JDfQtCYSP0=", "len": 123, "seal": "V/I0iyaAGL4yjyXXFAgzpdgdSL0WeNDWHhf4UwqY0im1DwLc0r/sl7H6sNqUpVXxrh7X02CHKbprFOaL1yeiHHSLLwEKlzDqTB/zUittzVdNxa1UujuFr0ccijgCLigfl3cjWvrC8YeyTp+2CWZuLQUqLnTazbncxeyA+67/Gg5Py3x4isethkangwvt+uzyI+JtGlZ8a9saQTY="}, {"cipher": "AIJVS KVTSV UVGXH QINOU PTFFW BKYKY QLFGA JQFTA ESHGQ SBXDH AEQHM SDACD SXZOF SNGVN COCRF ZPUSS IRMQK SSWBX ULBGX OESHQ OHPDV BAYYO UVLFO XPJPQ MKsYF CQONX AEWTF IJYFO TBWND BWQM", "extras": [["Method", "Kryptos (keyed Vigen\u00e8re)"], ["Alphabet keyword", "KRYPTOS"], ["Key", "PROGRAM"], ["Format", "spaces removed, groups of 5"]], "spaces": false, "check": "iKQ22LukvLOdEVDWJgB6In3Z9kfCodRmPItPkQMzAAs=", "len": 149, "seal": "MTkJ8Bl3pMEDAVdahCzrqo8kZvRvFqxSuiOGpe3p4yGGH6/hym8KPpAIabMdIekPSa8NkQKlto1TBgMucvw20h1aN9EvZpmcZ5q7eeaHSeZ/NbsrIMqxBncqN4d5biyX2eUqB53eyYgal+4KQQnTXj8DCm496xNGTFpIXAZvIWwX/h56OZTwzKH22aNYHUJVjP9vArh+qOBYUpLUGXB7mcQXbyQHfzVFEAOvbnnBodJ5p6Usnzavhg=="}, {"cipher": "IEONR SNWRX NWMGE RZNON WEGNF JCEEZ NWIGQ XFESN RJKSE OECLG RAIQR EFELS JUQEI LLORO WWMUE LZGRA HZUME FCADL IBELK NXGHC HLOIN RWLIQ NVKIM LCHzL CFOUH X", "extras": [["Layer 1 (applied first)", "Keyword substitution, keyword MEMORY"], ["Layer 2 (applied last)", "Kryptos keyed Vigen\u00e8re, alphabet KRYPTOS, key CELL"], ["Format", "spaces removed, groups of 5"]], "spaces": false, "check": "uIepUdS9dmPitVkaqHeTtY87MnLRrL9y6zL9k2Q2jGs=", "len": 126, "seal": "5nKhlJlsxTXhytUZWHG5EJsXYCpyYQoumntjSR16pLzk7taEqIKavDEXfRw61JlIiN1EIgY4WLeND1DdBQDlfAbxlDg8F5YQZrLskVaZiusJdpKCWiKczyCbTkWCttSFWzZOAz0J9igHihM5jvRvtqwyxWiaNNX0K6Oc5+jDPC+VflJmyeekmtUN03DvTAvnIdUmmL3h8I1x1rpgEgA3pw=="}], [{"cipher": "fhw ikdtvigopsz wtrny khi Anxdxb. cndf dni qey.", "extras": [["Method", "Vernam cipher (letters, one-time pad)"], ["Pad", "MASII BZJOV OWEIM PNYGR AEJJF JMIOY ZSKGE QTE"]], "spaces": true, "check": "cVAnYYQeetsG2JxDeJNP/5CWZp415vYNVesVQN+cLSc=", "len": 38, "seal": "28BHdfpJ3N2G7vpQGRNXDzRHug+UP2RIXX8zkBSvErnzC5Xe3+wWe4mvQueEHfk="}, {"cipher": "01010111 10000011 10000010 11101101 11110101 00110010 10000101 01001111 11100111 01100111 01100100 01000100 00011010 11000011 01001011 11000110 01100001 00000100 10101001 11010100 01101011 11001111 01010000 01100110 11110011 01011011 10111011 11111101 11000111 10110111 11111100 01010000 11001101 01010101 11111001 10100100 00110100 00110011 01111100 01000100 10011001 00001110 01100111 01001100 01011011 11001110 01111001 01101001 11010010 00010110 10010111 11111110 01001001 11111001 10011101 00101000 01101100 00100110 10010010 10000100 01110111 00110011 01100111 01101110 10000001 11101100 10110010 11001001 00001000 10001001 10011001 00010001 10111011 01101010 00111101 01110011 01101010 11111011 11000100 11001111 10101010 10010011 00010110 01111011 11001110 01100000", "extras": [["Method", "Vernam cipher in binary (XOR)"], ["Pad (binary)", "00010100 11001100 11001111 10111101 10100000 01100110 11000000 00011101 10110100 01000111 00111100 00001011 01001000 11100011 00001001 10001111 00110101 01010111 10000101 11110100 00100101 10000000 00000100 01000110 10111111 00011110 11101111 10101001 10000010 11100101 10101111 01111110 11101101 00000001 10110001 11100001 00010100 01111101 00111001 00011100 11001101 00101110 00100100 00000011 00010111 10011011 00110100 00100111 11110010 01011101 11010010 10100111 01101001 10110000 11001110 00001000 00101010 01101010 11010011 11000011 00100100 00011101 01000111 00101101 11001001 10101001 11110001 10000010 00101000 11011101 11010001 01110100 10011011 00111001 01101001 00110010 00111110 10101110 10010111 11101111 11101100 11011111 01010111 00111100 10011101 01001110"], ["Note", "every character, including spaces and punctuation, is one ASCII byte"]], "spaces": true, "mono_wide": true, "check": "9A0IQQ4XI8L3CtfeCqWd9gN/2c0dZzL+CST+ydP2yLo=", "len": 68, "seal": "Ftw1/7vSFWh7AYn7Tb8wdBuah7u0Mq6mfYO25OqDg7weCF6WZPZ02w/Uep2ONn2V3HcMn4XO6Kwl3zCq/jM4lUpVjYS4fJLLrRvNiJO4dzkkw3ixVvU="}, {"cipher": "roopr ttsoh tmiro rmtas teveb vadel etoer uasns yemiu ecnse tocet pieet uertx uyotp annik elrot nnoks Ghgor", "extras": [["Method", "Columnar transposition"], ["Column key", "FLAGS"], ["Format", "letters only, groups of 5 (the groups are just for reading)"]], "spaces": false, "check": "VSVep2HPCxFkiJWDejOfkqOW1EeDyppotJnfnlYX+NI=", "len": 90, "seal": "R1ZdPaP5BqIU0ezdKcpTriCiA+L291veC+0cm+X0BVSbRg5tU1fLdOFadFZEAs8ev2/r9lqKbcqAUMS42SDgnGp+TRHHf1YWPJYMzf2BMpn5fuVDLEQQBxkdINGPktrHWBOvAgGTPI+3iLBF5PrLLA=="}, {"cipher": "POODE SEHTU EHFNH LUTYV TSTEE AGTHT RTSEC SATVD CNEKA iIUNS PPIIH DKTTO NSOET OSRED TNCRT SISNE WBEEE NXISA EUNHL IHTIG RWNIS SOUPL RTTFE NNMDE OSERO I", "extras": [["Method", "Columnar transposition"], ["Column key", "STORE"]], "spaces": false, "check": "dteVZaSbgQnzebiDyuwfR5UM+I75iQc3esbCyxwnlZY=", "len": 126, "seal": "wPDtsKx9QkBumGv6qxczsiCKFfoqpTvsPB2gPRTKkaJDFjcbqzHZ2FVOTDvdutw/Fa6YNpwowtlDkXtERt99bu15WozotVSp7uc+f/xeTkmDYzfCLKbv5uasFTRDLsEjFrcaEva/rIq8pTM4k02nZKvdgYp4LRKRmhB5O4Elrm97Uw1PQa39hy5f9QB8Uml8wVVnm1cFlmHy5IQ="}, {"cipher": "eapyr zpylb anpyu ouvoe kolln azfkt zalhz ousay pjuls pdmlp vwtzj ylwal llula ppyzl avyma ahyap labhl ayjmf tuvmu umohh ovyoo pyhlu wzzfz sluly ohmac ajyuu hzlhb pnkla kjlrt Zujlh avsal hacth lyshv lyaop avvpk kzlys", "extras": [["Layer 1 (applied first)", "Caesar +7"], ["Layer 2 (applied last)", "Columnar transposition, key LOAD"]], "spaces": false, "check": "VXg4pwl+Hfb5EtqD+Xvj39HHMdW0oKn5bnw4n2tzgPo=", "len": 180, "seal": "qZTRwqWH9cEdK7AzOn+4/wMrAW6kZRr87225gAq157SYHsam+dH5Kxu7aSv7mndW2K5dD4mVOekd2Jp+wEfxDg2evsy1bp39Q0XOln+HqUdyHni48CE3WoyV6/qgHZo33CoMTjImJvtE2izdp/wFSozhP9cVnjQlSVZvtVmpgPKsJteYAGheMioG8HboFGg/0D2uAe1kSbeeUKFJGIK2qNwvKhPg9eZXrMhGl+9LXzg00vbLWpPEFGZVYSTOvBQnZshSsh2F97ws7t8xHavYwg0oRDwP+JY0wT+V4vvdUVI="}, {"cipher": "MZRVA OGCYH GNXAV EXXBB UDFFF PLDTR FUSOR WXFOU LLAVY EETKQ APSTY TIEGA QMOOV MNFSN WFWTA LRRZH AUPVK NULWM XZKQV JWAJX SIVES TCQEJ QkEL", "extras": [["Method", "Vernam with a running key"], ["Pad", "the letters of the previous message (see your notebook)"]], "spaces": false, "check": "hEuBbEOkETZv0WGi11KOaXvcUc1ABnMhoFQ4P0sqlbQ=", "len": 114, "seal": "Fs8hG3omY2bd6lTkDHJPd9IhwtIUrOC0XSk9c+MnRHTg/WVrZGxcJqwF1dF5JoehKxz239GK8JYkI7f2liMKW3w8Y65IKJVzXDeb2y99MGe0tWW5bKn3oUfeUI7oR/Y4BOMnp7OO9oIG25CpuhEmuNRMnAvh7zq2ecBtWvPbIzbm+AfiKbpTrR3o+r03"}, {"cipher": "feudb xpqdl fufkc irbef bknzr qazeb igyjw cfkge feqns tmwrp jcurz jlcpw fikgz bnhlr fbgpw rqiri mjqwi muegx rlcel fhvwj jdpuh dcnwj ieadh vddyj fbang wtebf eknrv utjvn lgaew mrvle pieuv bLgnq eybvh gufgk mnexe qre", "extras": [["Layer 1 (applied first)", "Kryptos keyed Vigen\u00e8re, alphabet KRYPTOS, key ABSCISSA"], ["Layer 2 (applied last)", "Columnar transposition, key TIMER"]], "spaces": false, "check": "DR+u5Jdi51S3xs3VGWMxk6zufBvbY36qG6AJnQT2myc=", "len": 178, "seal": "6L9EuDI1T9XOUHmp5p4E+SfUODVFYmX+MZjKqQKxw+er+ZkY9bYkWvW9s2ZqKWY4S1izx92pWVyXXM19kJTMgJIe6/zkfRS8PMMF9a3TDUY+0p1bJNib3SQpUYsRE5066Qd5FyYA9g1gSNfmH5dBZH2MQgKopnyN4SYGUnCslSlYX/pAyMqDId6If7YmvhuMwrckQ/9LunV+h3QI8/VuIkJEG3Jwf6PGiRfWSylkxD6Ib8OS65i6X9mcUie6DImtQZ4rNfdCxHal6Lw++eLHaTMI/XcYaqEQ+WHtfzGdtTtm"}, {"cipher": "5F 5A 79 A8 6F BE BB 28 AF C1 73 35 35 B7 B1 8E 83 61 8E 91 10 52 00 C5 F8 78 85 DA 53 BB DF 77 9B 4E FB A7 02 9B 12 A7 02 E7 D5 DF B7 40 E6 B9 E2 9E 09 28 EA A8 B4 5B 75 C0 D3 9D 43 8A 44 02 C1 59 7E D4 E8 FD F0 0F 3E F7 82 D6 17 9A BF 04 11 C1 6A BF C9 9A 1E E9 04 31 C5 A9 15 A5 C3 D0 0C 30 A7 A8 03 EF E4 99 5A 99 AC EA 2C AE 91 83 0B", "extras": [["Layer 1 (applied first)", "Columnar transposition, key BYTES"], ["Layer 2", "Vernam, running key = the previous message (letters only)"], ["Layer 3 (applied last)", "XOR with this pad (hex)"], ["XOR pad (hex)", "1B 08 30 EC 22 E8 E8 6F E7 91 3F 6F 74 E1 FE C9 D0 20 CC CB 45 11 50 8F B5 37 C1 8C 14 E1 95 23 CF 0D A3 F6 40 C2 5E E2 49 BF 82 8A FB 05 AD F0 AA CB 58 65 A3 FD F8 0E 23 94 98 CC 0E C9 14 4A 97 00 27 83 A1 B1 B9 55 69 A1 C0 8E 41 D7 F9 57 5F 94 2D F9 9B D2 49 A5 50 57 86 EB 52 E7 86 99 49 61 E2 EF 57 BA A8 CF 14 D1 F4 AE 74 ED C7 D3 53"]], "spaces": false, "mono_wide": true, "check": "qI6azBz09g84rww9vCGcFQ6AYwuvs2ELmGvMMcduers=", "len": 113, "seal": "RbhNiW8bxOEZuiLhL8giqeAvRP78+Kd4OWvRQkZ8F6039pUu2EESIKD6WFGD47nT5DMgKtdyAwkrJVEWj5T88H09BoOf+dPd7w3y1ur8WTyRDnnROcrNmSgTjtCE+g3NFOiW+Xpd9NYTfPsL5Hy3wLUDgGZq0hPbdmJvio89dMAYfDcLUVlO5jKsMqAyecYt6ao="}]], "doors": ["FWRjgUHyJjCqA+Mzni5ZYNVaUek0bcuazl+fi/cEJWM=", "BaIfVi7F4bk2rKRGocFAa2TJgvLYFsjZk3DPXH46b84=", "sakxaHu1tjaS/KPIB8AHW57qImuaEevn4M5mLHDun8E="]};
+</script>
+<script>
+{
+// ---------- content ----------
+const ROOMS = [
+ {name:"Room 1: RAM", sub:"Inside a DDR5 memory stick", color:"#0f3b2a", wall:"#0d3324", floor:"#081c14", trace:"#1b6a48",
+  intro:"You wake up between towering black chips. Gold contacts stretch across the floor like a runway. This is a RAM stick, and when the power goes, so does everything in here."},
+ {name:"Room 2: Main memory", sub:"The address hall", color:"#16314a", wall:"#132a40", floor:"#0a1622", trace:"#2d5d86",
+  intro:"The door seals behind you. Endless numbered lockers line the hall: every one an address in main memory. A note is pinned to the door you just came through (behind you, on the south wall)."},
+ {name:"Room 3: Accumulator", sub:"Deep inside the CPU", color:"#3a1d10", wall:"#2c160c", floor:"#140a05", trace:"#8a3e1a",
+  intro:"Heat. The hum of the ALU. You're inside the processor now, next to the accumulator: the register where every result lands. Another note waits on the door behind you (south wall)."}
+];
+const WALLS=["North wall","East wall","South wall","West wall"];
+
+// objects: id, v(view), x,y,w,h, art, label, fact
+const OBJ = [
+ [ // RAM
+  {id:"chip1",v:0,x:110,y:110,w:190,h:280,art:"chip",label:"DRAM chip 1",fact:"A DRAM chip holds billions of memory cells arranged in rows and columns."},
+  {id:"chip2",v:0,x:360,y:110,w:190,h:280,art:"chip",label:"DRAM chip 2",fact:"Chip 2. Cold to the touch. Nothing taped here."},
+  {id:"sticker",v:0,x:640,y:150,w:240,h:120,art:"sticker",label:"Label sticker",fact:"The label says DDR5 · 16 GB · 4800 MT/s."},
+  {id:"notch",v:1,x:320,y:180,w:120,h:250,art:"notch",label:"Key notch",fact:"The notch stops the stick being inserted the wrong way round."},
+  {id:"cap",v:1,x:600,y:170,w:120,h:230,art:"cap",label:"Capacitor",fact:"Each DRAM cell stores one bit as charge in a tiny capacitor."},
+  {id:"pins",v:1,x:60,y:460,w:880,h:100,art:"pins",label:"Gold pins",fact:"The gold contacts connect the RAM to the motherboard's memory slot."},
+  {id:"heat",v:2,x:110,y:90,w:380,h:300,art:"heat",label:"Heat spreader",fact:"Metal fins draw heat away from the chips."},
+  {id:"clock",v:2,x:620,y:120,w:220,h:220,art:"clock",label:"Refresh clock",fact:"DRAM must be refreshed roughly every 64 ms or the capacitors leak and data is lost."},
+  {id:"spd",v:3,x:120,y:250,w:150,h:100,art:"chip",label:"SPD chip",fact:"The Serial Presence Detect chip tells the motherboard the RAM's size and speed."},
+  {id:"chip3",v:3,x:310,y:110,w:190,h:280,art:"chip",label:"DRAM chip 3",fact:"Chip 3. Just humming quietly."},
+  {id:"door",v:3,x:600,y:70,w:280,h:370,art:"door",label:"Exit door: memory controller",door:true,fact:"A heavy door with an 8-character keypad."}
+ ],
+ [ // Main memory
+  {id:"lockers",v:0,x:80,y:70,w:840,h:350,art:"lockers",label:"Address lockers",fact:"Each locker is a memory location with a unique binary address."},
+  {id:"locker1010",v:0,x:0,y:0,w:0,h:0,art:"none",label:"Locker 1010",fact:"Locker 1010 (address 10 in denary)."},
+  {id:"mar",v:1,x:90,y:100,w:320,h:330,art:"booth",label:"MAR booth",fact:"The Memory Address Register holds the address of the location to read or write."},
+  {id:"mdr",v:1,x:540,y:250,w:360,h:170,art:"desk",label:"MDR desk",fact:"The Memory Data Register holds the data just read from, or about to be written to, memory."},
+  {id:"note2",v:2,x:400,y:70,w:240,h:370,art:"notedoor",label:"Note on the door",fact:"The door you came through. A note is pinned to it."},
+  {id:"scroll",v:2,x:110,y:170,w:200,h:240,art:"scroll",label:"Stored program scroll",fact:"In the stored program concept, instructions live in main memory alongside data."},
+  {id:"abus",v:3,x:40,y:80,w:200,h:350,art:"cables",label:"Address bus",fact:"The address bus is one-way: CPU to memory."},
+  {id:"dbus",v:3,x:270,y:80,w:200,h:350,art:"cables2",label:"Data bus",fact:"The data bus is two-way: values travel to and from the CPU."},
+  {id:"cbus",v:3,x:500,y:180,w:150,h:160,art:"switches",label:"Control bus switches",fact:"The control bus carries signals such as read, write and clock."},
+  {id:"door",v:3,x:690,y:70,w:270,h:370,art:"door",label:"Exit door: to the CPU",door:true,fact:"A door marked CPU with an 8-character keypad."}
+ ],
+ [ // Accumulator
+  {id:"alu",v:0,x:80,y:170,w:290,h:260,art:"furnace",label:"ALU",fact:"The Arithmetic Logic Unit does calculations and logical comparisons."},
+  {id:"acc",v:0,x:450,y:90,w:460,h:220,art:"display",label:"Accumulator",fact:"The accumulator stores the result of the ALU's most recent calculation."},
+  {id:"flags",v:1,x:100,y:120,w:340,h:240,art:"flags",label:"Status flags panel",fact:"Flags record things like zero, negative, carry and overflow results."},
+  {id:"pc",v:1,x:560,y:120,w:240,h:240,art:"dial",label:"Program counter",fact:"The program counter holds the address of the next instruction to fetch."},
+  {id:"ir",v:2,x:90,y:110,w:400,h:220,art:"board",label:"Instruction register",fact:"The instruction register (CIR) holds the instruction currently being decoded and executed."},
+  {id:"note3",v:2,x:620,y:70,w:240,h:370,art:"notedoor",label:"Note on the door",fact:"The door you came through. A note is pinned to it."},
+  {id:"cu",v:3,x:60,y:200,w:340,h:230,art:"console",label:"Control unit",fact:"The control unit decodes instructions and sends control signals around the CPU."},
+  {id:"crystal",v:3,x:450,y:140,w:130,h:230,art:"crystal",label:"Clock crystal",fact:"The clock sends regular pulses that keep every component in step."},
+  {id:"door",v:3,x:650,y:70,w:290,h:370,art:"door",label:"Output door",door:true,fact:"The final door. Freedom is on the other side."}
+ ]
+];
+
+// per-clue meta: loc, brief key, hints
+const CL = [
+ [
+  {loc:"folder",brief:"caesar",h:["Move each letter ONE place back: b→a, c→b, a→z.","The first word 'uif' becomes 'the'.","Write the alphabet out and shift every letter back by 1. Keep the spaces where they are."]},
+  {loc:"chip1",h:["The previous message told you the shift: three.","Shift each letter 3 places back: d→a, e→b, a→x.","'wkh' is a very common three-letter word: 'the'."]},
+  {loc:"pins",brief:"brute",h:["Only five shifts are possible (1 to 5). Try each one on the first word.","Look for a short common word. 'iegl' becomes 'each' with the right shift.","The shift is 4. The Caesar shifter in the Workbench will do the rest."]},
+  {loc:"cap",brief:"stacked",h:["A shift of +4 followed by +7 is the same as one shift of +11.","To undo +11, shift back by 11 (the same as forward by 15).","Use the Caesar shifter with −11."]},
+  {loc:"heat",h:["Add the layers together: +5 − 2 + 10.","The total is +13, so shift back by 13.","Shifting by 13 twice brings you back to the start, so +13 and −13 do the same thing."]},
+  {loc:"clock",brief:"freq",h:["Count the letters with the Frequency tool. The most common one probably stands for 'e'.","The most common cipher letter is 'v'. Count the steps from e to v.","The shift is 17. Decrypt with −17."]},
+  {loc:"sticker",brief:"nospace",h:["Spaces don't matter to a Caesar cipher. Run frequency analysis on the whole block.","Assume the most common letter is 'e', then check that 't' and 'a' land on common letters too.","The shift is 22, so decrypt with −22 (the same as +4)."]},
+  {loc:"spd",brief:"combo1",h:["The total shift is +9 + ? − 4. You only need the total, and frequency analysis finds it.","The most common cipher letter should stand for 'e'. That gives you the total shift.","The total is +11, so the hidden layer was +6. Decrypt with −11."]}
+ ],
+ [
+  {loc:"note2",brief:"atbash",h:["Atbash swaps A↔Z, B↔Y, C↔X and so on.","'GSV' becomes 'THE'.","Write A to Z above Z to A, then read each cipher letter straight across."]},
+  {loc:"mar",brief:"keyword",h:["Build the cipher alphabet: write MEMORY without repeats (MEORY), then the rest of the alphabet in order.","Plain A→M, B→E, C→O, D→R, E→Y, F→A… To decrypt, find each cipher letter in the bottom row.","Use the Substitution tool in Keyword mode with MEMORY."]},
+  {loc:"abus",brief:"vig",h:["The key BUS repeats along the letters only: B U S B U S…","Subtract the key letter's value from each cipher letter (A=0, B=1 … Z=25), wrapping round.","The first word: B−B=A, X−U=D, V−S=D, so it starts 'ADD…'."]},
+  {loc:"dbus",h:["The key is ADDRESS. Spaces and punctuation don't use up key letters.","The Vigenère tool is now unlocked: key ADDRESS, alphabet keyword left blank.","The message starts 'THE DATA BUS'."]},
+  {loc:"mdr",h:["The previous message asks for a three-letter register that buffers values going between memory and the CPU.","Memory Data Register.","The key is MDR."]},
+  {loc:"locker1010",brief:"kryptos",h:["The Kryptos tableau uses the alphabet KRYPTOSABCDEFGHIJLMNQUVWXZ instead of A to Z.","In the Vigenère tool, type STORE as the key and KRYPTOS as the alphabet keyword.","The message begins 'EVERY LOCKER'."]},
+  {loc:"cbus",h:["Same alphabet as last time; the previous message gives you the new key.","Key PROGRAM, alphabet keyword KRYPTOS.","You don't need spaces in your answer, but adding them helps you check it reads properly."]},
+  {loc:"scroll",brief:"layers",h:["Undo the layers in reverse order: the last one applied comes off first.","First the Vigenère tool (key CELL, alphabet KRYPTOS), then send the output to the Substitution tool (keyword MEMORY).","The message starts 'TO LEAVE'."]}
+ ],
+ [
+  {loc:"note3",brief:"vernam",h:["Subtract each pad letter from the cipher letter (A=0 … Z=25), wrapping round. Spaces don't use pad letters.","Work in pairs: cipher letter, pad letter, result.","The message starts 'the accumulator'."]},
+  {loc:"alu",brief:"xor",h:["XOR each cipher byte with the pad byte in the same position: 1 where the bits differ, 0 where they match.","Turn each result byte into a character with ASCII: 01000001 = A, 00100000 = space.","The XOR tool is unlocked. Paste both rows in and read the text."]},
+  {loc:"flags",brief:"columnar",h:["There are 90 letters. With 5 columns, that's 18 letters per column.","Key FLAGS in alphabetical order is A, F, G, L, S. The first 18 cipher letters go under A, the next 18 under F, and so on.","Write the columns back under F L A G S and read across the rows."]},
+  {loc:"pc",h:["The key STORE has 5 letters; in alphabetical order E, O, R, S, T.","126 ÷ 5 = 25 rows with 1 left over, so the first column (under S) gets 26 letters.","The Columnar tool is now unlocked: decrypt with key STORE."]},
+  {loc:"ir",brief:"product",h:["Undo the last layer first: un-transpose with key LOAD.","Then shift back by 7.","The message begins 'mixing two'."]},
+  {loc:"cu",brief:"running",h:["The pad is the previous message with spaces and punctuation removed: 'mixingtwo…'.","Copy it from your Notebook into the Vernam tool's pad box and decrypt.","The message starts 'A RUNNING KEY'."]},
+  {loc:"crystal",brief:"k3",h:["Undo the columns first (key TIMER), then the Kryptos Vigenère.","Vigenère tool: key ABSCISSA, alphabet keyword KRYPTOS.","The message starts 'kryptos still'."]},
+  {loc:"acc",brief:"final3",h:["Three layers, undone in reverse: XOR, then Vernam, then columns.","XOR tool → Vernam tool (pad = previous message, letters only) → Columnar tool (key BYTES).","The message starts 'TO ESCAPE'."]}
+ ]
+];
+
+const TAB = a => `<div data-tableau="${a||''}"></div>`;
+const BRIEF = {
+ caesar:["New technique: Caesar cipher",`<p>A <b>Caesar cipher</b> moves every letter a fixed number of places along the alphabet. With a shift of +3, a→d, b→e and x→a (it wraps round).</p><p><b>To solve it:</b> move each letter the same number of places <i>back</i>. Spaces, numbers and punctuation stay where they are, so word lengths are a big clue.</p>`],
+ brute:["New technique: brute force",`<p>When you don't know the key but there are only a few possibilities, try every one. This is a <b>brute-force attack</b>. A Caesar cipher only has 25 possible shifts, which is why it's so weak.</p><p><b>To solve it:</b> test each shift on a short word until real English appears. The Caesar shifter's <i>Try all shifts</i> button does exactly this.</p>`],
+ stacked:["New technique: stacked Caesar ciphers",`<p>A <b>stacked Caesar</b> encrypts the message, then encrypts the result again with another shift. It looks stronger but isn't: shifts simply add together. +4 then +7 is the same as +11. A negative layer subtracts.</p><p><b>To solve it:</b> add up all the layers to get the total, then shift back by that total. Wrap round past 26 (+30 is the same as +4).</p>`],
+ freq:["New technique: frequency analysis",`<p>In English some letters appear far more often than others: <b>E</b> is most common, then <b>T, A, O, I, N, S, H, R</b>. A Caesar cipher keeps these patterns, just moved along.</p><p><b>To solve it:</b> count the letters in the ciphertext (the <i>Frequency</i> tool is now unlocked). Assume the most common letter stands for e and work out the shift from there. If the result is nonsense, try the second most common letter as e.</p>`],
+ nospace:["Harder: spaces removed",`<p>Real cryptographers remove spaces so word lengths can't help an attacker. The letters are usually written in <b>groups of five</b> just to make them easier to read.</p><p><b>To solve it:</b> frequency analysis still works perfectly. Once you've decrypted it, read through and spot where the words start and end.</p>`],
+ combo1:["Room 1 final: everything together",`<p>This message uses <b>stacked shifts</b> where one layer is <b>unknown</b>, with <b>spaces removed</b>. You don't need to find each layer separately: the total shift is all that matters, and frequency analysis finds the total.</p>`],
+ atbash:["New technique: substitution ciphers (Atbash)",`<p>A <b>substitution cipher</b> replaces each letter with a different letter using a fixed cipher alphabet. <b>Atbash</b> is the simplest: the alphabet reversed, so A↔Z, B↔Y, C↔X.</p><table class="tab"><tr><td>Plain</td><td>ABCDEFGHIJKLMNOPQRSTUVWXYZ</td></tr><tr><td>Cipher</td><td>ZYXWVUTSRQPONMLKJIHGFEDCBA</td></tr></table><p><b>To solve it:</b> find each cipher letter in the bottom row and read the letter above it. Atbash undoes itself. In this room, messages are written in capitals.</p>`],
+ keyword:["New technique: keyword alphabets",`<p>A <b>keyword substitution</b> builds its cipher alphabet from a word. Write the keyword with repeated letters removed, then the rest of the alphabet in order.</p><table class="tab"><tr><td>Plain</td><td>ABCDEFGHIJKLMNOPQRSTUVWXYZ</td></tr><tr><td>Cipher</td><td>MEORYABCDFGHIJKLNPQSTUVWXZ</td></tr></table><p>That's the alphabet for MEMORY: M,E,M,O,R,Y becomes MEORY. <b>To solve it:</b> find each cipher letter in the bottom row and read the plain letter above. The <i>Substitution</i> tool is unlocked and can build these alphabets for you.</p>`],
+ vig:["New technique: Vigenère cipher",`<p>The <b>Vigenère cipher</b> uses a different Caesar shift for every letter, set by a repeating <b>key</b>. With key BUS, the 1st letter shifts by B (1), the 2nd by U (20), the 3rd by S (18), then it repeats. Spaces and punctuation don't use up key letters.</p><p>It defeats simple frequency analysis because the same plain letter encrypts differently each time.</p><p><b>To solve it:</b> for each letter, subtract the key letter (A=0, B=1 … Z=25), wrapping round. On the tableau below, find the key letter's row, find the cipher letter in that row, and read the column heading.</p>${TAB("")}`],
+ kryptos:["New technique: the Kryptos method",`<p><b>Kryptos</b> is a sculpture outside CIA headquarters, covered in encrypted text. Three of its four sections have been cracked; the fourth still hasn't. Its first two sections use a Vigenère cipher with a <b>keyed alphabet</b> built from the word KRYPTOS:</p><p class="mono">KRYPTOSABCDEFGHIJLMNQUVWXZ</p><p>Each row of the tableau is this alphabet, shifted along. Positions are counted in the keyed alphabet instead of A to Z: K=0, R=1, Y=2…</p><p><b>To solve it:</b> exactly like Vigenère, but using the keyed alphabet. In the Vigenère tool, type the alphabet keyword KRYPTOS.</p>${TAB("KRYPTOS")}`],
+ layers:["Room 2 final: layered encryption",`<p>This message was encrypted <b>twice</b>: first with the MEMORY keyword substitution, then with the Kryptos Vigenère.</p><p><b>To solve it:</b> undo the layers in <b>reverse order</b>, like taking off socks and shoes. Remove the last layer (Kryptos, key CELL) first, then undo the keyword substitution.</p>`],
+ vernam:["New technique: the Vernam cipher (one-time pad)",`<p>The <b>Vernam cipher</b> combines every letter of the message with a letter from a <b>pad</b> (a random key as long as the message). With letters, you add the values: A=0 … Z=25, wrapping round.</p><p>If the pad is truly random, used only once and kept secret, the cipher is <b>unbreakable</b>: every possible message is equally likely. It's the only cipher with perfect secrecy.</p><p><b>To solve it:</b> subtract each pad letter from the matching cipher letter. Example: cipher K (10) − pad D (3) = 7 = H.</p>`],
+ xor:["New technique: Vernam in binary (XOR)",`<p>Computers do the Vernam cipher on bits using <b>XOR</b> (exclusive OR): the result is 1 when the two bits are different and 0 when they're the same.</p><table class="tab"><tr><td></td><td>01001000</td><td>H in ASCII</td></tr><tr><td>XOR</td><td>10110110</td><td>pad</td></tr><tr><td>=</td><td>11111110</td><td>cipher byte</td></tr></table><p>XOR undoes itself: cipher XOR pad gives the original byte back. <b>To solve it:</b> XOR each cipher byte with its pad byte, then convert each byte to a character with ASCII. The <i>XOR</i> tool is ready for you.</p>`],
+ columnar:["New technique: columnar transposition",`<p>A <b>transposition cipher</b> doesn't change any letters, it just moves them. In a <b>columnar transposition</b>, write the message in rows under a keyword, then read the columns off in the keyword's alphabetical order.</p><p>Key FLAGS → reading order A(3rd column), F(1st), G(4th), L(2nd), S(5th).</p><p><b>To solve it:</b> divide the letter count by the key length to get the column lengths (if it doesn't divide evenly, the leftmost columns are one letter longer). Fill the columns in alphabetical-key order, then read across the rows. Frequency analysis won't help here: the letters are still normal English letters.</p>`],
+ product:["New technique: product ciphers",`<p>A <b>product cipher</b> combines a substitution (changes letters) with a transposition (moves them). Each covers the other's weakness, which is the idea behind modern ciphers like AES.</p><p><b>To solve it:</b> undo the last layer first: un-transpose, then shift back.</p>`],
+ running:["New technique: running key cipher",`<p>A <b>running key</b> cipher is a Vernam cipher where the pad is ordinary text, such as a page from a book. It's convenient but weaker than a true one-time pad, because English text isn't random.</p><p><b>To solve it:</b> exactly like the Vernam cipher, using the given text (letters only) as the pad.</p>`],
+ k3:["New technique: Kryptos section 3 style",`<p>Kryptos section 3 was solved in 1999 and turned out to be a <b>transposition</b>. Combining a keyed Vigenère with a transposition is a lot harder than either one alone.</p><p><b>To solve it:</b> undo the columnar transposition (key TIMER) first, then the Kryptos Vigenère (key ABSCISSA, alphabet KRYPTOS).</p>`],
+ final3:["The final lock",`<p>Every technique from this room: a columnar transposition, then a running-key Vernam, then an XOR pad. Undo them in reverse: <b>XOR → Vernam → columns</b>. The XOR output will be letters, ready for the next tool.</p>`]
+};
+
+const NOTE_HTML = `<div class="note"><h2>To whoever finds this</h2>
+<p>You're trapped inside a motherboard, three rooms deep. I made it out, but I locked my notes behind codes so nobody else could steal them. Sorry.</p>
+<p><b>How to escape:</b></p>
+<p>1. Use ◀ ▶ (or the arrow keys) to turn. It's dark: move your pointer or tap to aim the torch, and click anything that looks interesting.</p>
+<p>2. Every clue is an encrypted message. Type your decryption into the answer box and I'll tell you if it's right. Spaces and punctuation don't matter.</p>
+<p>3. Each decrypted message tells you where the next clue is hidden, and often the key you'll need for it. Everything you decrypt is saved in your <b>Notebook</b>.</p>
+<p>4. Each room has 8 clues. The last one tells you how to build the room's <b>8-character door code</b>. The code is case sensitive.</p>
+<p>5. Stuck? Ask for a hint, but each one adds <b>5 minutes</b> to your time.</p>
+<p>6. The <b>Workbench</b> has cipher tools. Some unlock once you've done a technique by hand.</p>
+<p>Read the folder next. My first message is at the back of it.</p>
+<p style="text-align:right">– the last prisoner</p></div>`;
+
+const FOLDER = [
+ ["Cipher manual",`<p>This folder explains every cipher hidden in the motherboard. You'll meet them in this order, and each one is explained again just before you need it.</p><p><b>Room 1, RAM:</b> Caesar, brute force, stacked Caesar, frequency analysis.<br><b>Room 2, main memory:</b> Atbash, keyword substitution, Vigenère, Kryptos.<br><b>Room 3, accumulator:</b> Vernam (one-time pad), XOR, columnar transposition, running key, combined ciphers.</p><p>Letters as numbers, used everywhere:</p><table><tr><td>A0</td><td>B1</td><td>C2</td><td>D3</td><td>E4</td><td>F5</td><td>G6</td><td>H7</td><td>I8</td><td>J9</td><td>K10</td><td>L11</td><td>M12</td></tr><tr><td>N13</td><td>O14</td><td>P15</td><td>Q16</td><td>R17</td><td>S18</td><td>T19</td><td>U20</td><td>V21</td><td>W22</td><td>X23</td><td>Y24</td><td>Z25</td></tr></table>`],
+ ["Caesar & stacked Caesar",BRIEF.caesar[1]+BRIEF.stacked[1]],
+ ["Breaking Caesar",BRIEF.brute[1]+BRIEF.freq[1].replace(" (the <i>Frequency</i> tool is now unlocked)","")],
+ ["Substitution ciphers",BRIEF.atbash[1]+BRIEF.keyword[1].replace(" The <i>Substitution</i> tool is unlocked and can build these alphabets for you.","")],
+ ["Vigenère & Kryptos",BRIEF.vig[1].replace(TAB(""),"")+BRIEF.kryptos[1].replace(TAB("KRYPTOS"),"")],
+ ["Vernam & XOR",BRIEF.vernam[1]+BRIEF.xor[1].replace(" The <i>XOR</i> tool is ready for you.","")+BRIEF.running[1]],
+ ["Transposition",BRIEF.columnar[1]+BRIEF.product[1]],
+ ["Message 1","__CLUE1__"]
+];
+
+// ---------- crypto helpers ----------
+const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha(s){const d=new TextEncoder().encode(s);if(crypto?.subtle){return new Uint8Array(await crypto.subtle.digest("SHA-256",d))}return sha256js(d)}
+function sha256js(m){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const dv=new DataView(b.buffer);dv.setUint32(n-4,l*8);const w=new Uint32Array(64),r=(x,k)=>(x>>>k)|(x<<(32-k));for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}let[a,b2,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b2)^(a&c)^(b2&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}H=H.map((x,i)=>(x+[a,b2,c,d,e,f,g,h][i])|0)}const out=new Uint8Array(32),ov=new DataView(out.buffer);H.forEach((x,i)=>ov.setUint32(i*4,x>>>0));return out}
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+async function unseal(s,ans){const n=norm(ans),d=b64(s);let ks=[],i=0;while(ks.length<d.length){ks.push(...await sha(n+"|"+i));i++}return new TextDecoder().decode(d.map((x,j)=>x^ks[j]))}
+
+const keyed=w=>{let o="";for(const c of (w||"").toUpperCase()+AZ)if(AZ.includes(c)&&!o.includes(c))o+=c;return o};
+const cs=(src,ch)=>src===src.toLowerCase()?ch.toLowerCase():ch;
+const isL=c=>/[a-z]/i.test(c);
+const caesar=(t,n)=>[...t].map(c=>isL(c)?cs(c,AZ[((AZ.indexOf(c.toUpperCase())+n)%26+26)%26]):c).join("");
+const subMap=(t,from,to)=>[...t].map(c=>isL(c)?cs(c,to[from.indexOf(c.toUpperCase())]):c).join("");
+function vig(t,key,alph,sign){key=(key||"").toUpperCase().replace(/[^A-Z]/g,"");if(!key)return t;alph=alph||AZ;let i=0;return[...t].map(c=>{if(!isL(c))return c;const k=alph.indexOf(key[i++%key.length]);return cs(c,alph[((alph.indexOf(c.toUpperCase())+sign*k)%26+26)%26])}).join("")}
+function vernam(t,pad,sign){pad=(pad||"").toUpperCase().replace(/[^A-Z]/g,"");let i=0;return[...t].map(c=>{if(!isL(c))return c;if(i>=pad.length){i++;return"?"}return cs(c,AZ[((AZ.indexOf(c.toUpperCase())+sign*AZ.indexOf(pad[i++]))%26+26)%26])}).join("")}
+const korder=k=>[...k].map((c,i)=>[c,i]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).map(x=>x[1]);
+function colDec(t,key){t=t.replace(/[^A-Za-z0-9]/g,"");key=key.toUpperCase().replace(/[^A-Z]/g,"");const k=key.length;if(!k)return{text:t,grid:[]};const n=t.length,rows=Math.floor(n/k),ex=n%k,lens=[...Array(k)].map((_,c)=>rows+(c<ex?1:0)),cols=[];let p=0;for(const c of korder(key)){cols[c]=t.slice(p,p+lens[c]);p+=lens[c]}let o="";const grid=[];for(let r=0;r<=rows;r++){const row=[];for(let c=0;c<k;c++)if(r<lens[c]){o+=cols[c][r];row.push(cols[c][r])}else row.push("");if(row.some(x=>x))grid.push(row)}return{text:o,grid}}
+function colEnc(t,key){t=t.replace(/[^A-Za-z0-9]/g,"");key=key.toUpperCase().replace(/[^A-Z]/g,"");const k=key.length;if(!k)return t;return korder(key).map(c=>[...t].filter((_,i)=>i%k===c).join("")).join("")}
+function parseBytes(s){s=s.trim();if(!s)return[];const parts=s.split(/[\s,]+/);if(parts.every(p=>/^[01]{8}$/.test(p)))return parts.map(p=>parseInt(p,2));const h=s.replace(/[^0-9a-f]/gi,"");const o=[];for(let i=0;i+1<h.length;i+=2)o.push(parseInt(h.slice(i,i+2),16));return o}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const grp=(t,n=5)=>t.match(new RegExp(".{1,"+n+"}","g"))?.join(" ")||"";
+
+// ---------- state ----------
+const KEY="cipherboard-v1";
+const fresh=()=>({room:0,view:0,elapsed:0,penalty:0,hints:{},solved:{},plains:{},hintCount:0,done:false,seenIntro:[false,false,false],seenFolder:false});
+let S=fresh(),runStart=null;
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,elapsed:elapsed()}))}catch(e){}};
+const elapsed=()=>S.elapsed+(runStart?Date.now()-runStart:0);
+const cid=(r,c)=>`r${r}c${c}`;
+const solved=(r,c)=>!!S.solved[cid(r,c)];
+
+// ---------- dom ----------
+const $=id=>document.getElementById(id);
+const modal=$("modal"),mbody=$("mbody"),mbox=$("mbox");
+let onClose=null;
+function openModal(html,narrow,cb){const bb=$("bench");if(bb&&bb.parentElement!==$("benchHome"))$("benchHome").appendChild(bb);mbody.innerHTML=html;mbox.classList.toggle("narrow",!!narrow);modal.classList.add("on");onClose=cb||null;mbox.scrollTop=0;renderTableaus(mbody)}
+function closeModal(){const bh=$("benchHome");const b=$("bench");if(b&&b.parentElement!==bh)bh.appendChild(b);modal.classList.remove("on");const f=onClose;onClose=null;f&&f()}
+$("mclose").onclick=closeModal;
+modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
+let toastT;function toast(msg,ms=4200){const t=$("toast");t.innerHTML=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),ms)}
+
+function renderTableaus(root){root.querySelectorAll("[data-tableau]").forEach(el=>{const a=keyed(el.dataset.tableau);let h=`<div class="tabwrap"><table class="tab"><tr><th></th>${[...a].map(c=>`<th>${c}</th>`).join("")}</tr>`;for(let r=0;r<26;r++){h+=`<tr><th>${a[r]}</th>${[...a].map((_,c)=>`<td>${a[(r+c)%26]}</td>`).join("")}</tr>`}el.innerHTML=h+"</table></div><p class='muted'>Rows: key letter. Columns: plain letter. Cell: cipher letter.</p>"})}
+
+// ---------- timer ----------
+function fmt(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return[h,m,x].map(v=>String(v).padStart(2,"0")).join(":")}
+setInterval(()=>{if(!runStart)return;const pen=S.penalty*60000;$("timer").innerHTML=fmt(elapsed()+pen)+(S.penalty?`<small>+${S.penalty}m</small>`:"")},250);
+setInterval(()=>{if(runStart)save()},5000);
+
+// ---------- scene art ----------
+function art(o,R){const{x,y,w,h}=o,c=ROOMS[R];
+ const T={
+ chip:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#121417" stroke="#2a2f35"/>${[...Array(8)].map((_,i)=>`<rect x="${x-10}" y="${y+12+i*(h-24)/8}" width="10" height="6" fill="#9aa3ab"/><rect x="${x+w}" y="${y+12+i*(h-24)/8}" width="10" height="6" fill="#9aa3ab"/>`).join("")}<circle cx="${x+18}" cy="${y+18}" r="6" fill="#2a2f35"/><text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" fill="#3d4650" font-family="IBM Plex Mono,monospace" font-size="${Math.min(22,w/7)}">DRAM 16Gb</text>`,
+ sticker:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#e8e3d6"/><rect x="${x+12}" y="${y+12}" width="${w*.4}" height="${h-24}" fill="#111"/>${[...Array(10)].map((_,i)=>`<rect x="${x+18+i*8}" y="${y+18}" width="${i%3?2:4}" height="${h-36}" fill="#e8e3d6"/>`).join("")}<text x="${x+w*.5}" y="${y+40}" fill="#222" font-family="IBM Plex Mono,monospace" font-size="18">DDR5</text><text x="${x+w*.5}" y="${y+66}" fill="#222" font-family="IBM Plex Mono,monospace" font-size="15">16GB</text><text x="${x+w*.5}" y="${y+90}" fill="#222" font-family="IBM Plex Mono,monospace" font-size="13">4800</text>`,
+ notch:()=>`<path d="M${x} ${y}h${w}v${h}h-${w*.3}v-${h*.4}h-${w*.4}v${h*.4}h-${w*.3}z" fill="#0a2a1d" stroke="${c.trace}"/>`,
+ cap:()=>`<rect x="${x}" y="${y+20}" width="${w}" height="${h-20}" rx="10" fill="#2d3a8c"/><ellipse cx="${x+w/2}" cy="${y+20}" rx="${w/2}" ry="18" fill="#4757b8"/><rect x="${x+w*.7}" y="${y+40}" width="${w*.18}" height="${h-60}" fill="#c9d0f0" opacity=".5"/><text x="${x+w/2}" y="${y+h/2+20}" text-anchor="middle" fill="#c9d0f0" font-family="IBM Plex Mono,monospace" font-size="16">10µF</text>`,
+ pins:()=>[...Array(40)].map((_,i)=>`<rect x="${x+i*w/40+3}" y="${y}" width="${w/40-6}" height="${h}" rx="2" fill="#c9a43b"/>`).join(""),
+ heat:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#3d4148"/>${[...Array(12)].map((_,i)=>`<rect x="${x+14+i*(w-28)/12}" y="${y+14}" width="${(w-28)/24}" height="${h-28}" fill="#6a7079"/>`).join("")}`,
+ clock:()=>{const cx=x+w/2,cy=y+h/2,r=w/2;return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#1a1d1f" stroke="#7cffb2" stroke-width="4"/>${[...Array(12)].map((_,i)=>{const a=i*Math.PI/6;return`<line x1="${cx+Math.sin(a)*r*.8}" y1="${cy-Math.cos(a)*r*.8}" x2="${cx+Math.sin(a)*r*.92}" y2="${cy-Math.cos(a)*r*.92}" stroke="#7cffb2" stroke-width="3"/>`}).join("")}<line x1="${cx}" y1="${cy}" x2="${cx+r*.5}" y2="${cy-r*.3}" stroke="#7cffb2" stroke-width="5"/><line x1="${cx}" y1="${cy}" x2="${cx-r*.1}" y2="${cy-r*.7}" stroke="#7cffb2" stroke-width="3"/><text x="${cx}" y="${cy+r*.45}" text-anchor="middle" fill="#7cffb2" font-family="IBM Plex Mono,monospace" font-size="16">64 ms</text>`},
+ door:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#20262b" stroke="#55606a" stroke-width="3"/><rect x="${x+18}" y="${y+18}" width="${w-36}" height="${h-36}" fill="none" stroke="#3a434b"/><rect x="${x+w-80}" y="${y+h/2-50}" width="56" height="84" rx="4" fill="#0c1114" stroke="#7cffb2"/>${[...Array(9)].map((_,i)=>`<rect x="${x+w-74+(i%3)*17}" y="${y+h/2-30+Math.floor(i/3)*20}" width="12" height="14" fill="#2f3a40"/>`).join("")}<rect x="${x+w-74}" y="${y+h/2-44}" width="44" height="10" fill="#7cffb2" opacity=".6"/>`,
+ lockers:()=>{let s="";const cw=w/6,rh=h/3;for(let r=0;r<3;r++)for(let k=0;k<6;k++){const n=r*6+k,bx=x+k*cw,by=y+r*rh,a=n.toString(2).padStart(4,"0").slice(-4)+(n>15?"+":"");s+=`<rect x="${bx+4}" y="${by+4}" width="${cw-8}" height="${rh-8}" fill="#1d3550" stroke="#2d5d86"/><text x="${bx+cw/2}" y="${by+28}" text-anchor="middle" fill="#8fb8dc" font-family="IBM Plex Mono,monospace" font-size="16">${n<16?a:"····"}</text><rect x="${bx+cw-26}" y="${by+rh/2}" width="10" height="20" fill="#8fb8dc"/>`}return s},
+ booth:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#1b2d40" stroke="#4d86b8" stroke-width="3"/><rect x="${x+30}" y="${y+30}" width="${w-60}" height="${h*.4}" fill="#0b1520" stroke="#4d86b8"/><text x="${x+w/2}" y="${y+h*.27}" text-anchor="middle" fill="#9fd0ff" font-family="Chakra Petch,sans-serif" font-size="40">MAR</text><text x="${x+w/2}" y="${y+h*.37}" text-anchor="middle" fill="#9fd0ff" font-family="IBM Plex Mono,monospace" font-size="18">1010</text><rect x="${x+40}" y="${y+h*.6}" width="${w-80}" height="${h*.35}" fill="#132232"/>`,
+ desk:()=>`<rect x="${x}" y="${y}" width="${w}" height="30" fill="#4b3a2a"/><rect x="${x+14}" y="${y+30}" width="20" height="${h-30}" fill="#3a2c20"/><rect x="${x+w-34}" y="${y+30}" width="20" height="${h-30}" fill="#3a2c20"/><rect x="${x+w*.35}" y="${y-60}" width="${w*.3}" height="58" fill="#0b1520" stroke="#4d86b8"/><text x="${x+w/2}" y="${y-22}" text-anchor="middle" fill="#9fd0ff" font-family="Chakra Petch,sans-serif" font-size="28">MDR</text>`,
+ notedoor:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#20262b" stroke="#55606a" stroke-width="3"/><rect x="${x+w*.25}" y="${y+h*.25}" width="${w*.5}" height="${h*.3}" fill="#e9e1c8" transform="rotate(-4 ${x+w/2} ${y+h*.4})"/>${[0,1,2,3].map(i=>`<line x1="${x+w*.3}" y1="${y+h*.32+i*18}" x2="${x+w*.68}" y2="${y+h*.3+i*18}" stroke="#7a705a" stroke-width="3"/>`).join("")}<circle cx="${x+w/2}" cy="${y+h*.26}" r="6" fill="#c33"/>`,
+ scroll:()=>`<rect x="${x+20}" y="${y+20}" width="${w-40}" height="${h-40}" fill="#d9cfae"/><rect x="${x}" y="${y}" width="${w}" height="26" rx="13" fill="#8a6b3c"/><rect x="${x}" y="${y+h-26}" width="${w}" height="26" rx="13" fill="#8a6b3c"/>${[...Array(7)].map((_,i)=>`<text x="${x+34}" y="${y+60+i*24}" fill="#5a4a2a" font-family="IBM Plex Mono,monospace" font-size="15">${["LDA 10","ADD 11","STA 12","LDA 12","SUB 13","BRZ 07","HLT"][i]}</text>`).join("")}`,
+ cables:()=>[...Array(8)].map((_,i)=>`<path d="M${x+15+i*24} ${y} C ${x+15+i*24} ${y+h*.5}, ${x+30+i*20} ${y+h*.6}, ${x+15+i*24} ${y+h}" stroke="#d6a23b" stroke-width="10" fill="none"/>`).join("")+`<text x="${x+w/2}" y="${y+h+0}" text-anchor="middle" fill="#d6a23b" font-family="IBM Plex Mono,monospace" font-size="16">ADDR →</text>`,
+ cables2:()=>[...Array(8)].map((_,i)=>`<path d="M${x+15+i*24} ${y} C ${x+i*22} ${y+h*.4}, ${x+40+i*20} ${y+h*.6}, ${x+15+i*24} ${y+h}" stroke="#4fc3a1" stroke-width="10" fill="none"/>`).join("")+`<text x="${x+w/2}" y="${y+h+0}" text-anchor="middle" fill="#4fc3a1" font-family="IBM Plex Mono,monospace" font-size="16">← DATA →</text>`,
+ switches:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#1b2d40" stroke="#4d86b8"/>${["RD","WR","CLK"].map((l,i)=>`<rect x="${x+20+i*42}" y="${y+40}" width="28" height="70" rx="4" fill="#0b1520"/><rect x="${x+24+i*42}" y="${y+(i==1?80:46)}" width="20" height="26" fill="#ff5a5a"/><text x="${x+34+i*42}" y="${y+135}" text-anchor="middle" fill="#9fd0ff" font-family="IBM Plex Mono,monospace" font-size="13">${l}</text>`).join("")}`,
+ furnace:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#2a1a12" stroke="#ff8a3d" stroke-width="3"/><rect x="${x+30}" y="${y+h*.4}" width="${w-60}" height="${h*.45}" rx="8" fill="#ff5a1f" opacity=".85"/><path d="M${x+50} ${y+h*.85} q20 -60 40 -10 q20 -70 40 0 q20 -60 40 -5 q20 -60 40 5" stroke="#ffd36b" stroke-width="6" fill="none"/><text x="${x+w/2}" y="${y+h*.28}" text-anchor="middle" fill="#ffb36b" font-family="Chakra Petch,sans-serif" font-size="44">ALU</text>`,
+ display:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#140b06" stroke="#ff8a3d" stroke-width="4"/><text x="${x+30}" y="${y+50}" fill="#ff8a3d" font-family="Chakra Petch,sans-serif" font-size="30">ACC</text><text x="${x+w-30}" y="${y+h-50}" text-anchor="end" fill="#ffb36b" font-family="IBM Plex Mono,monospace" font-size="58">0x2A</text>`,
+ flags:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#22140c" stroke="#ff8a3d"/>${["Z","N","C","V"].map((l,i)=>`<circle cx="${x+50+i*80}" cy="${y+h*.45}" r="24" fill="${i==2?"#ff8a3d":"#3a2418"}"/><text x="${x+50+i*80}" y="${y+h*.8}" text-anchor="middle" fill="#ffb36b" font-family="IBM Plex Mono,monospace" font-size="20">${l}</text>`).join("")}`,
+ dial:()=>{const cx=x+w/2,cy=y+h/2,r=w/2;return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#22140c" stroke="#ff8a3d" stroke-width="4"/><text x="${cx}" y="${cy-20}" text-anchor="middle" fill="#ff8a3d" font-family="Chakra Petch,sans-serif" font-size="34">PC</text><text x="${cx}" y="${cy+30}" text-anchor="middle" fill="#ffb36b" font-family="IBM Plex Mono,monospace" font-size="34">0007</text>`},
+ board:()=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1a110b" stroke="#ff8a3d"/><text x="${x+24}" y="${y+44}" fill="#ff8a3d" font-family="Chakra Petch,sans-serif" font-size="28">CIR</text><text x="${x+24}" y="${y+120}" fill="#ffb36b" font-family="IBM Plex Mono,monospace" font-size="42">ADD 11</text><text x="${x+24}" y="${y+175}" fill="#8a5a3a" font-family="IBM Plex Mono,monospace" font-size="20">opcode · operand</text>`,
+ console:()=>`<path d="M${x} ${y+h}l40 -${h}h${w-80}l40 ${h}z" fill="#24160d" stroke="#ff8a3d"/><rect x="${x+70}" y="${y+20}" width="${w-140}" height="${h*.45}" fill="#0c0704" stroke="#ff8a3d"/><text x="${x+w/2}" y="${y+h*.32}" text-anchor="middle" fill="#ffb36b" font-family="IBM Plex Mono,monospace" font-size="20">DECODE ▸</text>${[...Array(6)].map((_,i)=>`<circle cx="${x+80+i*36}" cy="${y+h*.8}" r="9" fill="${["#ff5a5a","#ffd36b","#7cffb2"][i%3]}"/>`).join("")}`,
+ crystal:()=>`<rect x="${x}" y="${y+h*.2}" width="${w}" height="${h*.6}" rx="${w/2}" fill="#9aa3ab"/><rect x="${x+10}" y="${y+h*.25}" width="${w-20}" height="${h*.5}" rx="${w/2-10}" fill="#c4ccd3"/><text x="${x+w/2}" y="${y+h*.53}" text-anchor="middle" fill="#333" font-family="IBM Plex Mono,monospace" font-size="18">4.2GHz</text><line x1="${x+w*.3}" y1="${y+h*.8}" x2="${x+w*.3}" y2="${y+h}" stroke="#9aa3ab" stroke-width="6"/><line x1="${x+w*.7}" y1="${y+h*.8}" x2="${x+w*.7}" y2="${y+h}" stroke="#9aa3ab" stroke-width="6"/>`,
+ none:()=>""};
+ return(T[o.art]||T.none)()}
+
+function background(R,v){const c=ROOMS[R];let s=`<rect width="1000" height="600" fill="${c.wall}"/><polygon points="0,440 1000,440 1000,600 0,600" fill="${c.floor}"/>`;
+ for(let i=0;i<=10;i++)s+=`<line x1="${500+(i-5)*40}" y1="440" x2="${500+(i-5)*260}" y2="600" stroke="${c.trace}" stroke-opacity=".35"/>`;
+ s+=`<line x1="0" y1="440" x2="1000" y2="440" stroke="${c.trace}" stroke-width="2"/>`;
+ const rnd=k=>Math.abs(Math.sin(k*9301+R*49297+v*233))%1;
+ for(let i=0;i<14;i++){const y=30+rnd(i)*380,x1=rnd(i+40)*900,l=60+rnd(i+80)*200;s+=R==1?`<rect x="${x1}" y="${y}" width="${l}" height="3" fill="${c.trace}" opacity=".35"/>`:`<path d="M${x1} ${y}h${l}v${20+rnd(i+5)*40}h${l/2}" stroke="${c.trace}" stroke-width="3" fill="none" opacity=".45"/><circle cx="${x1}" cy="${y}" r="5" fill="${c.trace}" opacity=".6"/>`}
+ return s}
+
+function drawScene(){const R=S.room,v=S.view;let s=background(R,v);
+ for(const o of OBJ[R].filter(o=>o.v===v)){
+  if(o.id==="locker1010"){continue}
+  s+=`<g class="hot" tabindex="0" role="button" aria-label="${esc(o.label)}" data-id="${o.id}">${art(o,R)}<rect class="hit" x="${o.x-6}" y="${o.y-6}" width="${o.w+12}" height="${o.h+12}" fill="transparent" stroke="transparent" stroke-width="3" rx="8"/><text class="lbl" x="${o.x+o.w/2}" y="${Math.max(24,o.y-14)}" text-anchor="middle" fill="#fff" font-family="IBM Plex Sans,sans-serif" font-weight="600" font-size="20">${esc(o.label)}</text></g>`;
+  if(o.id==="lockers"){const cw=o.w/6,rh=o.h/3,bx=o.x+4*cw,by=o.y+1*rh;s+=`<g class="hot" tabindex="0" role="button" aria-label="Locker 1010" data-id="locker1010"><rect class="hit" x="${bx+4}" y="${by+4}" width="${cw-8}" height="${rh-8}" fill="#24425f" stroke="#4d86b8" stroke-width="3"/><text x="${bx+cw/2}" y="${by+28}" text-anchor="middle" fill="#cfe6ff" font-family="IBM Plex Mono,monospace" font-size="16">1010</text><rect x="${bx+cw-26}" y="${by+rh/2}" width="10" height="20" fill="#cfe6ff"/><text class="lbl" x="${bx+cw/2}" y="${by+rh+22}" text-anchor="middle" fill="#fff" font-family="IBM Plex Sans,sans-serif" font-weight="600" font-size="20">Locker 1010</text></g>`}
+ }
+ $("scene").innerHTML=s;$("wall").textContent=WALLS[v];
+ $("roomName").innerHTML=`${ROOMS[R].name}<small>${ROOMS[R].sub}</small>`;
+ document.body.style.setProperty("--room",ROOMS[R].color);
+ $("scene").querySelectorAll(".hot").forEach(g=>{g.onclick=()=>clickObj(g.dataset.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();clickObj(g.dataset.id)}}});
+}
+function turn(d){S.view=(S.view+d+4)%4;drawScene();save()}
+$("tl").onclick=()=>turn(-1);$("tr").onclick=()=>turn(1);
+addEventListener("keydown",e=>{if(modal.classList.contains("on")){if(e.key==="Escape")closeModal();return}if($("game").style.display!=="grid")return;if(e.key==="ArrowLeft"||e.key==="a")turn(-1);if(e.key==="ArrowRight"||e.key==="d")turn(1)});
+const stage=$("stage");
+const aim=e=>{const r=stage.getBoundingClientRect();stage.style.setProperty("--x",(e.clientX-r.left)+"px");stage.style.setProperty("--y",(e.clientY-r.top)+"px")};
+stage.addEventListener("pointermove",aim);stage.addEventListener("pointerdown",aim);
+function setLight(level){const L=[["70px","200px",".975"],["130px","320px",".9"],["220px","520px",".7"]][level];const d=$("dark");d.style.setProperty("--r1",L[0]);d.style.setProperty("--r2",L[1]);d.style.setProperty("--a",L[2]);try{localStorage.setItem(KEY+"-light",level)}catch(e){}}
+let light=0;try{light=+localStorage.getItem(KEY+"-light")||0}catch(e){}
+
+// ---------- interaction ----------
+function clickObj(id){const R=S.room,o=OBJ[R].find(o=>o.id===id);if(!o)return;
+ if(o.door)return openKeypad();
+ const c=CL[R].findIndex(x=>x.loc===id);
+ if(c>=0){if(solved(R,c)||c===0||solved(R,c-1))return openClue(R,c);
+  return toast(`<b>${esc(o.label)}.</b> ${esc(o.fact)}<br><span class="muted">Something is tucked away here, but it's sealed shut. Follow the decrypted messages.</span>`,5000)}
+ toast(`<b>${esc(o.label)}.</b> ${esc(o.fact)}`)}
+
+function clueHTML(R,c){const d=DATA.rooms[R][c],m=CL[R][c],id=cid(R,c),o=OBJ[R].find(o=>o.id===m.loc),done=solved(R,c),shown=S.hints[id]||0;
+ const b=m.brief&&BRIEF[m.brief];
+ return`<h2>Clue ${c+1} of 8 <span class="muted">· ${m.loc==="folder"?"back of the folder":esc(o.label)}</span></h2>
+ ${o?`<p class="muted">${esc(o.fact)}</p>`:""}
+ ${b?`<details class="brief" ${done?"":"open"}><summary>${b[0]}</summary>${b[1]}</details>`:""}
+ <div class="cipher ${d.mono_wide?"wide":""}">${esc(d.cipher)}</div>
+ <div class="kv">${d.extras.map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join("")}<b>Message length</b><span>${d.len} letters/digits</span></div>
+ ${done?`<p class="ok"><b>Decrypted.</b> Logged in your Notebook:</p><div class="plain">${esc(S.plains[id])}</div>`:
+ `<label for="ans" class="muted">Your decrypted message</label><textarea id="ans" placeholder="Type the plaintext here. Spaces and punctuation are ignored."></textarea>
+ <div class="row"><button class="pri" id="chk">Check answer</button><span id="fb" aria-live="polite"></span></div>`}
+ <div id="hintBox">${m.h.slice(0,shown).map((t,i)=>`<div class="hint"><b>Hint ${i+1}:</b> ${esc(t)}</div>`).join("")}</div>
+ ${!done&&shown<m.h.length?`<div class="row"><button id="hint">Get hint ${shown+1} of ${m.h.length} (+5:00)</button></div>`:""}`}
+
+function openClue(R,c){const id=cid(R,c);
+ openModal(`<div class="cols"><div id="cluePane">${clueHTML(R,c)}</div><div id="benchSlot"></div></div>`,false);
+ $("benchSlot").appendChild($("bench"));renderBench();
+ wireClue(R,c)}
+function wireClue(R,c){const id=cid(R,c),pane=$("cluePane");renderTableaus(pane);
+ const chk=$("chk");if(chk){const ans=$("ans");chk.onclick=()=>check(R,c,ans.value);ans.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();check(R,c,ans.value)}}}
+ const h=$("hint");if(h){let armed=false;h.onclick=()=>{if(!armed){armed=true;h.textContent="Confirm: add 5 minutes?";h.classList.add("pri");return}S.hints[id]=(S.hints[id]||0)+1;S.penalty+=5;S.hintCount++;save();const keep=$("ans")?.value||"";pane.innerHTML=clueHTML(R,c);wireClue(R,c);if($("ans"))$("ans").value=keep}}}
+
+async function check(R,c,val){const d=DATA.rooms[R][c],fb=$("fb"),n=norm(val);if(!n){fb.innerHTML=`<span class="no">Type your decryption first.</span>`;return}
+ const h=await sha("check|"+n);
+ if(eq(h,[...b64(d.check)])){const id=cid(R,c);S.plains[id]=await unseal(d.seal,n);S.solved[id]=true;save();
+  $("cluePane").innerHTML=clueHTML(R,c);wireClue(R,c);renderBench();
+  const unl=Object.entries(TOOLS).filter(([k,t])=>t.unlock&&t.unlock[0]===R&&t.unlock[1]===c).map(([k,t])=>t.name);
+  if(unl.length)toast(`New Workbench tool unlocked: <b>${unl.join(", ")}</b>`);
+  if(c===7)toast("That was the last clue in this room. Work out the door code from your Notebook.",6000);
+ }else{fb.innerHTML=`<span class="no">Not quite.</span> <span class="muted">You typed ${n.length} letters/digits; the message has ${d.len}.</span>`}}
+
+function openKeypad(){const R=S.room;openModal(`<h2>Door keypad</h2><p class="muted">Enter the 8-character code for this room. Capitals and lowercase are different.</p><input id="code" class="code8" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Door code"><div class="row"><button class="pri" id="enter">Enter code</button><span id="kfb" aria-live="polite"></span></div>`,true);
+ const inp=$("code");setTimeout(()=>inp.focus(),50);
+ const go=async()=>{const v=inp.value.trim();if(v.length!==8){$("kfb").innerHTML=`<span class="no">The code has exactly 8 characters.</span>`;return}
+  const h=await sha("door|"+v);if(eq(h,[...b64(DATA.doors[R])])){closeModal();advance()}else{$("kfb").innerHTML=`<span class="no">ACCESS DENIED.</span>`;inp.select()}};
+ $("enter").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()}}
+
+function advance(){if(S.room<2){S.room++;S.view=0;save();drawScene();showIntro()}else finish()}
+function showIntro(){const R=S.room;openModal(`<h2>${ROOMS[R].name}</h2><p>${ROOMS[R].intro}</p>${R===0?"":`<p class="muted">Your tools come with you. The rooms get harder from here.</p>`}<div class="row"><button class="pri" id="go">Look around</button></div>`,true,()=>{S.seenIntro[R]=true;save();if(R===0&&!S.seenFolder){openNote()}});$("go").onclick=closeModal}
+
+function finish(){const t=elapsed();runStart=null;S.elapsed=t;S.done=true;save();const total=t+S.penalty*60000;
+ let best=[];try{best=JSON.parse(localStorage.getItem(KEY+"-best")||"[]")}catch(e){}best.push({t:total,h:S.hintCount,d:new Date().toLocaleDateString()});best.sort((a,b)=>a.t-b.t);best=best.slice(0,5);try{localStorage.setItem(KEY+"-best",JSON.stringify(best))}catch(e){}
+ $("timer").textContent=fmt(total);
+ openModal(`<h2 class="ok">You escaped the motherboard</h2><p>Light floods in as the output door opens.</p><div class="kv"><b>Solving time</b><span>${fmt(t)}</span><b>Hints used</b><span>${S.hintCount} (+${S.penalty} min)</span><b>Final time</b><span style="font-size:24px;color:var(--acc)">${fmt(total)}</span></div><h3>Best times on this device</h3>${best.map((b,i)=>`<div class="mono">${i+1}. ${fmt(b.t)} · ${b.h} hints · ${esc(b.d)}</div>`).join("")}<div class="row"><button class="pri" id="again">Back to main screen</button></div>`,true,toTitle);$("again").onclick=closeModal}
+
+function openNote(){openModal(NOTE_HTML+`<div class="row"><button class="pri" id="toFolder">Open the folder</button></div>`,true);$("toFolder").onclick=()=>{closeModal();openFolder(0)}}
+async function openFolder(p){p=Math.max(0,Math.min(FOLDER.length-1,p||0));const [t,h]=FOLDER[p];
+ let body=h;if(h==="__CLUE1__"){S.seenFolder=true;save();const d=DATA.rooms[0][0];body=`<p>Clipped to the last page is a scrap of paper:</p><div class="cipher">${esc(d.cipher)}</div><div class="kv">${d.extras.map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join("")}</div><div class="row"><button class="pri" id="solve1">${solved(0,0)?"View message 1":"Decrypt message 1"}</button></div>`}
+ openModal(`<h2>Folder · ${esc(t)}</h2><div class="page">${body}</div><div class="pager"><button id="pp" ${p===0?"disabled":""}>◀ Previous</button><span class="muted">Page ${p+1} of ${FOLDER.length}</span><button id="pn" ${p===FOLDER.length-1?"disabled":""}>Next ▶</button></div>`,false);
+ $("pp").onclick=()=>openFolder(p-1);$("pn").onclick=()=>openFolder(p+1);
+ const s=$("solve1");if(s)s.onclick=()=>openClue(0,0)}
+
+function openNotes(){let h=`<div class="nb"><h2>Notebook</h2><p class="muted">Every message you've decrypted, exactly as written. Look closely at the capitals.</p>`;
+ for(let R=0;R<=S.room;R++){h+=`<h3>${ROOMS[R].name}</h3>`;let any=false;for(let c=0;c<8;c++){const id=cid(R,c);if(S.plains[id]){any=true;h+=`<div class="muted">Message ${c+1}</div><div class="plain">${esc(S.plains[id])}</div>`}}if(!any)h+=`<p class="muted">Nothing yet.</p>`}
+ h+=`<h3>Scratch pad</h3><textarea id="scratch" placeholder="Working out…"></textarea></div>`;
+ openModal(h,true);const sc=$("scratch");try{sc.value=localStorage.getItem(KEY+"-scratch")||""}catch(e){}sc.oninput=()=>{try{localStorage.setItem(KEY+"-scratch",sc.value)}catch(e){}}}
+
+function openMenu(){openModal(`<h2>Menu</h2><p class="muted">Your progress saves automatically on this device. The timer keeps running while you play.</p>
+ <label class="muted" for="lt">Torch brightness (for projectors or bright rooms)</label><select id="lt"><option value="0">Dark (as intended)</option><option value="1">Brighter</option><option value="2">Very bright</option></select>
+ <div class="row"><button id="rnote">Re-read the note</button><button id="rintro">Room description</button></div>
+ <div class="row"><button id="quit">Back to main screen</button><a href="/" style="color:var(--dim);align-self:center">← Student Games</a><button id="reset">Restart from scratch</button></div><p id="mfb" class="muted"></p>`,true);
+ $("lt").value=light;$("lt").onchange=e=>{light=+e.target.value;setLight(light)};
+ $("rnote").onclick=()=>{closeModal();openModal(NOTE_HTML,true)};$("rintro").onclick=()=>{closeModal();openModal(`<h2>${ROOMS[S.room].name}</h2><p>${ROOMS[S.room].intro}</p>`,true)};
+ $("quit").onclick=()=>{closeModal();toTitle()};
+ let arm=false;$("reset").onclick=()=>{if(!arm){arm=true;$("reset").textContent="Confirm: wipe all progress";$("reset").classList.add("pri");return}S=fresh();runStart=null;save();closeModal();toTitle()}}
+
+$("hFolder").onclick=()=>openFolder(S.seenFolder?0:0);
+$("hNotes").onclick=openNotes;$("hMenu").onclick=openMenu;
+$("hBench").onclick=()=>{openModal(`<div id="benchSlot"></div>`,false);$("benchSlot").appendChild($("bench"));renderBench()};
+
+// ---------- workbench ----------
+let lastOut="",curTool="caesar";
+const TOOLS={
+ caesar:{name:"Caesar shifter",unlock:[0,1],html:()=>`<label for="cIn">Text</label><textarea id="cIn"></textarea><label for="cSh">Shift to apply (use a negative number to decrypt)</label><div class="row"><input id="cSh" type="number" value="-3" style="max-width:120px"><input id="cRg" type="range" min="-25" max="25" value="-3" style="flex:1"></div><div class="row"><button id="cAll">Try all shifts</button></div><label>Output</label><div class="out" id="cOut"></div>`,
+  wire(){const run=()=>{const n=+$("cSh").value||0;$("cRg").value=n;out("cOut",caesar($("cIn").value,n))};$("cIn").oninput=run;$("cSh").oninput=run;$("cRg").oninput=()=>{$("cSh").value=$("cRg").value;run()};$("cAll").onclick=()=>{const t=$("cIn").value.slice(0,48);$("cOut").textContent=[...Array(25)].map((_,i)=>`−${String(i+1).padStart(2)}: ${caesar(t,-(i+1))}`).join("\n")}}},
+ freq:{name:"Frequency",unlock:[0,4],html:()=>`<label for="fIn">Ciphertext</label><textarea id="fIn"></textarea><div class="bars" id="fBars"></div><div class="bl">${[...AZ].map(c=>`<span>${c}</span>`).join("")}</div><p class="muted" id="fTop"></p><p class="muted">English, most to least common: E T A O I N S H R D L U…</p>`,
+  wire(){const run=()=>{const t=$("fIn").value.toUpperCase(),cnt=[...AZ].map(c=>t.split(c).length-1),mx=Math.max(1,...cnt);$("fBars").innerHTML=cnt.map((n,i)=>`<div title="${AZ[i]}: ${n}" style="height:${n/mx*100}%"></div>`).join("");const top=cnt.map((n,i)=>[AZ[i],n]).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(x=>x[1]);$("fTop").textContent=top.length?"Most common: "+top.map(([c,n])=>`${c} (${n})`).join(", "):""};$("fIn").oninput=run;run()}},
+ subst:{name:"Substitution",unlock:[1,0],html:()=>`<label for="sMode">Cipher alphabet</label><select id="sMode"><option value="atbash">Atbash (reversed)</option><option value="kw">Keyword</option><option value="custom">Type my own</option></select><label for="sKey">Keyword or 26-letter alphabet</label><input id="sKey" value=""><div class="out" id="sMap"></div><label for="sIn">Ciphertext</label><textarea id="sIn"></textarea><label>Decrypted</label><div class="out" id="sOut"></div>`,
+  wire(){const run=()=>{const m=$("sMode").value,k=$("sKey").value;let cip=m==="atbash"?[...AZ].reverse().join(""):m==="kw"?keyed(k):k.toUpperCase().replace(/[^A-Z]/g,"");if(cip.length!==26||new Set(cip).size!==26){$("sMap").textContent="Need 26 different letters.";out("sOut","");return}$("sMap").textContent="Plain  "+AZ+"\nCipher "+cip;out("sOut",subMap($("sIn").value,cip,AZ))};["sMode","sKey","sIn"].forEach(i=>$(i).oninput=run);$("sMode").onchange=run;run()}},
+ vig:{name:"Vigenère",unlock:[1,2],html:()=>`<label for="vKey">Key</label><input id="vKey"><label for="vAl">Alphabet keyword (blank = normal A–Z, or e.g. KRYPTOS)</label><input id="vAl"><p class="muted mono" id="vA"></p><label for="vIn">Ciphertext</label><textarea id="vIn"></textarea><label>Decrypted</label><div class="out" id="vOut"></div><details><summary class="muted">Show tableau</summary><div id="vTab"></div></details>`,
+  wire(){const run=()=>{const a=keyed($("vAl").value);$("vA").textContent="Alphabet: "+a;out("vOut",vig($("vIn").value,$("vKey").value,a,-1));const tb=$("vTab");tb.innerHTML=`<div data-tableau="${esc($("vAl").value.toUpperCase().replace(/[^A-Z]/g,""))}"></div>`;renderTableaus(tb)};["vKey","vAl","vIn"].forEach(i=>$(i).oninput=run);run()}},
+ vernam:{name:"Vernam",unlock:[2,0],html:()=>`<label for="nPad">Pad (letters; other characters are ignored)</label><textarea id="nPad"></textarea><label for="nIn">Ciphertext</label><textarea id="nIn"></textarea><label>Decrypted (cipher − pad)</label><div class="out" id="nOut"></div>`,
+  wire(){const run=()=>out("nOut",vernam($("nIn").value,$("nPad").value,-1));["nPad","nIn"].forEach(i=>$(i).oninput=run)}},
+ xor:{name:"XOR",unlock:[2,0],html:()=>`<label for="xIn">Cipher bytes (binary like 01001000 or hex like 4F 2A)</label><textarea id="xIn"></textarea><label for="xPad">Pad bytes</label><textarea id="xPad"></textarea><label>Result as text (ASCII)</label><div class="out" id="xOut"></div><label>Result in binary</label><div class="out" id="xBin" style="font-size:13px"></div>`,
+  wire(){const run=()=>{const a=parseBytes($("xIn").value),b=parseBytes($("xPad").value),n=Math.min(a.length,b.length),r=[...Array(n)].map((_,i)=>a[i]^b[i]);out("xOut",r.map(x=>x>=32&&x<127?String.fromCharCode(x):"·").join(""));$("xBin").textContent=r.map(x=>x.toString(2).padStart(8,"0")).join(" ")+(a.length!==b.length&&a.length&&b.length?`\n(${a.length} cipher bytes, ${b.length} pad bytes)`:"")};["xIn","xPad"].forEach(i=>$(i).oninput=run)}},
+ col:{name:"Columnar",unlock:[2,2],html:()=>`<label for="kKey">Column key</label><input id="kKey"><label for="kIn">Ciphertext</label><textarea id="kIn"></textarea><label>Decrypted (read across the rows)</label><div class="out" id="kOut"></div><div id="kGrid" style="overflow:auto"></div>`,
+  wire(){const run=()=>{const k=$("kKey").value.toUpperCase().replace(/[^A-Z]/g,""),r=colDec($("kIn").value,k);out("kOut",r.text);$("kGrid").innerHTML=k&&r.grid.length&&r.grid.length<60?`<table class="tab"><tr>${[...k].map(c=>`<th>${c}</th>`).join("")}</tr>${r.grid.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table>`:""};["kKey","kIn"].forEach(i=>$(i).oninput=run)}}
+};
+const toolOpen=k=>{const u=TOOLS[k].unlock;return S.room>u[0]||solved(u[0],u[1])};
+function out(id,t){$(id).textContent=t;lastOut=t}
+const lockMsg=k=>{const u=TOOLS[k].unlock;return`Unlocks after you solve Room ${u[0]+1}, clue ${u[1]+1}.`};
+function renderBench(){const tabs=$("btabs");const keys=Object.keys(TOOLS).filter(k=>TOOLS[k].unlock[0]<=S.room);
+ if(!keys.includes(curTool))curTool=keys[0];
+ tabs.innerHTML=keys.map(k=>`<button data-k="${k}" class="${k===curTool?"on":""} ${toolOpen(k)?"":"lock"}">${toolOpen(k)?"":"🔒 "}${TOOLS[k].name}</button>`).join("");
+ tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{curTool=b.dataset.k;renderBench()});
+ const p=$("bpane");
+ if(!toolOpen(curTool)){p.dataset.k="";p.innerHTML=`<p class="muted">${lockMsg(curTool)} Do this one by hand first: the clue explains how.</p><label for="hand">Working space</label><textarea id="hand" style="min-height:160px"></textarea>`;return}
+ if(p.dataset.k===curTool)return;
+ p.dataset.k=curTool;p.innerHTML=TOOLS[curTool].html()+`<div class="row"><button id="useLast">Paste last tool output into the first box</button><button id="cpy">Copy output</button></div>`;TOOLS[curTool].wire();
+ $("useLast").onclick=()=>{const f=p.querySelector("textarea");if(f&&lastOut){f.value=lastOut;f.dispatchEvent(new Event("input"))}};
+ $("cpy").onclick=async()=>{try{await navigator.clipboard.writeText(lastOut);$("cpy").textContent="Copied"}catch(e){$("cpy").textContent="Copy blocked: select the text instead"}}}
+
+// ---------- flow ----------
+function toTitle(){if(runStart){S.elapsed=elapsed();runStart=null;save()}$("game").style.display="none";$("title").style.display="grid";const sv=load();$("bCont").hidden=!(sv&&!sv.done&&(sv.seenIntro||[])[0]);
+ let best=[];try{best=JSON.parse(localStorage.getItem(KEY+"-best")||"[]")}catch(e){}$("best").textContent=best.length?"Best time on this device: "+fmt(best[0].t):""}
+function play(){$("title").style.display="none";$("game").style.display="grid";runStart=Date.now();drawScene();setLight(light);if(!S.seenIntro[S.room])showIntro();else if(S.room===0&&!S.seenFolder)openNote()}
+$("bNew").onclick=()=>{S=fresh();save();play()};
+$("bCont").onclick=()=>{const sv=load();if(sv){S={...fresh(),...sv}}play()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&runStart)save()});
+addEventListener("pagehide",()=>{if(runStart)save()});
+
+if(!DATA){document.body.innerHTML="<p style='padding:20px'>Puzzle data failed to load.</p>"}
+else toTitle()
+}
+</script>
+</body>
+</html>
