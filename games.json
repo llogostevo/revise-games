@@ -1,5 +1,15 @@
 [
   {
+    "slug": "storage-wars",
+    "title": "Storage Wars",
+    "by": "",
+    "description": "Files keep arriving on a computer with limited storage. Choose lossy or lossless compression for each one based on what it's used for, before the disk fills up. One wrong choice ends the game.",
+    "genre": "Arcade quiz",
+    "controls": "Mouse, keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "base-case-quest",
     "title": "Base Case Quest",
     "by": "",

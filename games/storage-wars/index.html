@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storage Wars – A Compression Game</title>
+<style>
+:root{
+  --bg:#070b1f; --panel:#121936; --panel2:#18214a; --line:#2b3a78; --text:#e8ecff; --muted:#9aa6d6;
+  --lossy:#ff4fa3; --lossy2:#ff8cc6; --lossless:#3fa2ff; --lossless2:#8cc8ff;
+  --good:#3dffa0; --warn:#ffcc33; --bad:#ff4d5e; --gold:#ffd23f; --accent:#33e1ff;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --mono:"Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--text);background:var(--bg);overflow:hidden;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+/* ---------- wallpaper ---------- */
+#wallpaper{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:radial-gradient(circle at 15% 20%,#2a1a6b 0%,transparent 45%),radial-gradient(circle at 85% 80%,#0d4c6b 0%,transparent 45%),radial-gradient(circle at 70% 10%,#5a1356 0%,transparent 35%),#070b1f}
+#wallpaper::before{content:"";position:absolute;inset:-50%;background-image:linear-gradient(rgba(80,120,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(80,120,255,.08) 1px,transparent 1px);background-size:48px 48px;transform:perspective(600px) rotateX(55deg) translateY(0);animation:gridmove 8s linear infinite;transform-origin:center top;top:30%}
+@keyframes gridmove{to{background-position:0 48px}}
+.bit{position:absolute;font-family:var(--mono);color:rgba(110,200,255,.18);font-size:14px;animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-10vh)}to{transform:translateY(110vh)}}
+/* ---------- screens ---------- */
+.screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.screen.active{display:flex;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+/* ---------- window chrome ---------- */
+.win{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.win-title{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(0,0,0,.28);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+.dots{display:flex;gap:6px;margin-right:6px}.dots i{width:11px;height:11px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.win-body{padding:18px}
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border-radius:12px;font-weight:700;font-size:16px;background:linear-gradient(180deg,#2c3c86,#1f2b63);border:1px solid #3c51a8;box-shadow:0 4px 0 #111a44,0 8px 20px rgba(0,0,0,.35);transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.18);transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #111a44}
+.btn.primary{background:linear-gradient(180deg,#22d3ee,#0e8fb3);border-color:#5fe6ff;box-shadow:0 4px 0 #075a72,0 8px 24px rgba(34,211,238,.35);color:#02121a}
+.btn.gold{background:linear-gradient(180deg,#ffd23f,#f59e0b);border-color:#ffe38a;box-shadow:0 4px 0 #8a5a00,0 8px 24px rgba(255,210,63,.3);color:#2a1800}
+.btn.danger{background:linear-gradient(180deg,#ff5f6d,#c81e3a);border-color:#ff8c96;box-shadow:0 4px 0 #6b0d1d}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+/* ---------- menu ---------- */
+.logo{text-align:center;margin-bottom:26px}
+.logo h1{font-size:clamp(44px,8vw,86px);font-weight:900;letter-spacing:2px;line-height:1;
+  background:linear-gradient(90deg,var(--lossy) 0%,#ffd23f 45%,var(--lossless) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(255,79,163,.35));animation:logoglow 3s ease-in-out infinite}
+@keyframes logoglow{50%{filter:drop-shadow(0 6px 30px rgba(63,162,255,.55))}}
+.logo p{color:var(--muted);margin-top:10px;font-size:16px;letter-spacing:3px;text-transform:uppercase}
+.disk-anim{width:120px;height:120px;margin:0 auto 14px;position:relative}
+.disk-anim .platter{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#3fa2ff,#ff4fa3,#ffd23f,#3dffa0,#3fa2ff);animation:spin 4s linear infinite;box-shadow:0 0 40px rgba(63,162,255,.5)}
+.disk-anim .platter::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--bg);border:3px solid #fff3}
+@keyframes spin{to{transform:rotate(360deg)}}
+.menu-buttons{display:flex;flex-direction:column;gap:12px;width:min(340px,90vw)}
+.menu-buttons .btn{width:100%;font-size:18px;padding:15px}
+.footer-note{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+/* ---------- panels ---------- */
+.panel-wrap{width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column}
+.panel-wrap .win-body{overflow:auto}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.panel-head h2{font-size:28px}
+/* level select */
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.lvl{position:relative;padding:18px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s}
+.lvl:hover{transform:translateY(-3px);border-color:var(--accent)}
+.lvl .num{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:2px}
+.lvl h3{font-size:22px}
+.lvl ul{list-style:none;font-size:14px;color:#c8d0f5;display:flex;flex-direction:column;gap:4px}
+.lvl ul li::before{content:"▸ ";color:var(--accent)}
+.lvl .stars{font-size:24px;letter-spacing:3px}
+.lvl.locked{opacity:.5}
+.lvl.locked::after{content:"🔒 Complete the previous level";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,25,.7);border-radius:14px;font-weight:700}
+.diff-badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:800}
+.star-on{color:var(--gold);text-shadow:0 0 10px rgba(255,210,63,.7)}.star-off{color:#3a446e}
+/* ---------- game ---------- */
+#game{justify-content:flex-start;padding:12px}
+.hud{width:min(1280px,100%);display:flex;gap:10px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
+.hud .chip{background:rgba(10,15,40,.8);border:1px solid var(--line);border-radius:12px;padding:8px 16px;display:flex;flex-direction:column;justify-content:center;min-width:110px}
+.chip .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+.chip .val{font-family:var(--mono);font-size:22px;font-weight:800}
+.chip.level{flex:1;min-width:200px}
+.chip.timer.low .val{color:var(--bad);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.game-grid{width:min(1280px,100%);flex:1;display:grid;grid-template-columns:310px 1fr 270px;gap:12px;min-height:0}
+.game-grid>.win{display:flex;flex-direction:column;min-height:0}
+.game-grid .win-body{flex:1;overflow:auto;min-height:0}
+/* storage */
+.storage-big{font-family:var(--mono);font-size:30px;font-weight:800}
+.storage-sub{color:var(--muted);font-size:13px;margin:2px 0 12px}
+.sbar{height:34px;border-radius:10px;background:#0a0f26;border:1px solid var(--line);position:relative;overflow:hidden;display:flex}
+.sbar .seg{height:100%;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+.seg.os{background:repeating-linear-gradient(45deg,#4a537d,#4a537d 6px,#3d4570 6px,#3d4570 12px)}
+.seg.comp{background:linear-gradient(180deg,#46ffb0,#17b877)}
+.seg.wait{background:repeating-linear-gradient(-45deg,#ff9a3c,#ff9a3c 8px,#ff6a3c 8px,#ff6a3c 16px);animation:stripes .6s linear infinite;background-size:22.6px 22.6px}
+@keyframes stripes{to{background-position:22.6px 0}}
+.sbar.danger{box-shadow:0 0 0 2px var(--bad),0 0 24px rgba(255,77,94,.7);animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--bad),0 0 4px rgba(255,77,94,.3)}}
+.sbar .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),rgba(255,255,255,.18) calc(10% - 1px),rgba(255,255,255,.18) 10%);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:block}
+.disk-list{display:flex;flex-direction:column;gap:6px}
+.disk-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:13px;animation:slidein .35s ease}
+.disk-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.disk-item .sz{font-family:var(--mono);color:var(--good);font-weight:700}
+.disk-item .tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px}
+.tag.lossy{background:rgba(255,79,163,.2);color:var(--lossy2)}.tag.lossless{background:rgba(63,162,255,.2);color:var(--lossless2)}
+@keyframes slidein{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.upload{margin-top:12px;padding:10px;border-radius:10px;background:rgba(51,225,255,.07);border:1px dashed rgba(51,225,255,.35);font-size:13px}
+.upload .bar{height:8px;background:#0a0f26;border-radius:5px;margin-top:6px;overflow:hidden}
+.upload .bar div{height:100%;background:linear-gradient(90deg,var(--accent),#a78bfa);width:0}
+/* incoming window */
+.incoming{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;height:100%;position:relative}
+.waiting-msg{color:var(--muted);font-size:18px}
+.waiting-msg .spinner{width:44px;height:44px;border:4px solid #2b3a78;border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:spin 1s linear infinite}
+.fileicon{position:relative;width:110px;height:136px;border-radius:10px 34px 10px 10px;display:flex;align-items:center;justify-content:center;font-size:54px;box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 -6px 0 rgba(0,0,0,.18);transition:transform .55s cubic-bezier(.5,-.4,.5,1.4),opacity .55s}
+.fileicon::before{content:"";position:absolute;top:0;right:0;width:34px;height:34px;background:rgba(255,255,255,.35);border-radius:0 0 0 10px}
+.fileicon .ext{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-weight:800;font-size:14px;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:6px;color:#fff}
+.fileicon.small{width:30px;height:36px;font-size:16px;border-radius:4px 10px 4px 4px;box-shadow:none;flex:0 0 auto}
+.fileicon.small::before{width:10px;height:10px;border-radius:0 0 0 4px}
+.fileicon.small .ext{display:none}
+.cat-image{background:linear-gradient(160deg,#ffb347,#ff6a3c)}
+.cat-video{background:linear-gradient(160deg,#ff5fa2,#b5179e)}
+.cat-audio{background:linear-gradient(160deg,#c77dff,#7b2cbf)}
+.cat-text{background:linear-gradient(160deg,#6ee7ff,#2563eb)}
+.cat-program{background:linear-gradient(160deg,#7dffb0,#0f9d58)}
+.cat-medical{background:linear-gradient(160deg,#ff7a7a,#d61f3c)}
+.drop-in{animation:dropin .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes dropin{from{transform:translateY(-60px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.shrink{transform:scale(.45) rotate(-8deg)}
+.fly{transform:translate(-340px,40px) scale(.15)!important;opacity:0}
+.file-name{font-size:24px;font-weight:800;font-family:var(--mono);word-break:break-all}
+.file-size{font-family:var(--mono);font-size:40px;font-weight:900;color:var(--warn);transition:color .3s}
+.file-size.done{color:var(--good)}
+.file-size small{font-size:18px;color:var(--muted);margin-left:6px}
+.file-use{max-width:520px;font-size:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.file-use b{color:var(--accent)}
+.hint-box{max-width:520px;font-size:15px;background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.45);color:#ffe9a6;border-radius:12px;padding:10px 14px;animation:fadein .3s}
+.choice-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.choice{width:230px;padding:16px;border-radius:16px;font-size:22px;font-weight:900;letter-spacing:1px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s,filter .15s}
+.choice small{font-size:12px;font-weight:600;letter-spacing:0;opacity:.85}
+.choice kbd{font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.3);border-radius:4px;padding:1px 6px;margin-top:4px}
+.choice.lossy{background:linear-gradient(180deg,#ff6fb5,#d61f78);box-shadow:0 5px 0 #7a0f44,0 10px 30px rgba(255,79,163,.35)}
+.choice.lossless{background:linear-gradient(180deg,#5fb2ff,#1d63d6);box-shadow:0 5px 0 #0c3477,0 10px 30px rgba(63,162,255,.35)}
+.choice:hover{filter:brightness(1.15);transform:translateY(-2px)}
+.choice:active{transform:translateY(4px)}
+.choice:disabled{opacity:.4;filter:grayscale(.7);cursor:not-allowed}
+.hint-btn{background:transparent;border:1px dashed rgba(255,210,63,.6);color:#ffe28a;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px}
+.hint-btn:hover{background:rgba(255,210,63,.12)}
+.why-panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;font-size:14px;background:rgba(61,255,160,.08);border:1px solid rgba(61,255,160,.4);border-radius:12px;padding:10px 14px;color:#c9ffe5;text-align:left;animation:fadein .3s}
+/* queue */
+.queue-list{display:flex;flex-direction:column;gap:6px}
+.q-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;background:rgba(255,154,60,.08);border:1px solid rgba(255,154,60,.3);font-size:13px;animation:slidein .3s}
+.q-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-item .sz{font-family:var(--mono);color:#ffb070;font-weight:700}
+.q-empty{color:var(--muted);font-size:13px;text-align:center;padding:16px 0}
+.tip-card{margin-top:14px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.04);border-radius:10px;padding:10px;line-height:1.45}
+/* floating score + particles */
+.floater{position:fixed;z-index:50;font-weight:900;font-size:28px;color:var(--good);text-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;animation:floatup 1s ease-out forwards}
+@keyframes floatup{to{transform:translateY(-80px);opacity:0}}
+.particle{position:fixed;z-index:49;width:8px;height:8px;border-radius:2px;pointer-events:none}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-10px,4px)}40%{transform:translate(9px,-5px)}60%{transform:translate(-7px,3px)}80%{transform:translate(5px,-2px)}}
+.flash-red{position:fixed;inset:0;z-index:40;background:rgba(255,40,60,.35);pointer-events:none;animation:fadeout .6s forwards}
+@keyframes fadeout{to{opacity:0}}
+.toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(10,15,40,.95);border:1px solid var(--line);padding:10px 18px;border-radius:12px;font-weight:700;animation:toast 2.2s forwards;pointer-events:none;max-width:90vw;text-align:center}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+/* ---------- modal ---------- */
+.modal-back{position:fixed;inset:0;z-index:30;background:rgba(3,5,18,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal-back.show{display:flex;animation:fadein .25s}
+.modal{width:min(720px,96vw);max-height:92vh;display:flex;flex-direction:column}
+.modal .win-body{overflow:auto}
+.modal h2{font-size:30px;margin-bottom:8px}
+.modal p{line-height:1.55;margin:8px 0;color:#d6dcfa}
+.modal .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.quote{border-left:4px solid var(--accent);background:rgba(51,225,255,.07);padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0;line-height:1.55}
+.quote.lossy{border-color:var(--lossy);background:rgba(255,79,163,.08)}
+.quote.lossless{border-color:var(--lossless);background:rgba(63,162,255,.08)}
+.tech{font-size:14px;background:rgba(255,255,255,.05);border-radius:10px;padding:10px 14px;margin-top:8px;line-height:1.5}
+.tech b{color:var(--gold)}
+.big-icon{font-size:64px;text-align:center}
+.result-title{text-align:center;font-size:40px!important;font-weight:900}
+.result-title.won{color:var(--good)}.result-title.lose{color:var(--bad)}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.result-grid>div{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.result-grid .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+.result-grid .v{font-family:var(--mono);font-size:24px;font-weight:800}
+.stars-big{text-align:center;font-size:58px;letter-spacing:10px}
+.stars-big span{display:inline-block;animation:starpop .5s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes starpop{from{transform:scale(0) rotate(-90deg)}}
+.criteria{font-size:14px;list-style:none;display:flex;flex-direction:column;gap:4px;margin:6px auto;max-width:440px}
+.criteria li.ok{color:var(--good)}.criteria li.no{color:var(--muted)}
+.breakdown{font-family:var(--mono);font-size:15px;max-width:420px;margin:8px auto;display:flex;flex-direction:column;gap:3px}
+.breakdown div{display:flex;justify-content:space-between;border-bottom:1px dashed #2b3a78;padding:3px 0}
+.breakdown div.total{font-weight:900;color:var(--gold);border:none;font-size:18px}
+.explain{background:rgba(255,77,94,.08);border:1px solid rgba(255,77,94,.4);border-radius:12px;padding:12px 16px;margin:10px 0}
+.explain h3{margin-bottom:6px}
+.should{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0;font-weight:800}
+.pill{padding:6px 14px;border-radius:30px;font-weight:900}
+.pill.lossy{background:var(--lossy);color:#fff}.pill.lossless{background:var(--lossless);color:#fff}
+.pill.x{text-decoration:line-through;opacity:.6}
+/* tutorial dots */
+.tut-dots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.tut-dots i{width:9px;height:9px;border-radius:50%;background:#2b3a78;display:block}
+.tut-dots i.on{background:var(--accent)}
+/* learning centre */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:9px 14px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-weight:700;font-size:14px}
+.tab.on{background:var(--accent);color:#02121a;border-color:var(--accent)}
+.learn h3{font-size:22px;margin:6px 0 8px}
+.learn p,.learn li{line-height:1.6;color:#d6dcfa}
+.learn ul{margin:6px 0 6px 22px}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.ex{border-radius:12px;padding:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);font-size:14px;line-height:1.5}
+.ex.lossy{border-color:rgba(255,79,163,.5)}.ex.lossless{border-color:rgba(63,162,255,.5)}
+.ex b.lossy{color:var(--lossy2)}.ex b.lossless{color:var(--lossless2)}
+table.cmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{background:rgba(255,255,255,.05)}
+.demo{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.demo input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0a0f26;color:var(--text);font-family:var(--mono);font-size:16px;margin:6px 0}
+.demo .out{font-family:var(--mono);font-size:16px;word-break:break-all;color:var(--good);margin-top:4px}
+.pixels{display:grid;grid-template-columns:repeat(8,22px);gap:2px;margin:8px 0}
+.pixels i{width:22px;height:22px;border-radius:3px;display:block}
+.vs-imgs{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.vs-imgs figure{text-align:center;font-size:13px;color:var(--muted)}
+.quiz-q{margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.quiz-q .opts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.quiz-q .res{margin-top:6px;font-size:14px}
+/* stats/scores/settings */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat .v{font-family:var(--mono);font-size:32px;font-weight:900;color:var(--accent)}
+.stat .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;font-weight:700;margin-top:4px}
+.scores{width:100%;border-collapse:collapse;font-size:15px}
+.scores th,.scores td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.scores th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.4px}
+.scores td.mono{font-family:var(--mono);font-weight:800}
+.scores tr:first-child td{color:var(--gold)}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.setting label{font-weight:700}
+.setting .desc{font-size:13px;color:var(--muted);font-weight:400}
+.setting input[type=range]{width:220px;accent-color:var(--accent)}
+.setting input[type=text]{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0a0f26;color:var(--text);font-size:15px;width:220px}
+.seg-ctl{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg-ctl button{padding:8px 14px;background:transparent;font-weight:700}
+.seg-ctl button.on{background:var(--accent);color:#02121a}
+.toggle{width:54px;height:30px;border-radius:20px;background:#2b3a78;position:relative;transition:background .2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on{background:var(--good)}.toggle.on::after{left:27px}
+.confetti{position:fixed;top:-20px;z-index:45;width:10px;height:16px;pointer-events:none;animation:confetti linear forwards}
+@keyframes confetti{to{transform:translateY(110vh) rotate(720deg)}}
+body:has(#game.active) #backLink{display:none}
+@media (max-width:1000px){
+  body{overflow:auto}
+  .game-grid{grid-template-columns:1fr;grid-auto-rows:auto;flex:none}
+  .game-grid .win-body{overflow:visible}
+  #game{overflow:auto}
+  .game-grid .win:nth-child(2){order:-1}
+  .why-panel{position:static}
+}
+</style>
+</head>
+<body>
+<div id="wallpaper"></div>
+<a id="backLink" href="/" style="position:fixed;left:10px;bottom:10px;z-index:20;font-size:13px;color:#9aa6d6;text-decoration:none;background:#121936cc;border:1px solid #2b3a78;padding:6px 10px;border-radius:8px">← Student Games</a>
+
+<!-- ================= MAIN MENU ================= -->
+<section class="screen active" id="menu">
+  <div class="logo">
+    <div class="disk-anim"><div class="platter"></div></div>
+    <h1>STORAGE WARS</h1>
+    <p>Lossy vs Lossless · The Compression Game</p>
+  </div>
+  <div class="menu-buttons">
+    <button class="btn primary" data-go="levels">▶&nbsp; Play Game</button>
+    <button class="btn" data-go="learn">📚&nbsp; Learning Centre</button>
+    <button class="btn" data-go="scores">🏆&nbsp; High Scores</button>
+    <button class="btn" data-go="stats">📊&nbsp; Statistics</button>
+    <button class="btn" data-go="settings">⚙️&nbsp; Settings</button>
+  </div>
+  <div class="footer-note">OCR A-Level Computer Science (H446) · 1.3.1 Compression<br>Tip: use ← / A for <b style="color:var(--lossy2)">Lossy</b> and → / D for <b style="color:var(--lossless2)">Lossless</b></div>
+</section>
+
+<!-- ================= LEVEL SELECT ================= -->
+<section class="screen" id="levels">
+  <div class="win panel-wrap">
+    <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>C:\StorageWars\levels.exe</div>
+    <div class="win-body">
+      <div class="panel-head"><h2>Choose a Level</h2>
+        <div style="display:flex;gap:8px"><button class="btn small" id="btnTutorial">🎓 Tutorial</button><button class="btn small" data-go="menu">← Main Menu</button></div></div>
+      <div class="levels" id="levelCards"></div>
+      <p style="margin-top:14px;color:var(--muted);font-size:14px">Difficulty: <b id="diffLabel"></b> (change it in Settings). Pick the wrong compression method and it's instant game over!</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section class="screen" id="game">
+  <div class="hud">
+    <div class="chip level"><span class="lbl" id="hudLevelNum">Level 1</span><span class="val" id="hudLevelName" style="font-family:var(--font)">Getting Started</span></div>
+    <div class="chip"><span class="lbl">Score</span><span class="val" id="hudScore">0</span></div>
+    <div class="chip"><span class="lbl" id="hudObjLbl">Files</span><span class="val" id="hudObj">0/5</span></div>
+    <div class="chip timer" id="hudTimerChip"><span class="lbl">Time</span><span class="val" id="hudTimer">∞</span></div>
+    <button class="btn small" id="btnPause" title="Pause (Esc)">⏸ Pause</button>
+  </div>
+  <div class="game-grid" id="gameGrid">
+    <div class="win">
+      <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>💽 Local Disk (C:)</div>
+      <div class="win-body">
+        <div class="storage-big"><span id="stUsed">0</span> <small style="font-size:16px;color:var(--muted)">/ <span id="stCap">1000</span> MB</small></div>
+        <div class="storage-sub"><span id="stFree">1000</span> MB free · <span id="stPct">0</span>% used</div>
+        <div class="sbar" id="sbar"><div class="seg os" id="segOs"></div><div class="seg comp" id="segComp"></div><div class="seg wait" id="segWait"></div><div class="ticks"></div></div>
+        <div class="legend"><span><i style="background:#4a537d"></i>System</span><span><i style="background:#2ee08f"></i>Compressed</span><span><i style="background:#ff8a3c"></i>Uncompressed (waiting)</span></div>
+        <div id="uploadBox" class="upload" style="display:none"></div>
+        <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:1.4px;margin:12px 0 6px">FILES ON DISK</div>
+        <div class="disk-list" id="diskList"></div>
+      </div>
+    </div>
+    <div class="win">
+      <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>🗜️ Compression Manager — Incoming File</div>
+      <div class="win-body"><div class="incoming" id="incoming"></div></div>
+    </div>
+    <div class="win">
+      <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>⬇️ Downloads Queue</div>
+      <div class="win-body">
+        <div class="queue-list" id="queueList"></div>
+        <div class="tip-card" id="tipCard"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LEARNING CENTRE ================= -->
+<section class="screen" id="learn">
+  <div class="win panel-wrap">
+    <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>📚 Learning Centre</div>
+    <div class="win-body">
+      <div class="panel-head"><h2>Learning Centre</h2><button class="btn small" data-go="menu">← Main Menu</button></div>
+      <div class="tabs" id="learnTabs"></div>
+      <div class="learn" id="learnBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HIGH SCORES ================= -->
+<section class="screen" id="scores">
+  <div class="win panel-wrap">
+    <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>🏆 High Scores</div>
+    <div class="win-body">
+      <div class="panel-head"><h2>High Scores</h2><button class="btn small" data-go="menu">← Main Menu</button></div>
+      <h3 style="margin-bottom:8px">Best per level</h3>
+      <div class="stat-grid" id="bestPerLevel" style="margin-bottom:20px"></div>
+      <h3 style="margin-bottom:8px">Top 10 scores</h3>
+      <table class="scores"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Level</th><th>Result</th><th>Date</th></tr></thead><tbody id="scoreBody"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATISTICS ================= -->
+<section class="screen" id="stats">
+  <div class="win panel-wrap">
+    <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>📊 Statistics</div>
+    <div class="win-body">
+      <div class="panel-head"><h2>Statistics</h2><div style="display:flex;gap:8px"><button class="btn small danger" id="btnResetStats">Reset stats</button><button class="btn small" data-go="menu">← Main Menu</button></div></div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="screen" id="settings">
+  <div class="win panel-wrap" style="width:min(720px,96vw)">
+    <div class="win-title"><span class="dots"><i></i><i></i><i></i></span>⚙️ Settings</div>
+    <div class="win-body">
+      <div class="panel-head"><h2>Settings</h2><button class="btn small" data-go="menu">← Main Menu</button></div>
+      <div class="setting"><div><label>Player name</label><div class="desc">Shown on the high score table</div></div><input type="text" id="setName" maxlength="16"></div>
+      <div class="setting"><div><label>Music volume</label><div class="desc"><span id="musVal"></span>%</div></div><input type="range" id="setMusic" min="0" max="100"></div>
+      <div class="setting"><div><label>Sound effects</label><div class="desc">Turn sound effects on or off</div></div><button class="toggle" id="setSfxOn" aria-label="Sound effects"></button></div>
+      <div class="setting"><div><label>Sound effects volume</label><div class="desc"><span id="sfxVal"></span>%</div></div><input type="range" id="setSfx" min="0" max="100"></div>
+      <div class="setting"><div><label>Difficulty</label><div class="desc">Changes timers, file arrival speed, upload speed and how many hints appear in levels 2 and 3</div></div>
+        <div class="seg-ctl" id="setDiff"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div></div>
+      <div class="setting"><div><label>Reset progress</label><div class="desc">Re-lock levels 2 and 3 and show the tutorial again</div></div><button class="btn small danger" id="btnResetProgress">Reset</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODAL ================= -->
+<div class="modal-back" id="modalBack"><div class="win modal"><div class="win-title"><span class="dots"><i></i><i></i><i></i></span><span id="modalTitle">Message</span></div><div class="win-body" id="modalBody"></div></div></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   STORAGE WARS — teaching OCR A-Level compression through gameplay
+   ===================================================================== */
+
+/* ---------- The user's own compression notes (used verbatim) ---------- */
+const NOTES = {
+  what: "Compression decreases the size of files, by removing data from the file, helping decrease storage usage and also the time it takes to load data. Compressed files take less time to send. There are two types of compression, lossy and lossless.",
+  lossy: "Lossy compression is used for images, audio and video where there is allowed to be a slight loss of quality in the file, which won't be as noticeable or significantly affect the final file.",
+  lossless: "Lossless compression is used for text data, program files and important images such as medical images, because no data can be afforded to be lost as it could cause a huge issue.",
+  restore: "Lossless compressed files can be restored to their original form, whereas lossy compression permanently removes some data.",
+  techLossless: "Lossless compression reduces file size without permanently removing information — it stores the same data more efficiently, so the original file can be rebuilt bit-for-bit.",
+  techLossy: "Lossy compression permanently discards some data, so the original file can never be perfectly restored.",
+  purpose: "The correct choice depends on what the file is being used for, not just its file extension. An ordinary photograph might be suitable for lossy compression, whereas a medical image requiring complete accuracy should use lossless compression."
+};
+
+/* ---------- File catalogue ---------- */
+const CATS = {
+  image:  {emoji:"🖼️", label:"Image",   size:[25,90],   hint:"Ordinary images can lose a little detail without anyone noticing."},
+  video:  {emoji:"🎬", label:"Video",   size:[140,380], hint:"Videos are huge — a slight drop in quality is barely noticeable while watching."},
+  audio:  {emoji:"🎵", label:"Audio",   size:[30,120],  hint:"Some sound data can be removed and most listeners won't notice."},
+  text:   {emoji:"📄", label:"Text",    size:[8,70],    hint:"Every character matters — lose one and the words or numbers change!"},
+  program:{emoji:"⚙️", label:"Program", size:[40,200],  hint:"Programs must be exact — a single changed bit could crash the software."},
+  medical:{emoji:"🩺", label:"Medical image", size:[60,240], hint:"Doctors need every detail — lost data could hide a problem!"}
+};
+const KEEP = { lossy:{image:[.10,.18],video:[.07,.13],audio:[.10,.16]}, lossless:{text:[.30,.42],program:[.50,.62],medical:[.48,.60],image:[.5,.6],audio:[.5,.6],video:[.5,.6]} };
+
+const FILES = [
+  // ---- LOSSY ----
+  {n:"holiday_beach.jpg",cat:"image",c:"lossy",d:1,use:"A holiday photo you're posting on social media",why:"A holiday photo for social media doesn't need perfect detail. A slight loss of quality won't be noticed, and lossy makes it far smaller."},
+  {n:"birthday_party.mp4",cat:"video",c:"lossy",d:1,use:"A birthday party video to send to Grandma",why:"Video files are huge. A small loss of quality in a family video won't be noticed, but the file becomes much smaller and quicker to send."},
+  {n:"podcast_ep12.mp3",cat:"audio",c:"lossy",d:1,use:"A podcast episode to listen to on the bus",why:"A podcast only needs to sound clear. Lossy removes sound data listeners won't notice."},
+  {n:"voice_note.m4a",cat:"audio",c:"lossy",d:1,use:"A voice message to a friend",why:"A casual voice message can lose a little quality without affecting what is said."},
+  {n:"my_vlog.mov",cat:"video",c:"lossy",d:1,use:"A vlog you'll stream on a video website",why:"Streaming video uses lossy compression so it loads quickly; viewers won't notice the slight loss of quality."},
+  {n:"sunset.jpg",cat:"image",c:"lossy",d:1,use:"A sunset photo for your phone wallpaper",why:"A wallpaper photo can lose a little detail without it being noticeable."},
+  {n:"cat_meme.png",cat:"image",c:"lossy",d:2,trick:true,use:"A funny meme for the class group chat",why:"Even though it's a PNG, it's just a meme. Nobody needs every pixel to be perfect, so lossy is the right choice."},
+  {n:"website_banner.jpg",cat:"image",c:"lossy",d:2,use:"A banner image on the school website that must load quickly",why:"Web images should load fast. A slight loss of quality won't be noticed by visitors."},
+  {n:"game_trailer.mp4",cat:"video",c:"lossy",d:2,use:"A game trailer streamed to millions of fans",why:"Streamed video needs to be small to send quickly. A slight drop in quality is acceptable."},
+  {n:"lesson_recording.avi",cat:"video",c:"lossy",d:2,use:"A recorded lesson for students to rewatch",why:"Students only need to see and hear the lesson clearly. Lossy shrinks the large video without spoiling it."},
+  {n:"summer_hit.wav",cat:"audio",c:"lossy",d:2,trick:true,use:"A song you want to stream on your phone",why:"WAV is uncompressed, but for streaming a song to a phone a slight loss of audio quality isn't noticeable, so lossy is the right choice."},
+  {n:"radio_advert.wav",cat:"audio",c:"lossy",d:2,trick:true,use:"Background music for a local radio advert",why:"Background music in an advert can lose a little quality without anyone noticing."},
+  {n:"album_art.bmp",cat:"image",c:"lossy",d:3,trick:true,use:"Album cover shown as a small thumbnail in a music app",why:"A tiny thumbnail doesn't need perfect detail, so lossy is fine even though it's a BMP."},
+  {n:"drone_footage.mp4",cat:"video",c:"lossy",d:3,use:"Drone footage for a travel vlog",why:"Travel footage for a vlog can lose some quality without it being noticeable, and lossy makes the huge video much smaller."},
+  {n:"ringtone.flac",cat:"audio",c:"lossy",d:3,trick:true,use:"A short ringtone for your phone",why:"FLAC is a lossless format, but a ringtone doesn't need perfect sound, so lossy saves far more space."},
+  {n:"profile_selfie.tiff",cat:"image",c:"lossy",d:3,trick:true,use:"A selfie for your profile picture",why:"A profile picture is small on screen. A slight loss of quality won't be noticed, so lossy is best despite the TIFF extension."},
+  {n:"film_stream.mkv",cat:"video",c:"lossy",d:3,use:"A film being streamed to a smart TV",why:"Streaming services use lossy compression so films arrive quickly; the slight quality loss isn't noticeable."},
+  {n:"gig_clip.mp4",cat:"video",c:"lossy",d:2,use:"A clip from a concert to post online",why:"A shaky concert clip for social media doesn't need perfect quality."},
+  // ---- LOSSLESS ----
+  {n:"english_essay.docx",cat:"text",c:"lossless",d:1,use:"Your English coursework essay",why:"Text data can't lose anything. If characters were removed, words would be scrambled. Lossless lets the essay be restored exactly."},
+  {n:"space_game.exe",cat:"program",c:"lossless",d:1,use:"An executable program file for a game",why:"Program files must be restored exactly. Losing even one bit of an instruction could make the program crash."},
+  {n:"chest_xray.dcm",cat:"medical",c:"lossless",d:1,use:"A chest X-ray a doctor will use to diagnose a patient",why:"Medical images are important images. Lost detail could hide a problem, so no data can be afforded to be lost."},
+  {n:"brain_mri.png",cat:"medical",c:"lossless",d:1,use:"A brain MRI scan used for diagnosis",why:"A doctor needs complete accuracy. Lossy could remove tiny details that matter for a diagnosis."},
+  {n:"main.py",cat:"program",c:"lossless",d:1,use:"Python source code for your NEA project",why:"Source code must be exact. One missing character could cause a syntax error."},
+  {n:"revision_notes.txt",cat:"text",c:"lossless",d:1,use:"Your revision notes for the exam",why:"Text must be restored to its original form. Losing data would change your notes."},
+  {n:"bank_records.csv",cat:"text",c:"lossless",d:2,use:"A spreadsheet of bank transactions",why:"A single changed digit could turn £10 into £100. Financial text data must use lossless compression."},
+  {n:"signed_contract.pdf",cat:"text",c:"lossless",d:2,use:"A signed legal contract",why:"Every word in a contract matters legally. The document must be restored exactly."},
+  {n:"dental_xray.jpg",cat:"medical",c:"lossless",d:2,trick:true,use:"A dental X-ray the dentist will check for cavities",why:"It has a .jpg extension, but it's a medical image that needs complete accuracy, so lossless is required."},
+  {n:"settings.json",cat:"program",c:"lossless",d:2,use:"A configuration file the game needs to start",why:"Config files are read by a program. If one bracket were lost the program couldn't read it."},
+  {n:"ct_scan.bmp",cat:"medical",c:"lossless",d:2,use:"A CT scan a surgeon uses to plan an operation",why:"Surgeons need every detail of a CT scan. Losing data could cause a huge issue."},
+  {n:"os_update.bin",cat:"program",c:"lossless",d:2,use:"An operating system update",why:"Corrupting an OS update could stop the whole computer working. It must be restored exactly."},
+  {n:"novel_chapter.txt",cat:"text",c:"lossless",d:2,use:"A chapter of a novel being sent to a publisher",why:"Text can't afford to lose any data or the words would change."},
+  {n:"student_db.sql",cat:"text",c:"lossless",d:3,use:"A backup of the school's student database",why:"A database backup must restore every record exactly, so it needs lossless compression."},
+  {n:"retina_scan.png",cat:"medical",c:"lossless",d:3,use:"An eye scan checked for early signs of disease",why:"Tiny early signs of disease could be removed by lossy compression. Medical images need lossless."},
+  {n:"ultrasound.jpg",cat:"medical",c:"lossless",d:3,trick:true,use:"An ultrasound image a sonographer takes measurements from",why:"Even as a .jpg, measurements must be accurate. Medical images need lossless compression."},
+  {n:"skin_mole_photo.jpg",cat:"medical",c:"lossless",d:3,trick:true,use:"A close-up photo of a mole a dermatologist is checking for cancer",why:"It looks like an ordinary photo, but it's used for medical diagnosis, so it needs complete accuracy and lossless compression."},
+  {n:"save_game.dat",cat:"program",c:"lossless",d:3,use:"Your saved game progress",why:"Program data must be exact, otherwise the save file would be corrupted and your progress lost."},
+  {n:"graphics_driver.dll",cat:"program",c:"lossless",d:3,use:"A graphics card driver library",why:"Program libraries must be restored perfectly, or the computer could crash."},
+  {n:"exam_results.xlsx",cat:"text",c:"lossless",d:3,use:"The class's exam results spreadsheet",why:"Changing a single mark would be a disaster. Numbers and text must use lossless compression."}
+];
+
+/* ---------- Levels ---------- */
+const LEVELS = [
+  {id:1,name:"Getting Started",capacity:1000,base:300,target:5,time:0,mode:"single",hints:"all",maxD:1,sizeMul:0.75,
+    blurb:"Learn the basics. Files arrive one at a time and hints are there to help.",
+    rules:["1,000 MB of storage","Compress 5 files","No time limit","Files arrive one at a time","Hints available on every file"]},
+  {id:2,name:"Storage Trouble",capacity:1000,base:150,target:10,time:120,mode:"queue",hints:"some",maxD:2,sizeMul:1.0,intStart:7,intEnd:4,
+    blurb:"Bigger files, more variety and a ticking clock. Files pile up in your downloads!",
+    rules:["1,000 MB of storage","Compress 10 files","2-minute time limit","Files arrive faster and pile up","Hints on some files only"]},
+  {id:3,name:"Storage Overload",capacity:800,base:120,target:0,time:180,mode:"survive",hints:"none",maxD:3,sizeMul:0.9,sizeGrow:0.45,intStart:4.5,intEnd:2.2,upload:30,
+    blurb:"Survive the flood! Files arrive faster and faster. No hints. Compressed files upload to the cloud.",
+    rules:["Only 800 MB of storage","Survive for 3 minutes","Files arrive faster and faster","No hints at all","Compressed files upload to the cloud, freeing space"]}
+];
+const DIFF = {
+  easy:  {label:"Easy",  interval:1.3, time:30,  upload:1.25, size:0.9, hintChance:0.8},
+  normal:{label:"Normal",interval:1.0, time:0,   upload:1.0,  size:1.0, hintChance:0.5},
+  hard:  {label:"Hard",  interval:0.8, time:-20, upload:0.85, size:1.1, hintChance:0.25}
+};
+
+/* ---------- Persistence (safe localStorage) ---------- */
+const store = {
+  get(k,def){try{const v=localStorage.getItem("sw_"+k);return v?JSON.parse(v):def}catch(e){return def}},
+  set(k,v){try{localStorage.setItem("sw_"+k,JSON.stringify(v))}catch(e){}}
+};
+const DEFAULT_STATS = {filesCompressed:0,correct:0,incorrect:0,levelsCompleted:0,highest:0,gamesPlayed:0,lossyUsed:0,losslessUsed:0,mbSaved:0,storageFull:0,timeOuts:0,hintsUsed:0};
+let settings = Object.assign({music:40,sfx:70,sfxOn:true,difficulty:"normal",name:"Player"}, store.get("settings",{}));
+let stats = Object.assign({},DEFAULT_STATS,store.get("stats",{}));
+let progress = Object.assign({unlocked:1,best:{},seenTutorial:false}, store.get("progress",{}));
+let highScores = store.get("scores",[]);
+const saveAll=()=>{store.set("settings",settings);store.set("stats",stats);store.set("progress",progress);store.set("scores",highScores)};
+
+/* =====================================================================
+   AUDIO — Web Audio synth (music + sound effects, no files needed)
+   ===================================================================== */
+const Audio = {
+  ctx:null, music:null, sfx:null, playing:false, step:0, nextTime:0, timer:null,
+  init(){
+    if(this.ctx) {if(this.ctx.state==="suspended")this.ctx.resume();return}
+    try{
+      this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      this.music=this.ctx.createGain();this.sfx=this.ctx.createGain();
+      this.music.connect(this.ctx.destination);this.sfx.connect(this.ctx.destination);
+      this.apply();
+    }catch(e){this.ctx=null}
+  },
+  apply(){ if(!this.ctx)return; this.music.gain.value=(settings.music/100)*0.22; this.sfx.gain.value=settings.sfxOn?(settings.sfx/100)*0.5:0; },
+  tone(freq,dur,type="square",vol=0.3,when=0,slide=0,dest){
+    if(!this.ctx)return; const t=this.ctx.currentTime+when;
+    const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t); if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide),t+dur);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(dest||this.sfx);o.start(t);o.stop(t+dur+0.05);
+  },
+  play(name){
+    if(!this.ctx||!settings.sfxOn)return;
+    switch(name){
+      case "click": this.tone(660,.06,"square",.15);break;
+      case "arrive": this.tone(520,.08,"triangle",.25);this.tone(780,.1,"triangle",.2,.07);break;
+      case "correct": [523,659,784,1047].forEach((f,i)=>this.tone(f,.12,"square",.18,i*.06));break;
+      case "shrink": this.tone(900,.35,"sine",.25,0,.3);break;
+      case "wrong": this.tone(300,.5,"sawtooth",.3,0,.25);this.tone(150,.6,"square",.2,.15,.5);break;
+      case "warn": this.tone(880,.09,"square",.15);this.tone(880,.09,"square",.15,.14);break;
+      case "tick": this.tone(1200,.04,"square",.1);break;
+      case "upload": this.tone(1400,.06,"sine",.12);this.tone(1800,.08,"sine",.1,.05);break;
+      case "hint": this.tone(700,.1,"triangle",.2);this.tone(940,.14,"triangle",.18,.08);break;
+      case "win": [523,659,784,659,784,1047,1319].forEach((f,i)=>this.tone(f,.18,"square",.18,i*.11));break;
+      case "lose": [392,330,262,196].forEach((f,i)=>this.tone(f,.3,"triangle",.25,i*.18));break;
+    }
+  },
+  // simple looping chiptune
+  startMusic(){
+    this.init(); if(!this.ctx||this.playing)return; this.playing=true; this.step=0; this.nextTime=this.ctx.currentTime+0.1;
+    const bass=[110,110,130.81,98],arp=[[440,523,659,523],[440,523,659,784],[523,659,784,659],[392,494,587,494]];
+    const tick=()=>{
+      while(this.nextTime<this.ctx.currentTime+0.25){
+        const bar=Math.floor(this.step/8)%4, s=this.step%8, when=this.nextTime-this.ctx.currentTime;
+        if(s%4===0)this.tone(bass[bar],.32,"triangle",.5,when,0,this.music);
+        this.tone(arp[bar][s%4]*(s>=4?2:1)/2,.12,"square",.12,when,0,this.music);
+        if(s%2===1)this.tone(6000,.02,"square",.03,when,0,this.music);
+        this.nextTime+=0.15;this.step++;
+      }
+    };
+    this.timer=setInterval(tick,60);tick();
+  }
+};
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const ext=n=>n.split(".").pop().toUpperCase();
+const fmt=n=>Math.round(n).toLocaleString("en-GB");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const starsHTML=(n,max=3)=>Array.from({length:max},(_,i)=>`<span class="${i<n?"star-on":"star-off"}">★</span>`).join("");
+const iconHTML=(f,small)=>`<div class="fileicon ${small?"small":""} cat-${f.cat}">${CATS[f.cat].emoji}<span class="ext">.${ext(f.n).toLowerCase()}</span></div>`;
+function toast(msg){const t=document.createElement("div");t.className="toast";t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2300)}
+function floater(text,x,y,color){const f=document.createElement("div");f.className="floater";f.textContent=text;f.style.left=x+"px";f.style.top=y+"px";if(color)f.style.color=color;document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+function burst(x,y,colors){for(let i=0;i<18;i++){const p=document.createElement("div");p.className="particle";p.style.left=x+"px";p.style.top=y+"px";p.style.background=colors[i%colors.length];document.body.appendChild(p);const a=Math.random()*Math.PI*2,d=rand(50,140);p.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(${rand(90,400)}deg)`,opacity:0}],{duration:rand(500,900),easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>p.remove()}}
+function confetti(){const cs=["#ff4fa3","#3fa2ff","#ffd23f","#3dffa0","#a78bfa"];for(let i=0;i<90;i++){const c=document.createElement("div");c.className="confetti";c.style.left=Math.random()*100+"vw";c.style.background=cs[i%5];c.style.animationDuration=rand(2,4)+"s";c.style.animationDelay=rand(0,.8)+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),5200)}}
+
+/* floating bits on wallpaper */
+(function(){const w=$("#wallpaper");for(let i=0;i<26;i++){const b=document.createElement("div");b.className="bit";b.textContent=Math.random()<.5?"0101":"1100";b.style.left=Math.random()*100+"vw";b.style.animationDuration=rand(10,26)+"s";b.style.animationDelay=-rand(0,26)+"s";w.appendChild(b)}})();
+
+/* =====================================================================
+   NAVIGATION + MODAL
+   ===================================================================== */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  if(id==="levels")renderLevels(); if(id==="learn")renderLearn(); if(id==="scores")renderScores();
+  if(id==="stats")renderStats(); if(id==="settings")renderSettings();
+}
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]"); if(go){Audio.init();Audio.startMusic();Audio.play("click");show(go.dataset.go)}
+});
+function openModal(title,html){ $("#modalTitle").textContent=title; $("#modalBody").innerHTML=html; $("#modalBack").classList.add("show"); $("#modalBody").scrollTop=0;}
+function closeModal(){ $("#modalBack").classList.remove("show"); }
+
+/* =====================================================================
+   LEVEL SELECT
+   ===================================================================== */
+function renderLevels(){
+  $("#diffLabel").textContent=DIFF[settings.difficulty].label;
+  const colours=["#3dffa0","#ffcc33","#ff4d5e"],dn=["EASY","MEDIUM","HARD"];
+  $("#levelCards").innerHTML=LEVELS.map((L,i)=>{
+    const locked=L.id>progress.unlocked, best=progress.best[L.id];
+    return `<div class="lvl ${locked?"locked":""}">
+      <div class="num">LEVEL ${L.id} <span class="diff-badge" style="background:${colours[i]}22;color:${colours[i]}">${dn[i]}</span></div>
+      <h3>${L.name}</h3><p style="font-size:14px;color:var(--muted)">${L.blurb}</p>
+      <ul>${L.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
+      <div class="stars">${starsHTML(best?best.stars:0)}</div>
+      <div style="font-size:13px;color:var(--muted)">Best: <b style="color:var(--text)">${best?fmt(best.score):"—"}</b></div>
+      <button class="btn ${locked?"":"primary"}" ${locked?"disabled":""} data-level="${L.id}">▶ Play</button></div>`;
+  }).join("");
+  document.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{Audio.play("click");const id=+b.dataset.level;
+    if(id===1&&!progress.seenTutorial)showTutorial(()=>briefing(1,0));else briefing(id,0)});
+}
+$("#btnTutorial").onclick=()=>{Audio.play("click");showTutorial(null)};
+
+/* =====================================================================
+   TUTORIAL
+   ===================================================================== */
+const TUT = [
+  {t:"Welcome to Storage Wars!",h:`<div class="big-icon">💽</div><p>You're in charge of a computer with <b>limited storage</b>. Files keep arriving: images, videos, audio, text documents, program files and medical images.</p>
+   <p>Every file uses up storage (in <b>MB</b>). Your job is to <b>compress</b> each one before your disk fills up.</p>
+   <p>For each file, read <b>what it will be used for</b>, then choose <b style="color:var(--lossy2)">LOSSY</b> or <b style="color:var(--lossless2)">LOSSLESS</b> compression.</p>`},
+  {t:"What is compression?",h:`<div class="quote">${NOTES.what}</div>
+   <div class="tech"><b>Technical accuracy:</b> only <i>lossy</i> compression actually throws data away. ${NOTES.techLossless}</div>`},
+  {t:"Lossy compression",h:`<div class="quote lossy">${NOTES.lossy}</div>
+   <div class="tech"><b>Key fact:</b> ${NOTES.techLossy} That's why lossy makes files <b>much smaller</b>. In this game lossy shrinks a file to about 10–18% of its size.</div>
+   <p>📷 Holiday photo · 🎬 Streamed film · 🎵 Podcast → <b style="color:var(--lossy2)">LOSSY</b></p>`},
+  {t:"Lossless compression",h:`<div class="quote lossless">${NOTES.lossless}</div>
+   <div class="quote">${NOTES.restore}</div>
+   <div class="tech"><b>Key fact:</b> ${NOTES.techLossless} Files get smaller, but not as small as with lossy (about 30–60% of their size here).</div>
+   <p>📄 Essay · ⚙️ Program · 🩺 X-ray → <b style="color:var(--lossless2)">LOSSLESS</b></p>`},
+  {t:"Think about the PURPOSE!",h:`<div class="quote">${NOTES.purpose}</div>
+   <p>⚠️ <b>Don't be fooled by file extensions.</b> A <code>.jpg</code> dental X-ray still needs lossless. A <code>.png</code> meme is fine as lossy.</p>
+   <div class="tech"><b>How you lose:</b> choose the wrong method → <b>instant game over</b>. Storage reaches 100% → game over. Timer runs out → game over.<br>
+   <b>Controls:</b> click the buttons, or press <b>← / A</b> for Lossy and <b>→ / D</b> for Lossless. <b>H</b> for a hint, <b>Esc</b> to pause.</div>`}
+];
+function showTutorial(after){
+  let i=0;
+  const draw=()=>{
+    openModal("🎓 Tutorial "+(i+1)+"/"+TUT.length,`<h2>${TUT[i].t}</h2>${TUT[i].h}
+      <div class="tut-dots">${TUT.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
+      <div class="actions">${i>0?'<button class="btn" id="tPrev">← Back</button>':""}
+      ${i<TUT.length-1?'<button class="btn primary" id="tNext">Next →</button>':`<button class="btn gold" id="tDone">${after?"Let's play! ▶":"Got it!"}</button>`}</div>`);
+    const p=$("#tPrev"),n=$("#tNext"),d=$("#tDone");
+    if(p)p.onclick=()=>{Audio.play("click");i--;draw()}; if(n)n.onclick=()=>{Audio.play("click");i++;draw()};
+    if(d)d.onclick=()=>{Audio.play("click");progress.seenTutorial=true;saveAll();closeModal();if(after)after()};
+  };
+  draw();
+}
+
+/* =====================================================================
+   BRIEFING
+   ===================================================================== */
+function briefing(id,carryScore){
+  const L=LEVELS[id-1], D=DIFF[settings.difficulty];
+  const timeTxt=L.time?`${Math.floor((L.time+D.time)/60)}:${String((L.time+D.time)%60).padStart(2,"0")}`:"None";
+  const objective=L.mode==="survive"?"Survive until the timer reaches zero without filling your storage":`Correctly compress ${L.target} files`;
+  const tips={1:"Read what each file is used for. Press 💡 Hint if you're unsure, but you'll earn more stars without hints!",
+    2:"Files now pile up in your Downloads queue. Waiting files take up their FULL size, so be quick! Watch out for tricky file extensions.",
+    3:"No hints. Compressed files upload to the cloud and free up space. Smaller (lossy) files upload faster, just like compressed files take less time to send in real life."};
+  openModal("Level "+id+" Briefing",`<div class="big-icon">${["🟢","🟠","🔴"][id-1]}</div><h2 style="text-align:center">Level ${id}: ${L.name}</h2>
+    <div class="result-grid"><div><div class="lbl">Storage</div><div class="v">${fmt(L.capacity)} MB</div></div>
+    <div><div class="lbl">${L.mode==="survive"?"Goal":"Files"}</div><div class="v">${L.mode==="survive"?"Survive":L.target}</div></div>
+    <div><div class="lbl">Time limit</div><div class="v">${timeTxt}</div></div>
+    <div><div class="lbl">Hints</div><div class="v">${{all:"All",some:"Some",none:"None"}[L.hints]}</div></div></div>
+    <p><b>Objective:</b> ${objective}.</p><p>💡 ${tips[id]}</p>
+    <div class="tech"><b>⭐ Stars:</b> ${starRules(id).join(" · ")}</div>
+    <div class="actions"><button class="btn" id="bBack">← Back</button><button class="btn gold" id="bGo">Start Level ▶</button></div>`);
+  $("#bBack").onclick=()=>{Audio.play("click");closeModal();show("levels")};
+  $("#bGo").onclick=()=>{Audio.play("click");closeModal();startLevel(id,carryScore)};
+}
+function starRules(id){
+  if(id===1)return["★ Complete the level","★★ Use 2 hints or fewer","★★★ Use no hints"];
+  if(id===2)return["★ Complete the level","★★ Finish with 30+ seconds left","★★★ 30+ seconds left and no hints"];
+  return["★ Survive 3 minutes","★★ Storage never goes above 90%","★★★ Storage never goes above 75%"];
+}
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+let G=null, rafId=0, lastT=0;
+
+function startLevel(id,carryScore){
+  const L=LEVELS[id-1], D=DIFF[settings.difficulty];
+  G={ L, D, id, runScore:carryScore||0, levelScore:0, correct:0, compressed:0,
+      capacity:L.capacity, base:L.base, stored:[], queue:[], current:null, busy:false,
+      timeLeft:L.time?L.time+D.time:0, elapsed:0, spawnTimer:0.6, spawned:0, hintsUsed:0, hintShown:false,
+      peak:0, paused:false, over:false, recent:[], warnCooldown:0, lastTick:-1, uploadProg:0, firstFile:true, mbSaved:0,
+      l1Plan: id===1?planLevel1():null };
+  stats.gamesPlayed++; saveAll();
+  $("#hudLevelNum").textContent="Level "+id; $("#hudLevelName").textContent=L.name;
+  $("#hudObjLbl").textContent=L.mode==="survive"?"Compressed":"Files";
+  $("#stCap").textContent=fmt(G.capacity);
+  $("#uploadBox").style.display=L.upload?"block":"none";
+  $("#diskList").innerHTML=`<div class="disk-item"><span style="font-size:18px">🖥️</span><span class="nm">Operating system & apps</span><span class="sz" style="color:var(--muted)">${G.base} MB</span></div>`;
+  $("#tipCard").innerHTML=L.mode==="single"?"📥 In Level 1 files arrive one at a time. In later levels they pile up here — and waiting files use their <b>full, uncompressed</b> size!":
+    L.mode==="queue"?"⚠️ Files waiting here are <b>uncompressed</b> and use their full size. Clear the queue quickly!":
+    "☁️ Compressed files upload to the cloud at "+Math.round(L.upload*D.upload)+" MB/s. Smaller files upload faster — <b>compressed files take less time to send!</b>";
+  show("game"); renderQueue(); renderIncoming(); updateHUD(); updateStorage();
+  cancelAnimationFrame(rafId); lastT=performance.now(); rafId=requestAnimationFrame(loop);
+}
+
+function planLevel1(){
+  // guarantee a mix: 3 of one type and 2 of the other, shuffled
+  const lossy=FILES.filter(f=>f.d===1&&f.c==="lossy").sort(()=>Math.random()-.5);
+  const lossless=FILES.filter(f=>f.d===1&&f.c==="lossless").sort(()=>Math.random()-.5);
+  const nL=Math.random()<.5?2:3; const pick=[...lossy.slice(0,nL),...lossless.slice(0,5-nL)].sort(()=>Math.random()-.5);
+  // make sure first two files are different types so both are introduced
+  if(pick[0].c===pick[1].c){const k=pick.findIndex(f=>f.c!==pick[0].c);[pick[1],pick[k]]=[pick[k],pick[1]]}
+  return pick;
+}
+
+function makeFile(){
+  const L=G.L, D=G.D; let tpl;
+  if(G.l1Plan){ tpl=G.l1Plan[G.spawned]; }
+  else{
+    const pool=FILES.filter(f=>f.d<=L.maxD&&!G.recent.includes(f.n));
+    const weighted=[];pool.forEach(f=>{const w=f.d===L.maxD?3:(L.id===3&&f.d===2?2:1);for(let i=0;i<w;i++)weighted.push(f)});
+    tpl=weighted[Math.floor(Math.random()*weighted.length)];
+  }
+  G.recent.push(tpl.n); if(G.recent.length>Math.min(8,FILES.length-5))G.recent.shift();
+  const r=CATS[tpl.cat].size; let mul=L.sizeMul*D.size;
+  if(L.sizeGrow)mul*=1+L.sizeGrow*Math.min(1,G.elapsed/G.L.time);
+  const size=Math.max(5,Math.round(rand(r[0],r[1])*mul));
+  const hasHint = L.hints==="all" || (L.hints==="some" && (tpl.trick || Math.random()<D.hintChance));
+  G.spawned++;
+  return Object.assign({},tpl,{size,hasHint,uid:Math.random().toString(36).slice(2)});
+}
+
+function spawn(){
+  if(G.over)return;
+  if(G.L.mode!=="survive" && G.spawned>=G.L.target)return;
+  const f=makeFile(); G.queue.push(f); Audio.play("arrive");
+  if(!G.current&&!G.busy)nextFile(); else renderQueue();
+  updateStorage(); checkFull();
+}
+function nextFile(){
+  G.current=G.queue.shift()||null; G.hintShown=false;
+  renderQueue(); renderIncoming(); updateStorage();
+}
+
+/* ---------- storage maths ---------- */
+function storageParts(){
+  const comp=G.stored.reduce((s,f)=>s+f.newSize,0)-G.uploadProg;
+  const wait=G.queue.reduce((s,f)=>s+f.size,0)+(G.current&&!G.current.done?G.current.size:0);
+  return {os:G.base,comp:Math.max(0,comp),wait,used:G.base+Math.max(0,comp)+wait};
+}
+function updateStorage(){
+  const p=storageParts(), cap=G.capacity, pct=Math.min(100,p.used/cap*100);
+  $("#stUsed").textContent=fmt(Math.min(p.used,cap)); $("#stFree").textContent=fmt(Math.max(0,cap-p.used)); $("#stPct").textContent=Math.round(pct);
+  $("#segOs").style.width=(p.os/cap*100)+"%";
+  $("#segComp").style.width=Math.min(100-p.os/cap*100,p.comp/cap*100)+"%";
+  $("#segWait").style.width=Math.max(0,Math.min(100-(p.os+p.comp)/cap*100,p.wait/cap*100))+"%";
+  $("#sbar").classList.toggle("danger",pct>=80);
+  $("#stUsed").style.color=pct>=80?"var(--bad)":pct>=60?"var(--warn)":"var(--text)";
+  G.peak=Math.max(G.peak,pct);
+  return pct;
+}
+function checkFull(){
+  const p=storageParts();
+  if(p.used>=G.capacity){ gameOver("full"); return true; }
+  if(p.used/G.capacity>=.85 && G.warnCooldown<=0){Audio.play("warn");G.warnCooldown=3}
+  return false;
+}
+
+/* ---------- rendering ---------- */
+function renderIncoming(){
+  const box=$("#incoming"), f=G.current;
+  if(!f){
+    box.innerHTML=`<div class="waiting-msg"><div class="spinner"></div>Waiting for the next file to arrive…</div>`; return;
+  }
+  const L=G.L; const showHintBtn=f.hasHint;
+  const autoHint = G.firstFile && G.id===1; // the very first file explains itself (free)
+  box.innerHTML=`
+    <div class="drop-in" id="iconWrap">${iconHTML(f)}</div>
+    <div class="file-name">${esc(f.n)}</div>
+    <div class="file-size" id="fSize">${fmt(f.size)}<small>MB</small></div>
+    <div class="file-use"><b>${CATS[f.cat].label} · Used for:</b> ${esc(f.use)}</div>
+    <div id="hintArea">${autoHint?hintHTML(f,true):(showHintBtn?`<button class="hint-btn" id="btnHint">💡 Need a hint? (H)</button>`:"")}</div>
+    <div class="choice-row">
+      <button class="choice lossy" id="btnLossy">LOSSY<small>Permanently discards some data</small><kbd>← / A</kbd></button>
+      <button class="choice lossless" id="btnLossless">LOSSLESS<small>No data permanently lost</small><kbd>→ / D</kbd></button>
+    </div>`;
+  if(autoHint)G.hintShown=true;
+  const hb=$("#btnHint"); if(hb)hb.onclick=useHint;
+  $("#btnLossy").onclick=()=>choose("lossy"); $("#btnLossless").onclick=()=>choose("lossless");
+}
+function hintHTML(f,free){
+  let txt=CATS[f.cat].hint;
+  if(f.trick)txt+=" <b>Don't be fooled by the file extension. Think about what it's used for!</b>";
+  if(G.id===1){ txt+= f.c==="lossy" ? `<br><br>${NOTES.lossy}` : `<br><br>${NOTES.lossless}`; }
+  return `<div class="hint-box">💡 ${free?"<b>First file tip:</b> ":""}${txt}</div>`;
+}
+function useHint(){
+  if(!G||!G.current||G.hintShown||!G.current.hasHint||G.busy)return;
+  G.hintShown=true; G.hintsUsed++; stats.hintsUsed++; Audio.play("hint");
+  $("#hintArea").innerHTML=hintHTML(G.current,false);
+}
+function renderQueue(){
+  const q=G.queue;
+  $("#queueList").innerHTML=q.length?q.map(f=>`<div class="q-item">${iconHTML(f,true)}<span class="nm">${esc(f.n)}</span><span class="sz">${fmt(f.size)} MB</span></div>`).join("")
+    :`<div class="q-empty">${G.L.mode!=="survive"&&G.spawned>=G.L.target?"✅ No more files to download":"Queue empty — nice work!"}</div>`;
+}
+function addDiskItem(f){
+  if(!G.stored.includes(f))return; // already uploaded during the animation
+  const el=document.createElement("div"); el.className="disk-item"; el.id="d_"+f.uid;
+  el.innerHTML=`${iconHTML(f,true)}<span class="nm">${esc(f.n)}</span><span class="tag ${f.c}">${f.c.toUpperCase()}</span><span class="sz">${fmt(f.newSize)} MB</span>`;
+  const list=$("#diskList"); list.insertBefore(el,list.children[1]||null);
+  // keep list tidy
+  while(list.children.length>14)list.removeChild(list.lastChild);
+}
+function updateHUD(){
+  $("#hudScore").textContent=fmt(G.runScore+G.levelScore);
+  $("#hudObj").textContent=G.L.mode==="survive"?G.compressed:`${G.compressed}/${G.L.target}`;
+  const chip=$("#hudTimerChip");
+  if(G.L.time){const t=Math.max(0,Math.ceil(G.timeLeft));$("#hudTimer").textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;chip.classList.toggle("low",t<=15)}
+  else{$("#hudTimer").textContent="∞";chip.classList.remove("low")}
+}
+
+/* ---------- the decision ---------- */
+function choose(method){
+  if(!G||G.over||G.paused||!G.current||G.busy)return;
+  const f=G.current;
+  if(method==="lossy")stats.lossyUsed++;else stats.losslessUsed++;
+  if(method!==f.c){ stats.incorrect++; saveAll(); gameOver("wrong",{file:f,chose:method}); return; }
+  // correct!
+  G.busy=true; G.firstFile=false; stats.correct++; stats.filesCompressed++;
+  const k=KEEP[f.c][f.cat]; f.newSize=Math.max(1,Math.round(f.size*rand(k[0],k[1]))); f.done=true;
+  G.mbSaved+=f.size-f.newSize; stats.mbSaved+=f.size-f.newSize;
+  G.correct++; G.compressed++; G.levelScore+=100;
+  G.stored.push(f);
+  Audio.play("correct"); setTimeout(()=>Audio.play("shrink"),80);
+  const btn=$(method==="lossy"?"#btnLossy":"#btnLossless"), r=btn.getBoundingClientRect();
+  floater("+100",r.left+r.width/2-30,r.top-10); burst(r.left+r.width/2,r.top+r.height/2,method==="lossy"?["#ff4fa3","#ffd23f","#fff"]:["#3fa2ff","#3dffa0","#fff"]);
+  $("#btnLossy").disabled=true;$("#btnLossless").disabled=true;
+  const hb=$("#btnHint"); if(hb)hb.remove();
+  // shrink animation + number tween
+  const icon=document.querySelector("#iconWrap .fileicon"); icon.classList.add("shrink");
+  const sz=$("#fSize"), from=f.size, to=f.newSize, t0=performance.now(), dur=G.id===3?380:650;
+  const pctSaved=Math.round((1-to/from)*100);
+  (function tw(now){const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    sz.innerHTML=`${fmt(from+(to-from)*e)}<small>MB</small>`; if(p<1)requestAnimationFrame(tw);
+    else{sz.classList.add("done");sz.innerHTML=`${fmt(from)} → ${fmt(to)}<small>MB (−${pctSaved}%)</small>`}})(t0);
+  // teaching feedback
+  const hintArea=$("#hintArea"); hintArea.innerHTML=`<div class="hint-box" style="background:rgba(61,255,160,.1);border-color:rgba(61,255,160,.45);color:#c9ffe5">✅ <b>Correct: ${f.c.toUpperCase()}!</b> ${esc(f.why)}</div>`;
+  updateStorage(); updateHUD();
+  const wait = G.id===1?2200:(G.id===2?1300:650);
+  setTimeout(()=>{ if(icon)icon.classList.add("fly"); },dur+80);
+  setTimeout(()=>{
+    if(!G||G.over)return;
+    addDiskItem(f); G.busy=false; G.current=null;
+    if(G.L.mode!=="survive"&&G.compressed>=G.L.target){ levelComplete(); return; }
+    nextFile();
+    if(!G.current&&G.L.mode==="single")G.spawnTimer=0.5;
+    if(!G.current&&G.L.mode!=="single")G.spawnTimer=Math.min(G.spawnTimer,0.5);
+  },wait);
+}
+
+/* ---------- main loop ---------- */
+function interval(){
+  const L=G.L, p=L.mode==="survive"?Math.min(1,G.elapsed/(L.time+G.D.time)):Math.min(1,G.spawned/Math.max(1,L.target-1));
+  return (L.intStart+(L.intEnd-L.intStart)*p)*G.D.interval;
+}
+function loop(now){
+  const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
+  if(G&&!G.over&&!G.paused){
+    G.elapsed+=dt; G.warnCooldown-=dt;
+    // spawning
+    G.spawnTimer-=dt;
+    if(G.L.mode==="single"){ if(!G.current&&!G.busy&&G.queue.length===0&&G.spawnTimer<=0&&G.spawned<G.L.target)spawn(); }
+    else if(G.spawnTimer<=0){ spawn(); G.spawnTimer=interval(); }
+    // uploads (level 3)
+    if(G.L.upload&&G.stored.length){
+      G.uploadProg+=G.L.upload*G.D.upload*dt; const f=G.stored[0];
+      if(G.uploadProg>=f.newSize){ G.uploadProg-=f.newSize; G.stored.shift(); const el=document.getElementById("d_"+f.uid); if(el){el.style.transition="all .4s";el.style.opacity="0";el.style.transform="translateX(40px)";setTimeout(()=>el.remove(),400)} Audio.play("upload");
+        if(!G.stored.length)G.uploadProg=0; }
+    }
+    if(G.L.upload)renderUpload();
+    // timer
+    if(G.L.time){
+      G.timeLeft-=dt; const s=Math.ceil(G.timeLeft);
+      if(s<=10&&s!==G.lastTick&&s>0){G.lastTick=s;Audio.play("tick")}
+      if(G.timeLeft<=0){ G.timeLeft=0; updateHUD();
+        if(G.L.mode==="survive"){ levelComplete(); } else gameOver("time");
+        rafId=requestAnimationFrame(loop); return; }
+    }
+    updateStorage(); if(!checkFull())updateHUD();
+  }
+  rafId=requestAnimationFrame(loop);
+}
+function renderUpload(){
+  const box=$("#uploadBox"), f=G.stored[0], bw=Math.round(G.L.upload*G.D.upload);
+  if(!f){box.innerHTML=`☁️ <b>Cloud upload</b> · ${bw} MB/s<div style="color:var(--muted);margin-top:4px">Nothing to upload — compress files to send them!</div>`;return}
+  const pct=Math.min(100,G.uploadProg/f.newSize*100), secs=Math.max(0,(f.newSize-G.uploadProg)/(G.L.upload*G.D.upload));
+  box.innerHTML=`☁️ <b>Uploading</b> ${esc(f.n)} · ${fmt(f.newSize)} MB<div class="bar"><div style="width:${pct}%"></div></div><div style="color:var(--muted);margin-top:4px">${secs.toFixed(1)}s left · ${G.stored.length} file(s) waiting to send</div>`;
+}
+
+/* ---------- pause ---------- */
+function pause(){
+  if(!G||G.over||G.paused||!$("#game").classList.contains("active"))return;
+  G.paused=true; Audio.play("click");
+  openModal("Paused",`<div class="big-icon">⏸️</div><h2 style="text-align:center">Game Paused</h2>
+    <div class="quote lossy" style="font-size:14px">${NOTES.lossy}</div><div class="quote lossless" style="font-size:14px">${NOTES.lossless}</div>
+    <div class="actions"><button class="btn gold" id="pResume">▶ Resume</button><button class="btn" id="pRestart">↻ Restart level</button><button class="btn danger" id="pQuit">Quit to menu</button></div>`);
+  $("#pResume").onclick=resume;
+  $("#pRestart").onclick=()=>{closeModal();const id=G.id,c=G.runScore;G.over=true;startLevel(id,c)};
+  $("#pQuit").onclick=()=>{closeModal();G.over=true;cancelAnimationFrame(rafId);show("menu")};
+}
+function resume(){ if(!G)return; closeModal(); G.paused=false; lastT=performance.now(); Audio.play("click"); }
+$("#btnPause").onclick=pause;
+
+/* =====================================================================
+   END OF LEVEL
+   ===================================================================== */
+function computeStars(){
+  const id=G.id; let s=1, crit=[];
+  if(id===1){crit=[[true,"Complete the level"],[G.hintsUsed<=2,`Use 2 hints or fewer (used ${G.hintsUsed})`],[G.hintsUsed===0,"Use no hints"]];}
+  else if(id===2){const t=Math.floor(G.timeLeft);crit=[[true,"Complete the level"],[t>=30,`Finish with 30+ seconds left (${t}s left)`],[t>=30&&G.hintsUsed===0,`30+ seconds left and no hints (used ${G.hintsUsed})`]];}
+  else{const p=Math.round(G.peak);crit=[[true,"Survive 3 minutes"],[p<=90,`Storage never above 90% (peak ${p}%)`],[p<=75,`Storage never above 75% (peak ${p}%)`]];}
+  s=crit.filter(c=>c[0]).length; return {stars:s,crit};
+}
+function recordScore(levelId,score,result){
+  highScores.push({name:(settings.name||"Player").slice(0,16),score,level:levelId,result,date:new Date().toLocaleDateString("en-GB")});
+  highScores.sort((a,b)=>b.score-a.score); highScores=highScores.slice(0,10);
+  stats.highest=Math.max(stats.highest,score); saveAll();
+}
+function levelComplete(){
+  if(G.over)return; G.over=true; G.paused=false; cancelAnimationFrame(rafId);
+  const p=storageParts(), free=Math.max(0,G.capacity-p.used), freePct=free/G.capacity*100;
+  const storageBonus=Math.round(freePct*10);
+  const levelBonus=500;
+  const total=G.levelScore+levelBonus+storageBonus; const run=G.runScore+total;
+  const {stars,crit}=computeStars();
+  stats.levelsCompleted++;
+  const best=progress.best[G.id]||{score:0,stars:0};
+  progress.best[G.id]={score:Math.max(best.score,total),stars:Math.max(best.stars,stars)};
+  if(G.id<3)progress.unlocked=Math.max(progress.unlocked,G.id+1);
+  recordScore(G.id,run,"Completed L"+G.id);
+  Audio.play("win"); confetti();
+  const next=G.id<3;
+  openModal("Level Complete!",`<div class="result-title won">LEVEL ${G.id} COMPLETE!</div>
+    <div class="stars-big">${[0,1,2].map(i=>`<span class="${i<stars?"star-on":"star-off"}" style="animation-delay:${.25+i*.3}s">★</span>`).join("")}</div>
+    <ul class="criteria">${crit.map(c=>`<li class="${c[0]?"ok":"no"}">${c[0]?"✔":"○"} ${c[1]}</li>`).join("")}</ul>
+    <div class="result-grid"><div><div class="lbl">Level score</div><div class="v">${fmt(total)}</div></div>
+      <div><div class="lbl">Remaining storage</div><div class="v">${fmt(free)} MB</div></div>
+      <div><div class="lbl">Files compressed</div><div class="v">${G.compressed}</div></div>
+      <div><div class="lbl">Space saved</div><div class="v">${fmt(G.mbSaved)} MB</div></div></div>
+    <div class="breakdown"><div><span>${G.correct} correct × 100</span><span>${fmt(G.levelScore)}</span></div>
+      <div><span>Level complete bonus</span><span>+${levelBonus}</span></div>
+      <div><span>Storage bonus (${Math.round(freePct)}% free)</span><span>+${fmt(storageBonus)}</span></div>
+      ${G.runScore?`<div><span>Previous levels</span><span>${fmt(G.runScore)}</span></div>`:""}
+      <div class="total"><span>TOTAL SCORE</span><span>${fmt(run)}</span></div></div>
+    ${G.id===3?`<p style="text-align:center">🏆 <b>You beat Storage Overload!</b> You've mastered lossy vs lossless compression.</p>`:""}
+    <div class="actions">${next?`<button class="btn gold" id="vNext">Next Level: ${LEVELS[G.id].name} ▶</button>`:""}
+      <button class="btn" id="vReplay">↻ Replay</button><button class="btn" id="vMenu">Main Menu</button></div>`);
+  const id=G.id;
+  if(next)$("#vNext").onclick=()=>{Audio.play("click");closeModal();briefing(id+1,run)};
+  $("#vReplay").onclick=()=>{Audio.play("click");closeModal();startLevel(id,0)};
+  $("#vMenu").onclick=()=>{Audio.play("click");closeModal();show("menu")};
+}
+function gameOver(reason,info){
+  if(G.over)return; G.over=true; G.paused=false; cancelAnimationFrame(rafId);
+  if(reason==="full")stats.storageFull++; if(reason==="time")stats.timeOuts++;
+  const score=G.runScore+G.levelScore; recordScore(G.id,score,"Game over L"+G.id);
+  Audio.play("wrong"); setTimeout(()=>Audio.play("lose"),400);
+  $("#gameGrid").classList.add("shake"); setTimeout(()=>$("#gameGrid").classList.remove("shake"),500);
+  const fl=document.createElement("div");fl.className="flash-red";document.body.appendChild(fl);setTimeout(()=>fl.remove(),700);
+  let head="",body="";
+  if(reason==="wrong"){
+    const f=info.file, chose=info.chose, right=f.c;
+    const kL=KEEP.lossy[f.cat]||[.1,.18], kN=KEEP.lossless[f.cat];
+    head = right==="lossless"?"💥 DATA LOSS DISASTER!":"🐘 STORAGE WASTED!";
+    body=`<div class="explain"><div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">${iconHTML(f,true)}<div><b style="font-family:var(--mono)">${esc(f.n)}</b> · ${fmt(f.size)} MB<br><span style="color:var(--muted)">Used for: ${esc(f.use)}</span></div></div>
+      <div class="should">You chose <span class="pill ${chose} x">${chose.toUpperCase()}</span> → You should have selected <span class="pill ${right}">${right.toUpperCase()}</span></div>
+      <h3>Why?</h3><p>${esc(f.why)}</p>
+      ${right==="lossless"
+        ?`<div class="quote lossless">${NOTES.lossless}</div><p><b>What went wrong:</b> ${NOTES.techLossy} ${NOTES.techLossless}</p>`
+        :`<div class="quote lossy">${NOTES.lossy}</div><p><b>What went wrong:</b> Lossless keeps every bit, so this file would only shrink to about ${fmt(f.size*kN[1])} MB. Lossy would shrink it to about ${fmt(f.size*kL[1])} MB. On a nearly-full computer you can't afford to waste that space when nobody would notice the slight loss of quality.</p>`}
+      ${f.trick?`<p>⚠️ <b>Remember:</b> ${NOTES.purpose}</p>`:""}</div>`;
+  } else if(reason==="full"){
+    head="💾 STORAGE FULL!";
+    body=`<div class="explain"><h3>Your disk reached 100% capacity</h3><p>Files waiting in your Downloads queue are <b>uncompressed</b> and take up their full size. Make decisions faster to keep your storage under control.</p>
+      <div class="quote">${NOTES.what}</div></div>`;
+  } else {
+    head="⏰ TIME'S UP!";
+    body=`<div class="explain"><h3>The timer ran out</h3><p>You compressed ${G.compressed} of ${G.L.target} files before time ran out. Read each file's purpose and decide quickly: <b>ordinary images, audio and video → lossy</b>; <b>text, programs and medical images → lossless</b>.</p></div>`;
+  }
+  const id=G.id, carry=G.runScore;
+  setTimeout(()=>{
+    openModal("Game Over",`<div class="result-title lose">GAME OVER</div><h2 style="text-align:center;margin-top:6px">${head}</h2>${body}
+      <div class="result-grid"><div><div class="lbl">Final score</div><div class="v">${fmt(score)}</div></div>
+      <div><div class="lbl">Files compressed</div><div class="v">${G.compressed}</div></div>
+      <div><div class="lbl">Level</div><div class="v">${id}</div></div></div>
+      <div class="actions"><button class="btn gold" id="gRestart">↻ Restart Level</button><button class="btn" id="gLearn">📚 Learning Centre</button><button class="btn" id="gMenu">Main Menu</button></div>`);
+    $("#gRestart").onclick=()=>{Audio.play("click");closeModal();startLevel(id,0)};
+    $("#gLearn").onclick=()=>{Audio.play("click");closeModal();show("learn")};
+    $("#gMenu").onclick=()=>{Audio.play("click");closeModal();show("menu")};
+  },650);
+  saveAll();
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  const inGame=G&&!G.over&&$("#game").classList.contains("active");
+  if(e.key==="Escape"){ if(inGame){ G.paused?resume():pause(); } return; }
+  if(!inGame||G.paused)return;
+  const k=e.key.toLowerCase();
+  if(k==="arrowleft"||k==="a"||k==="1"){e.preventDefault();choose("lossy")}
+  else if(k==="arrowright"||k==="d"||k==="2"){e.preventDefault();choose("lossless")}
+  else if(k==="h")useHint();
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+
+/* =====================================================================
+   LEARNING CENTRE
+   ===================================================================== */
+let learnTab=0;
+const LEARN=[
+  {t:"What is compression?",h:()=>`<h3>What is compression?</h3><div class="quote">${NOTES.what}</div>
+    <div class="tech"><b>Technical accuracy:</b> Strictly, only <i>lossy</i> compression removes data for good. ${NOTES.techLossless} ${NOTES.techLossy}</div>
+    <h3 style="margin-top:16px">Why compress?</h3><ul><li><b>Less storage</b>: more files fit on your disk (that's what you're fighting for in the game!)</li>
+    <li><b>Faster loading</b>: smaller files load quicker</li><li><b>Faster sending</b>: compressed files take less time to send over a network (that's why uploads in Level 3 go faster with smaller files)</li></ul>
+    <div class="ex-grid"><div class="ex"><b>📦 Simple example</b><br>A 50 MB holiday video won't fit in an email limited to 25 MB. Compressed with lossy compression to 5 MB, it sends quickly.</div>
+    <div class="ex"><b>🌐 Everyday example</b><br>Streaming services and websites compress images, music and video so they load fast on your phone.</div></div>`},
+  {t:"Lossy",h:()=>`<h3 style="color:var(--lossy2)">Lossy compression</h3><div class="quote lossy">${NOTES.lossy}</div>
+    <div class="quote">${NOTES.restore}</div><div class="tech"><b>Key fact:</b> ${NOTES.techLossy}</div>
+    <h3 style="margin-top:14px">How does it work? (simple examples)</h3>
+    <ul><li><b>Images:</b> reduce the colour depth, or merge similar-coloured pixels together, so less data is stored per pixel.</li>
+    <li><b>Audio:</b> remove frequencies that most humans can't hear, and quieter sounds hidden by louder ones.</li>
+    <li><b>Video:</b> store only the parts of each frame that change, and lower the detail slightly.</li></ul>
+    <div class="vs-imgs"><figure><div class="pixels" id="pxOrig"></div>Original (lots of slightly different colours)</figure><figure><div class="pixels" id="pxLossy"></div>After lossy (similar colours merged: fewer colours, smaller file)</figure></div>
+    <div class="ex-grid"><div class="ex lossy"><b class="lossy">✔ Use lossy for:</b><br>Holiday photos, social-media images, memes, streamed music, podcasts, YouTube videos, films</div>
+    <div class="ex lossy"><b class="lossy">✘ Never for:</b><br>Anything where every bit matters: text, programs, medical images</div></div>`},
+  {t:"Lossless",h:()=>`<h3 style="color:var(--lossless2)">Lossless compression</h3><div class="quote lossless">${NOTES.lossless}</div>
+    <div class="quote">${NOTES.restore}</div><div class="tech"><b>Key fact:</b> ${NOTES.techLossless}</div>
+    <h3 style="margin-top:14px">How does it work? Two methods you need for OCR A-Level</h3>
+    <div class="ex-grid"><div class="ex lossless"><b class="lossless">Run Length Encoding (RLE)</b><br>Repeated values are stored once with a count.<br><code>AAAAABBBCC</code> → <code>5A3B2C</code><br>Decoding <code>5A3B2C</code> gives back exactly <code>AAAAABBBCC</code>, so nothing is lost!</div>
+    <div class="ex lossless"><b class="lossless">Dictionary coding</b><br>Frequently repeated words are replaced by short codes stored in a dictionary.<br><code>1 = "the"</code>, <code>2 = "cat"</code><br>"the cat sat on the mat" → "1 2 sat on 1 mat". Look the codes up to rebuild the exact original.</div></div>
+    <div class="demo"><b>🧪 Try RLE yourself</b>: type some text with repeated letters:<input id="rleIn" value="WWWWWWBBBWWWWAAAAAAA" maxlength="60"><div>Encoded: <span class="out" id="rleOut"></span></div><div>Decoded: <span class="out" id="rleDec"></span></div><div id="rleStat" style="color:var(--muted);font-size:14px;margin-top:4px"></div></div>
+    <div class="ex-grid"><div class="ex lossless"><b class="lossless">✔ Use lossless for:</b><br>Essays, code, .exe programs, spreadsheets, databases, contracts, X-rays, MRI and CT scans</div>
+    <div class="ex lossless"><b class="lossless">Downside:</b><br>Files don't shrink as much as with lossy, so they use more storage.</div></div>`},
+  {t:"Choosing the right one",h:()=>`<h3>Choosing: purpose, not extension!</h3><div class="quote">${NOTES.purpose}</div>
+    <table class="cmp"><tr><th>File</th><th>Used for…</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>photo.jpg</td><td>Posting on social media</td><td><span class="pill lossy">LOSSY</span></td><td>Slight quality loss won't be noticed</td></tr>
+    <tr><td>xray.jpg</td><td>Doctor diagnosing a fracture</td><td><span class="pill lossless">LOSSLESS</span></td><td>Important medical image: no data can be lost</td></tr>
+    <tr><td>meme.png</td><td>Group chat joke</td><td><span class="pill lossy">LOSSY</span></td><td>Nobody needs every pixel</td></tr>
+    <tr><td>song.wav</td><td>Streaming on your phone</td><td><span class="pill lossy">LOSSY</span></td><td>Audio can lose a little quality</td></tr>
+    <tr><td>game.exe</td><td>Running a program</td><td><span class="pill lossless">LOSSLESS</span></td><td>One wrong bit could crash it</td></tr>
+    <tr><td>results.csv</td><td>Exam marks</td><td><span class="pill lossless">LOSSLESS</span></td><td>Text/numbers must be exact</td></tr></table>
+    <table class="cmp" style="margin-top:16px"><tr><th></th><th style="color:var(--lossy2)">Lossy</th><th style="color:var(--lossless2)">Lossless</th></tr>
+    <tr><td><b>Data</b></td><td>Permanently discards some data</td><td>No information permanently removed</td></tr>
+    <tr><td><b>Restore original?</b></td><td>No</td><td>Yes, exactly</td></tr>
+    <tr><td><b>File size</b></td><td>Much smaller</td><td>Smaller, but not as small</td></tr>
+    <tr><td><b>Used for</b></td><td>Images, audio, video</td><td>Text, programs, medical images</td></tr></table>`},
+  {t:"Quick quiz",h:()=>`<h3>Quick check: lossy or lossless?</h3><p>Answer these warm-up questions before you play.</p><div id="quizBox"></div>`}
+];
+const QUIZ=[["A photo of your dog for Instagram","lossy","Ordinary photo: slight quality loss won't be noticed."],["A hospital MRI scan","lossless","Medical image: no data can be afforded to be lost."],
+  ["Your Python coursework","lossless","Program files must be restored exactly."],["A music video streamed online","lossy","Video can lose a little quality to become much smaller."],
+  ["A .jpg ultrasound image used for measurements","lossless","Purpose beats extension: it's a medical image needing accuracy."],["A .wav podcast for listening on the train","lossy","Audio for casual listening suits lossy."]];
+function rle(s){return s.replace(/(.)\1*/g,m=>m.length+m[0])}
+function unrle(s){return s.replace(/(\d+)(\D)/g,(m,n,c)=>c.repeat(Math.min(+n,200)))}
+function renderLearn(){
+  $("#learnTabs").innerHTML=LEARN.map((t,i)=>`<button class="tab ${i===learnTab?"on":""}" data-tab="${i}">${t.t}</button>`).join("");
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{Audio.play("click");learnTab=+b.dataset.tab;renderLearn()});
+  $("#learnBody").innerHTML=LEARN[learnTab].h();
+  if(learnTab===1){
+    const base=[[70,130,200],[200,80,90],[90,180,90],[230,190,60]];let orig="",lossy="";
+    for(let i=0;i<64;i++){const b=base[(Math.floor(i/8)>3?2:0)+(i%8>3?1:0)],j=()=>Math.round(rand(-28,28));
+      orig+=`<i style="background:rgb(${b[0]+j()},${b[1]+j()},${b[2]+j()})"></i>`;lossy+=`<i style="background:rgb(${b[0]},${b[1]},${b[2]})"></i>`}
+    $("#pxOrig").innerHTML=orig;$("#pxLossy").innerHTML=lossy;
+  }
+  if(learnTab===2){const inp=$("#rleIn"),run=()=>{const v=inp.value.replace(/[0-9]/g,"");const e=rle(v);$("#rleOut").textContent=e;$("#rleDec").textContent=unrle(e);
+    $("#rleStat").textContent=v.length?`${v.length} characters → ${e.length} characters (${e.length<v.length?Math.round((1-e.length/v.length)*100)+"% smaller":"no saving: RLE only helps with runs of repeated data"}). Decoded matches original: ${unrle(e)===v?"✔ yes, lossless!":"✘"}`:"";};inp.oninput=run;run()}
+  if(learnTab===4){$("#quizBox").innerHTML=QUIZ.map((q,i)=>`<div class="quiz-q"><b>${i+1}. ${q[0]}</b><div class="opts"><button class="btn small" data-q="${i}" data-a="lossy" style="background:var(--lossy)">Lossy</button><button class="btn small" data-q="${i}" data-a="lossless" style="background:var(--lossless)">Lossless</button></div><div class="res" id="qr${i}"></div></div>`).join("");
+    document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const q=QUIZ[+b.dataset.q],ok=b.dataset.a===q[1];Audio.play(ok?"correct":"wrong");
+      $("#qr"+b.dataset.q).innerHTML=`<span style="color:${ok?"var(--good)":"var(--bad)"}">${ok?"✔ Correct!":"✘ Not quite: it's "+q[1].toUpperCase()+"."}</span> ${q[2]}`});}
+}
+
+/* =====================================================================
+   HIGH SCORES / STATISTICS / SETTINGS
+   ===================================================================== */
+function renderScores(){
+  $("#bestPerLevel").innerHTML=LEVELS.map(L=>{const b=progress.best[L.id];return `<div class="stat"><div class="lbl">Level ${L.id}: ${L.name}</div><div class="v">${b?fmt(b.score):"—"}</div><div style="font-size:22px">${starsHTML(b?b.stars:0)}</div></div>`}).join("");
+  $("#scoreBody").innerHTML=highScores.length?highScores.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td class="mono">${fmt(s.score)}</td><td>${s.level}</td><td>${esc(s.result)}</td><td>${s.date}</td></tr>`).join("")
+    :`<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No scores yet. Go and play!</td></tr>`;
+}
+function renderStats(){
+  const acc=stats.correct+stats.incorrect?Math.round(stats.correct/(stats.correct+stats.incorrect)*100)+"%":"—";
+  const items=[["Files compressed",stats.filesCompressed],["Correct decisions",stats.correct],["Incorrect decisions",stats.incorrect],["Accuracy",acc],
+    ["Levels completed",stats.levelsCompleted],["Highest score",fmt(stats.highest)],["Games played",stats.gamesPlayed],["Storage saved",fmt(stats.mbSaved)+" MB"],
+    ["Lossy chosen",stats.lossyUsed],["Lossless chosen",stats.losslessUsed],["Hints used",stats.hintsUsed],["Storage-full losses",stats.storageFull]];
+  $("#statGrid").innerHTML=items.map(i=>`<div class="stat"><div class="v">${i[1]}</div><div class="lbl">${i[0]}</div></div>`).join("");
+}
+$("#btnResetStats").onclick=()=>{openModal("Reset statistics?",`<p>This clears all statistics and high scores. It can't be undone.</p><div class="actions"><button class="btn danger" id="rsYes">Reset</button><button class="btn" id="rsNo">Cancel</button></div>`);
+  $("#rsYes").onclick=()=>{stats=Object.assign({},DEFAULT_STATS);highScores=[];saveAll();closeModal();renderStats();toast("Statistics reset")};$("#rsNo").onclick=closeModal};
+function renderSettings(){
+  $("#setName").value=settings.name; $("#setMusic").value=settings.music; $("#setSfx").value=settings.sfx;
+  $("#musVal").textContent=settings.music; $("#sfxVal").textContent=settings.sfx;
+  $("#setSfxOn").classList.toggle("on",settings.sfxOn); $("#setSfx").disabled=!settings.sfxOn;
+  document.querySelectorAll("#setDiff button").forEach(b=>b.classList.toggle("on",b.dataset.d===settings.difficulty));
+}
+$("#setName").oninput=e=>{settings.name=e.target.value.trim()||"Player";saveAll()};
+$("#setMusic").oninput=e=>{settings.music=+e.target.value;$("#musVal").textContent=settings.music;Audio.init();Audio.startMusic();Audio.apply();saveAll()};
+$("#setSfx").oninput=e=>{settings.sfx=+e.target.value;$("#sfxVal").textContent=settings.sfx;Audio.apply();saveAll()};
+$("#setSfx").onchange=()=>Audio.play("correct");
+$("#setSfxOn").onclick=()=>{settings.sfxOn=!settings.sfxOn;Audio.init();Audio.apply();Audio.play("click");saveAll();renderSettings()};
+document.querySelectorAll("#setDiff button").forEach(b=>b.onclick=()=>{settings.difficulty=b.dataset.d;Audio.play("click");saveAll();renderSettings();toast("Difficulty: "+DIFF[settings.difficulty].label)});
+$("#btnResetProgress").onclick=()=>{openModal("Reset progress?",`<p>This re-locks levels 2 and 3, clears best stars and shows the tutorial again.</p><div class="actions"><button class="btn danger" id="rpYes">Reset</button><button class="btn" id="rpNo">Cancel</button></div>`);
+  $("#rpYes").onclick=()=>{progress={unlocked:1,best:{},seenTutorial:false};saveAll();closeModal();toast("Progress reset")};$("#rpNo").onclick=closeModal};
+
+/* start audio on first interaction (browser autoplay rules) */
+document.addEventListener("pointerdown",()=>{Audio.init();Audio.startMusic()},{once:true});
+</script>
+</body>
+</html>
