@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defrag Rush</title>
+<meta name="claude:search" content="Defrag Rush is a fast-paced hard drive defragmentation puzzle game. Players drag scattered, colour-matched file fragments back together on a shrinking disk map, delete striped bloatware and keep system performance up while downloads, updates and deletions keep fragmenting the drive. It has standard and hard modes, a moving read/write head, and a crash screen that teaches GCSE Computer Science fragmentation and defragmentation, styled like a retro 1990s desktop utility.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--desk:light-dark(#0f7c7a,#0a3c3e);--chrome:#d4d0c8;--chrome-d:#808080;--ink:#111;--title:#0b2f8a;--title2:#1b6fd1;--well:#0c1220;--accent:#ff3b5c;--ok:#2fd36b;--warn:#ffc531}
+:root[data-theme=light]{color-scheme:light;--desk:#0f7c7a}:root[data-theme=dark]{color-scheme:dark;--desk:#0a3c3e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer}
+.win{background:var(--chrome);border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000}
+.bar{background:linear-gradient(90deg,var(--title),var(--title2));color:#fff;padding:4px 10px;display:flex;align-items:center;gap:8px;font-weight:700}
+.btn{background:var(--chrome);border:2px solid;border-color:#fff #404040 #404040 #fff;padding:10px 18px;min-height:44px;font-weight:700;color:#111}
+.btn:active{border-color:#404040 #fff #fff #404040}.btn:focus-visible{outline:2px dashed #000;outline-offset:-6px}
+.vt{font-family:VT323,ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:16px}
+#app .bar h1{margin:0;font-size:20px;font-family:VT323,monospace;font-size:26px;font-weight:400;letter-spacing:.5px}
+#app .bar .sp{flex:1}
+.bar .home{color:#fff;font-size:14px;font-weight:400;margin-right:6px}
+.bar .tb{background:var(--chrome);color:#111;border:2px solid;border-color:#fff #404040 #404040 #fff;min-width:36px;min-height:32px;padding:0 8px;font-weight:700}
+.body{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}
+@media(max-width:820px){.body{grid-template-columns:minmax(0,1fr)}}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+@media(max-width:520px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;padding:4px 8px}
+.stat small{display:block;font-size:13px;color:#444}
+.stat b{font-family:VT323,monospace;font-size:28px;font-weight:400;line-height:1}
+.meter{height:12px;background:#222;border:1px solid #000;margin-top:4px}
+.meter i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s}
+#diskwrap{background:var(--well);border:2px solid;border-color:#404040 #fff #fff #404040;padding:6px;position:relative}
+#disk{display:block;margin:0 auto;touch-action:none;cursor:grab}
+#tip{font-size:14px;color:#cfe;background:#0c1220;padding:6px 10px;min-height:34px;border-top:1px solid #234}
+.sub{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:8px;align-items:center}
+.sub b{font-family:VT323,monospace;font-size:22px;font-weight:400}
+#lagbox{display:none}
+aside{display:flex;flex-direction:column;gap:10px}
+.panel{background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;padding:8px;font-size:14px}
+.panel h2{margin:0 0 6px;font-size:15px}
+#legend{display:grid;gap:3px;max-height:300px;overflow:auto}
+.lg{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:2px}
+.lg.sel{background:#ffe9a8}
+.lg i{width:16px;height:16px;flex:none;border:1px solid #000}
+.lg span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg em{font-style:normal;font-size:12px;padding:0 5px;border-radius:8px;background:#ddd}
+.lg em.bad{background:#ffd0d6;color:#900}.lg em.good{background:#c9f5d7;color:#075}
+.lg.bl span{color:#a00}
+#log{font-family:VT323,monospace;font-size:17px;line-height:1.15;display:grid;gap:4px;max-height:220px;overflow:hidden}
+#log p{margin:0}#log .b{color:#b0002a}#log .g{color:#087a3a}#log .w{color:#8a5a00}
+#delbtn{width:100%}
+</style>
+<main>
+<section id="app" class="win" aria-label="Defrag Rush game">
+  <div class="bar"><h1>Defrag Rush</h1><span class="sp"></span>
+    <a class="home" href="/">← Student Games</a>
+    <button class="tb" id="pausebtn" title="Pause (P)" aria-label="Pause">II</button>
+    <button class="tb" id="mutebtn" title="Sound on/off" aria-label="Sound">Snd</button>
+  </div>
+  <div class="body">
+    <div>
+      <div class="hud">
+        <div class="stat"><small>Level</small><b id="hLevel">1</b></div>
+        <div class="stat"><small>Score</small><b id="hScore">0</b></div>
+        <div class="stat"><small>Next level in</small><b id="hTime">45</b></div>
+        <div class="stat"><small>Performance</small><b id="hPerf">100%</b><div class="meter"><i id="perfbar"></i></div></div>
+      </div>
+      <div id="diskwrap"><canvas id="disk" aria-label="Disk map. Drag coloured fragments together."></canvas><div id="tip">Tap a block to identify it. Drag fragments of the same colour together.</div></div>
+      <div class="sub">
+        <span>Free space <b id="hFree">0</b></span>
+        <span>Largest gap <b id="hGap">0</b></span>
+        <span>Fragmented files <b id="hFrag">0</b></span>
+        <span>Capacity <b id="hCap">120</b></span>
+        <span id="lagbox">Drive lag <b id="hLag">0%</b></span>
+      </div>
+    </div>
+    <aside>
+      <div class="panel"><h2>Installed programs</h2><div id="legend"></div></div>
+      <button class="btn" id="delbtn" disabled>Delete selected</button>
+      <div class="panel"><h2>System log</h2><div id="log"></div></div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,40,40,.72);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:10}
+.ov.on{display:flex}
+.ov>.win{max-width:760px;width:100%;margin:auto}
+.ov .in{padding:16px 18px}
+.ov h2{font-family:VT323,monospace;font-weight:400;font-size:44px;line-height:1.05;margin:0 0 8px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media(max-width:560px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{text-align:left;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;padding:12px;color:#111;min-height:44px}
+.mode b{display:block;font-size:18px;margin-bottom:4px}
+.mode p{margin:0;font-size:15px}
+.mode[aria-pressed=true]{outline:3px solid var(--title);background:#e6efff}
+.mode.hard[aria-pressed=true]{outline-color:#b0002a;background:#ffe9ec}
+.how{font-size:15px;padding-left:20px;margin:8px 0 14px}
+.how li{margin-bottom:4px}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #000;vertical-align:-2px}
+.sw.bl{background:repeating-linear-gradient(45deg,#f58231 0 3px,#222 3px 6px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fact{background:#fffbe0;border:1px solid #b8a800;padding:10px 12px;margin:12px 0}
+</style>
+<div class="ov on" id="start"><div class="win">
+  <div class="bar">Defrag Rush — Disk Optimiser v2.6</div>
+  <div class="in">
+    <h2>Keep the drive alive</h2>
+    <p>Programs are downloading, updating and uninstalling all the time. Every change leaves gaps and splits files into fragments scattered across the disk. Drag the pieces of each program back together, hunt down bloatware, and survive as the drive shrinks and the pace climbs.</p>
+    <div class="modes" role="group" aria-label="Difficulty">
+      <button class="mode" id="mNormal" aria-pressed="true"><b>Standard</b><p>The drive runs at full speed. Pieces follow your pointer instantly — focus on joining fragments and deleting bloatware before performance hits zero.</p></button>
+      <button class="mode hard" id="mHard" aria-pressed="false"><b>Hard — Sluggish drive</b><p>Every empty gap, stray fragment and piece of bloatware makes the drive slower. Dragged pieces lag behind your pointer and the read/write head crawls — the messier the disk, the slower everything moves, just like a real fragmented hard drive.</p></button>
+    </div>
+    <ul class="how">
+      <li>Each <b>colour</b> is one program. Same-colour blocks that are apart are <b>fragments</b> of one file.</li>
+      <li><b>Drag</b> a fragment next to another fragment of the same colour. Drop it onto a matching block to snap it alongside.</li>
+      <li>Blocks are numbered left to right, top to bottom, so a run can wrap onto the next row and still be contiguous.</li>
+      <li><span class="sw bl"></span> <b>Striped blocks are bloatware.</b> Double-click or double-tap to delete, or tap then press Delete. Deleting a real program costs you.</li>
+      <li>Watch the <b>read/write head</b> (white ring) open programs. Fragmented files make it jump around and drain performance.</li>
+      <li>Each level the drive loses a row of storage and downloads arrive faster. <b>P</b> pauses.</li>
+    </ul>
+    <div class="row"><button class="btn" id="go">Start defragmenting</button><span id="best"></span></div>
+  </div>
+</div></div>
+
+<div class="ov" id="lvl"><div class="win">
+  <div class="bar">Level complete</div>
+  <div class="in">
+    <h2 id="lvlT">Level 2</h2>
+    <p id="lvlP"></p>
+    <div class="fact"><b>Did you know?</b> <span id="lvlF"></span></div>
+    <button class="btn" id="lvlGo">Continue</button>
+  </div>
+</div></div>
+
+<div class="ov" id="pause"><div class="win">
+  <div class="bar">Paused</div>
+  <div class="in"><h2>Paused</h2><p>The drive is waiting for you.</p><button class="btn" id="resume">Resume</button></div>
+</div></div>
+
+<style>
+#over .bsod{background:#0000aa;color:#fff;padding:18px;font-family:VT323,monospace;font-size:22px;line-height:1.2}
+#over .bsod h2{font-size:52px;margin:0 0 6px}
+#over .bsod .tag{background:#aaa;color:#0000aa;padding:0 8px;display:inline-block;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lesson h3{font-size:22px;margin:20px 0 6px;color:var(--title)}
+.lesson p{margin:6px 0;max-width:68ch}
+.you{background:#e6efff;border-left:5px solid var(--title);padding:10px 12px;margin:10px 0}
+.you ul{margin:4px 0;padding-left:20px}
+.diag{background:var(--well);color:#cfe;padding:10px;margin:10px 0;border:2px solid;border-color:#404040 #fff #fff #404040}
+.diag svg{display:block;width:100%;height:auto}
+.diag p{margin:4px 0;font-size:14px;color:#cfe}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.keys span{background:#fff;border:1px solid #888;padding:2px 8px;font-size:14px}
+.lesson details{background:#fff;border:1px solid #888;padding:8px 12px;margin:6px 0}
+.lesson summary{cursor:pointer;font-weight:700;min-height:28px}
+.tipx{background:#fffbe0;border:1px solid #b8a800;padding:10px 12px;margin:12px 0}
+</style>
+<div class="ov" id="over"><div class="win">
+  <div class="bsod">
+    <span class="tag">DRIVE FAILURE</span>
+    <h2>System crash</h2>
+    <div id="cause">A fatal fragmentation error has occurred.</div>
+  </div>
+  <div class="in lesson">
+    <div class="stats">
+      <div class="stat"><small>Score</small><b id="oScore">0</b></div>
+      <div class="stat"><small>Level reached</small><b id="oLevel">1</b></div>
+      <div class="stat"><small>Files defragmented</small><b id="oDef">0</b></div>
+      <div class="stat"><small>Bloatware removed</small><b id="oBloat">0</b></div>
+    </div>
+    <div class="row"><button class="btn" id="again">Play again</button><button class="btn" id="menu">Change difficulty</button><span id="newbest"></span></div>
+
+    <div class="you"><b>What happened on your drive</b><ul id="youList"></ul></div>
+
+    <h3>What is fragmentation and how does it happen?</h3>
+    <p>Over time, files stored on a hard disk drive may become <b>fragmented</b>: the file is split into parts that are saved in different storage locations.</p>
+    <p>Fragmentation occurs when there is limited <b>contiguous</b> space in which to store a file. This happens as data is stored and later deleted on the hard drive. New files are created which may be bigger than the spaces left by the deleted files, so the new files are split up.</p>
+    <p>Fragmentation <b>increases access time</b>: fragmented files take longer to load and read because of the distance between the fragments of the file.</p>
+
+    <div class="diag">
+      <p><b>Fragmented:</b> the read/write head has to jump between fragments</p>
+      <svg id="dg1" viewBox="0 0 480 78" role="img" aria-label="A file in three fragments with the read/write head jumping between them"></svg>
+      <p><b>Defragmented:</b> stored contiguously, read in one sweep</p>
+      <svg id="dg2" viewBox="0 0 480 78" role="img" aria-label="The same file stored contiguously, read without jumping"></svg>
+    </div>
+
+    <h3>How does defragmentation work?</h3>
+    <p><b>Empty spaces are collected together</b> on the hard disk drive and <b>file fragments are moved to be stored together</b>. That is exactly what you were doing when you dragged pieces of the same colour next to each other.</p>
+    <p>This means <b>fewer disc accesses are needed</b> (requiring less physical movement), as file fragments can be read consecutively.</p>
+
+    <h3>What are the effects of defragmentation?</h3>
+    <p>A defragmented file takes <b>less time to read and access</b> because the data is stored contiguously. The read/write head does not need to move as far to read the next piece of data because it is in the adjacent memory location, saving time.</p>
+    <p>It is also <b>quicker to save new files</b>, because there is more free space together. The file does not need to be split and the data can be stored contiguously.</p>
+
+    <div class="keys"><span>fragmentation</span><span>fragment</span><span>contiguous</span><span>access time</span><span>read/write head</span><span>disc accesses</span><span>free space</span><span>defragmentation</span></div>
+
+    <div class="tipx"><b>Exam tip:</b> use the key words above in your answers. Fragmentation is a problem for <b>magnetic hard disk drives</b> because of the moving read/write head. Solid state drives (SSDs) have no moving parts, so defragmenting them gives no real speed benefit.</div>
+
+    <h3>Check yourself</h3>
+    <details><summary>Explain why a file becomes fragmented. (2 marks)</summary><p>Data is stored and later deleted, leaving gaps. When a new file is bigger than the gaps / there is not enough contiguous space, it is split into parts stored in different locations.</p></details>
+    <details><summary>Why does a fragmented file take longer to open? (2 marks)</summary><p>The fragments are stored far apart, so the read/write head has to move further / make more disc accesses between them, which increases access time.</p></details>
+    <details><summary>Describe how defragmentation improves performance. (3 marks)</summary><p>Fragments of each file are moved so they are stored together contiguously, and the empty spaces are collected together. Files can then be read consecutively with less head movement and fewer disc accesses, so they load faster, and new files can be saved contiguously without being split.</p></details>
+  </div>
+</div></div>
+
+<script>
+{
+const COLS=12,ROWS=10,MAX=COLS*ROWS,MINCAP=48;
+const PAL=['#e6194b','#3cb44b','#ffe119','#4363d8','#f58231','#42d4f4','#f032e6','#bfef45','#fabed4','#469990','#dcbeff','#c48a3a','#fffac8','#aaffc3','#ff8c69','#9b8cff'];
+const APPS=[['Minecraft','MC'],['Spotify','SP'],['Photoshop','PS'],['Roblox','RB'],['Chrome','CH'],['Fortnite','FN'],['Zoom','ZM'],['Python','PY'],['Steam','ST'],['Word','WD'],['Discord','DC'],['Blender','BL'],['VS Code','VS'],['Excel','XL'],['Audacity','AU'],['Scratch','SC'],['GIMP','GP'],['VLC','VL'],['Teams','TM'],['Rocket League','RL']];
+const BLOAT=[['SuperPC Cleaner 2000','$$'],['Coupon Toolbar','!!'],['RAM Doubler PRO','?!'],['WeatherBuddy+','$$'],['FreeGems Launcher','!?'],['Driver Updater Ultra','!!'],['Search Assistant','??']];
+const FACTS=[
+ 'Fragmentation is when a file is split into parts that are saved in different storage locations on the drive.',
+ 'Files are stored and later deleted, leaving gaps. A new file that is bigger than any gap has to be split up — that is how fragmentation happens.',
+ 'Fragmented files take longer to load and read, because the read/write head has to travel the distance between the fragments.',
+ 'Defragmentation collects the empty spaces together and moves file fragments so they are stored together.',
+ 'A contiguous file needs fewer disc accesses and less physical movement, because its pieces can be read consecutively.',
+ 'With free space collected together, new files can be saved contiguously without being split, so saving is quicker too.',
+ 'SSDs have no moving read/write head, so defragmenting them gives no real speed benefit.'];
+
+const $=id=>document.getElementById(id);
+const cv=$('disk'),ctx=cv.getContext('2d');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let cs=40,W=0,H=0,S=null,mode='normal',muted=false,actx=null,best=0;
+try{best=+localStorage.getItem('defragBest')||0}catch(e){}
+
+/* ---------- sound ---------- */
+function beep(f,d,type,vol){if(muted||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=vol||.04;o.connect(g);g.connect(actx.destination);const t=actx.currentTime;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+
+/* ---------- layout ---------- */
+function resize(){const w=Math.min($('diskwrap').clientWidth-12,672);cs=Math.max(22,Math.floor(w/COLS));W=cs*COLS;H=cs*ROWS;const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+const ro=new ResizeObserver(resize);ro.observe($('diskwrap'));
+
+/* ---------- disk helpers ---------- */
+function gaps(){const g=[];let s=-1;for(let i=0;i<S.cap;i++){if(!S.cells[i]){if(s<0)s=i}else if(s>=0){g.push({s,l:i-s});s=-1}}if(s>=0)g.push({s,l:S.cap-s});return g}
+function runs(fid){const r=[];let s=-1;for(let i=0;i<S.cap;i++){if(S.cells[i]===fid){if(s<0)s=i}else if(s>=0){r.push({s,l:i-s});s=-1}}if(s>=0)r.push({s,l:S.cap-s});return r}
+function used(){let n=0;for(let i=0;i<S.cap;i++)if(S.cells[i])n++;return n}
+function largest(){return gaps().reduce((m,g)=>Math.max(m,g.l),0)}
+function size(fid){let n=0;for(let i=0;i<S.cap;i++)if(S.cells[i]===fid)n++;return n}
+function allocate(fid,n){
+  if(S.cap-used()<n)return -1;
+  const r=runs(fid);
+  if(r.length){const e=r[r.length-1].s+r[r.length-1].l;let k=0;while(k<n&&e+k<S.cap&&!S.cells[e+k])k++;if(k===n){for(let i=0;i<n;i++)S.cells[e+i]=fid;return 0}}
+  const g=gaps(),fit=g.find(x=>x.l>=n);
+  if(fit){for(let i=0;i<n;i++)S.cells[fit.s+i]=fid;return 1}
+  let left=n,p=0;for(const x of g){if(!left)break;const t=Math.min(left,x.l);for(let i=0;i<t;i++)S.cells[x.s+i]=fid;left-=t;p++}return p;
+}
+function removeFile(fid){for(let i=0;i<MAX;i++)if(S.cells[i]===fid)S.cells[i]=0;delete S.files[fid];if(S.sel===fid)S.sel=0}
+function analyse(){let extra=0,bloat=0,frag=0;for(const f of Object.values(S.files)){const n=runs(f.id).length;f.frags=n;if(n>1){extra+=n-1;frag++}if(f.bloat)bloat++}const g=gaps();return{extra,bloat,frag,gaps:g.length,free:g.reduce((a,b)=>a+b.l,0),big:g.reduce((m,x)=>Math.max(m,x.l),0)}}
+
+/* ---------- log & feedback ---------- */
+function log(t,c){S.log.unshift({t,c:c||''});S.log.length=Math.min(S.log.length,7);$('log').innerHTML=S.log.map(l=>`<p class="${l.c}">${esc(l.t)}</p>`).join('')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tip(t){$('tip').textContent=t}
+function pop(i,txt,col){S.pops.push({x:(i%COLS+.5)*cs,y:Math.floor(i/COLS)*cs,txt,col:col||'#fff',t:1.2})}
+function flash(fid,col){const c=[];for(let i=0;i<S.cap;i++)if(S.cells[i]===fid)c.push(i);S.fx.push({c,col:col||'#fff',t:.5})}
+
+/* ---------- events ---------- */
+function freeColour(){const u=new Set(Object.values(S.files).map(f=>f.color));return PAL.find(c=>!u.has(c))}
+function install(bloat,quiet){
+  const col=freeColour();if(!col)return bloat?null:update(quiet);
+  const names=new Set(Object.values(S.files).map(f=>f.name));
+  const pool=(bloat?BLOAT:APPS).filter(a=>!names.has(a[0]));if(!pool.length)return bloat?null:update(quiet);
+  const [name,ab]=pick(pool);
+  const n=bloat?rnd(2,4):rnd(3,Math.min(10,5+S.level));
+  const big=largest(),fid=S.nextId++;
+  S.files[fid]={id:fid,name,ab,color:col,bloat,frags:1};
+  const p=allocate(fid,n);
+  if(p<0){delete S.files[fid];if(!quiet)diskFull(name,n);return}
+  S.stats.downloads++;
+  const fr=runs(fid).length;if(fr>1)S.stats.split++;
+  if(quiet)return;
+  flash(fid);
+  if(bloat){log(`Something installed itself: ${name} (${n} blocks).`,'b');beep(180,.15,'sawtooth')}
+  else if(fr>1)log(`Downloaded ${name} (${n} blocks). Largest gap was only ${big}, so it was split into ${fr} fragments.`,'w');
+  else log(`Downloaded ${name} (${n} blocks) into a contiguous gap.`);
+}
+function update(quiet){
+  const legit=Object.values(S.files).filter(f=>!f.bloat&&f.id!==S.drag?.fid);if(!legit.length)return install(false,quiet);
+  const f=pick(legit),n=rnd(1,Math.min(4,1+Math.ceil(S.level/2))),before=runs(f.id).length;
+  const p=allocate(f.id,n);if(p<0){if(!quiet)diskFull(f.name+' update',n);return}
+  S.stats.updates++;const after=runs(f.id).length;if(after>before)S.stats.split++;
+  if(quiet)return;flash(f.id);
+  log(after>before?`Update for ${f.name} (+${n}). No room next to it, so it was saved as a new fragment.`:`Update for ${f.name} (+${n}) fitted right after it.`,after>before?'w':'');
+}
+function uninstall(quiet){
+  const legit=Object.values(S.files).filter(f=>!f.bloat&&f.id!==S.drag?.fid);if(legit.length<4)return install(false,quiet);
+  const f=pick(legit),n=size(f.id);removeFile(f.id);S.stats.deletes++;
+  if(!quiet)log(`User uninstalled ${f.name}, leaving ${n} empty blocks.`);
+}
+function bloatGrow(){const b=Object.values(S.files).filter(f=>f.bloat&&f.id!==S.drag?.fid);if(!b.length)return install(true);const f=pick(b);if(allocate(f.id,1)>=0){flash(f.id,'#f33');log(`${f.name} quietly updated itself (+1).`,'b')}}
+function diskFull(name,n){S.perf-=18;S.stats.full++;S.last='full';S.shake=.45;log(`DISK FULL: could not save ${name} (${n} blocks).`,'b');beep(90,.35,'sawtooth',.06)}
+function randomEvent(){
+  const fill=used()/S.cap,hasB=Object.values(S.files).some(f=>f.bloat);
+  const w=[['dl',fill<.85?3:1.2],['up',3],['del',fill>.6?2.6:.8],['bl',1+S.level*.25],['bg',hasB?1:0]];
+  let t=w.reduce((a,b)=>a+b[1],0)*Math.random();
+  for(const [k,v] of w){if((t-=v)<0){({dl:()=>install(false),up:()=>update(),del:()=>uninstall(),bl:()=>install(true),bg:bloatGrow})[k]();return}}
+}
+function openFile(){
+  const fs=Object.values(S.files).filter(f=>!f.bloat);if(!fs.length)return;
+  const f=pick(fs),r=runs(f.id);if(!r.length)return;
+  const h=Math.round(S.head.pos);let seek=Math.abs(h-r[0].s),extra=0,n=0;
+  const path=[];for(let i=0;i<r.length;i++){if(i){extra+=r[i].s-(r[i-1].s+r[i-1].l)}path.push({to:r[i].s,read:false},{to:r[i].s+r[i].l-1,read:true});n+=r[i].l}
+  S.head.path=path;S.head.file=f.id;
+  const ms=Math.round(3+(seek+extra)*.6+n*.4),ideal=Math.round(3+seek*.6+n*.4);
+  const mult=1+.15*(S.level-1);
+  if(r.length>1){S.perf-=((r.length-1)*2.2+extra*.06)*mult;S.last='frag';S.stats.seek+=extra;log(`Opening ${f.name}: ${r.length} fragments, head jumped ${extra} extra blocks (${ms} ms vs ${ideal} ms if contiguous).`,'w')}
+  else{S.perf=Math.min(100,S.perf+1.5);log(`Opening ${f.name}: contiguous, read in one sweep (${ms} ms).`,'g')}
+  if(r.length>S.stats.worst){S.stats.worst=r.length;S.stats.worstName=f.name}
+}
+
+/* ---------- game flow ---------- */
+function newGame(){
+  S={mode,level:1,score:0,perf:100,cap:MAX,cells:new Array(MAX).fill(0),files:{},nextId:1,left:45,evt:2,open:3.5,
+     head:{pos:0,path:[],file:0},drag:null,sel:0,tap:{t:0,fid:0},log:[],fx:[],pops:[],shake:0,last:'frag',paused:false,over:false,lag:0,acc:0,
+     stats:{split:0,def:0,bloatDel:0,wrong:0,downloads:0,updates:0,deletes:0,full:0,seek:0,worst:0,worstName:''}};
+  for(let i=0;i<10;i++)install(false,true);
+  for(let i=0;i<30;i++){const fl=used()/S.cap,r=Math.random();if(fl<.62||r<.3)install(false,true);else if(r<.65)uninstall(true);else update(true)}
+  install(true,true);
+  for(const k in S.stats)S.stats[k]=k==='worstName'?'':0;
+  $('lagbox').style.display=mode==='hard'?'inline':'none';
+  $('log').innerHTML='';log('Drive mounted. Fragments detected — start defragmenting!','g');
+  ['start','over','lvl','pause'].forEach(o=>$(o).classList.remove('on'));
+  resize();last=performance.now();
+}
+function levelUp(){
+  S.drag=null;S.level++;S.score+=100*(S.level-1);
+  const old=S.cap;S.cap=Math.max(MINCAP,S.cap-COLS);
+  let moved=0,lost=[];
+  if(S.cap<old){
+    const need={};for(let i=S.cap;i<old;i++){const f=S.cells[i];if(f){need[f]=(need[f]||0)+1;S.cells[i]=0}}
+    for(const [fid,n] of Object.entries(need)){const id=+fid;if(allocate(id,n)<0){lost.push(S.files[id].name);removeFile(id);S.perf-=10}else moved++}
+  }
+  S.left=45;S.paused=true;
+  $('lvlT').textContent=`Level ${S.level}`;
+  $('lvlP').textContent=(S.cap<old?`The drive shrank to ${S.cap} blocks. ${moved?moved+' program(s) on the lost row were squeezed into whatever gaps were left — expect new fragments. ':''}${lost.length?'Data lost: '+lost.join(', ')+'. ':''}`:`Capacity is at its minimum (${S.cap} blocks). `)+'Downloads now arrive faster.';
+  $('lvlF').textContent=FACTS[(S.level-2)%FACTS.length];
+  hud(analyse());$('lvl').classList.add('on');beep(660,.12);setTimeout(()=>beep(880,.15),120);
+}
+function gameOver(){
+  S.over=true;S.drag=null;
+  const c={full:'DISK FULL — downloads had nowhere to go, even when split into fragments.',bloat:'BLOATWARE OVERLOAD — unwanted programs ate the drive’s performance.',frag:'FRAGMENTATION — programs were scattered so widely that the read/write head could not keep up.',wrong:'USER ERROR — too many real programs were deleted.'};
+  $('cause').textContent=c[S.last]||c.frag;
+  $('oScore').textContent=S.score;$('oLevel').textContent=S.level;$('oDef').textContent=S.stats.def;$('oBloat').textContent=S.stats.bloatDel;
+  const st=S.stats,li=[
+   `${st.split} download${st.split==1?'':'s'} or update${st.split==1?' was':'s were'} split into fragments because there wasn’t enough contiguous free space.`,
+   `The read/write head travelled <b>${st.seek}</b> extra blocks jumping between fragments — that is wasted access time.`,
+   st.worst>1?`Your most fragmented program was <b>${esc(st.worstName)}</b>, opened in ${st.worst} separate pieces.`:'',
+   `You defragmented ${st.def} program${st.def==1?'':'s'} so they could be read consecutively.`,
+   st.full?`${st.full} save${st.full==1?'':'s'} failed because the disk was full.`:'',
+   st.wrong?`You deleted ${st.wrong} real program${st.wrong==1?'':'s'} by mistake.`:''].filter(Boolean);
+  $('youList').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+  let nb='';if(S.score>best){best=S.score;nb='New best score!';try{localStorage.setItem('defragBest',best)}catch(e){}}
+  $('newbest').textContent=nb;
+  $('over').classList.add('on');$('over').scrollTop=0;beep(140,.6,'sawtooth',.07);
+}
+
+/* ---------- player actions ---------- */
+function deleteFile(fid){
+  const f=S.files[fid];if(!f)return;const n=size(fid),i=S.cells.indexOf(fid);
+  if(i>=0)pop(i,f.bloat?'+30':'-20',f.bloat?'#7f7':'#f66');
+  removeFile(fid);
+  if(f.bloat){S.score+=30;S.stats.bloatDel++;log(`Removed bloatware ${f.name}, freeing ${n} blocks.`,'g');beep(520,.08);setTimeout(()=>beep(780,.1),80)}
+  else{S.score=Math.max(0,S.score-20);S.perf-=12;S.stats.wrong++;S.last='wrong';log(`You deleted ${f.name}. That was a real program the user needed!`,'b');beep(120,.3,'sawtooth')}
+}
+function validStart(st,d){if(st<0||st+d.len>S.cap)return false;for(let i=st;i<st+d.len;i++){const c=S.cells[i];if(c&&!(c===d.fid&&i>=d.a&&i<d.a+d.len))return false}return true}
+function cellAt(x,y){const c=Math.floor(x/cs),r=Math.floor(y/cs);if(c<0||c>=COLS||r<0||r>=ROWS)return -1;return r*COLS+c}
+function target(d){
+  const t=cellAt(d.gx,d.gy);if(t<0)return null;
+  const own=t>=d.a&&t<d.a+d.len;
+  if(S.cells[t]===d.fid&&!own){const r=runs(d.fid).find(x=>t>=x.s&&t<x.s+x.l);const opts=[r.s+r.l,r.s-d.len];for(const o of opts)if(validStart(o,d))return{st:o,ok:true,snap:true}}
+  const st=t-d.grab;return{st,ok:validStart(st,d)};
+}
+function drop(d){
+  const tg=target(d);S.drag=null;
+  if(!tg||!tg.ok||tg.st===d.a){if(tg&&!tg.ok)beep(150,.08);return}
+  const before=runs(d.fid).length,bigB=largest();
+  for(let i=d.a;i<d.a+d.len;i++)S.cells[i]=0;
+  for(let i=tg.st;i<tg.st+d.len;i++)S.cells[i]=d.fid;
+  const after=runs(d.fid).length,f=S.files[d.fid];
+  if(after<before){
+    S.score+=15*(before-after);pop(tg.st,'+'+15*(before-after),'#ff0');beep(600,.07);
+    if(after===1&&!f.bloat){S.score+=50;S.stats.def++;flash(d.fid,'#fff');pop(tg.st,'DEFRAGMENTED +50','#7f7');log(`${f.name} defragmented! Stored contiguously, so it reads in one sweep.`,'g');setTimeout(()=>beep(990,.12),70)}
+    else log(`Joined two fragments of ${f.name}. ${after} left.`);
+  }else if(largest()>bigB){S.score+=5;pop(tg.st,'+5 space','#9cf');log(`Free space consolidated: largest gap now ${largest()} blocks.`)}
+}
+
+/* ---------- input ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cv.addEventListener('pointerdown',e=>{
+  if(!S||S.paused||S.over||S.drag)return;
+  const [x,y]=pt(e),i=cellAt(x,y);if(i<0||i>=S.cap)return;const fid=S.cells[i];
+  if(!fid){S.sel=0;return}
+  const r=runs(fid).find(q=>i>=q.s&&i<q.s+q.l);
+  S.drag={fid,a:r.s,len:r.l,grab:i-r.s,px:x,py:y,gx:x,gy:y,sx:x,sy:y,moved:false,rel:false};
+  cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';
+});
+cv.addEventListener('pointermove',e=>{
+  const d=S?.drag;const [x,y]=pt(e);
+  if(!d){if(S&&!S.over){const i=cellAt(x,y);const f=i>=0&&i<S.cap&&S.files[S.cells[i]];cv.title=f?f.name:''}return}
+  if(d.rel)return;d.px=x;d.py=y;if(Math.hypot(x-d.sx,y-d.sy)>6)d.moved=true;
+});
+function up(e){
+  const d=S?.drag;if(!d||d.rel)return;cv.style.cursor='grab';
+  if(!d.moved){S.drag=null;const now=performance.now(),f=S.files[d.fid];
+    if(S.tap.fid===d.fid&&now-S.tap.t<400){S.tap={t:0,fid:0};deleteFile(d.fid);return}
+    S.tap={t:now,fid:d.fid};S.sel=d.fid;
+    if(f)tip(`${f.name}${f.bloat?' — looks like bloatware!':''} · ${size(f.id)} blocks in ${runs(f.id).length} fragment${runs(f.id).length>1?'s':''}. Double-tap to delete.`);return}
+  if(S.mode==='hard'){d.rel=true}else drop(d);
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{if(S)S.drag=null});
+$('delbtn').onclick=()=>{if(S?.sel&&!S.paused&&!S.over)deleteFile(S.sel)};
+addEventListener('keydown',e=>{if(!S||S.over)return;if(e.key==='p'||e.key==='P'){togglePause()}else if((e.key==='Delete'||e.key==='Backspace')&&S.sel&&!S.paused){e.preventDefault();deleteFile(S.sel)}});
+function togglePause(){if(!S||S.over||$('lvl').classList.contains('on'))return;S.paused=!S.paused;$('pause').classList.toggle('on',S.paused)}
+$('pausebtn').onclick=togglePause;$('resume').onclick=togglePause;
+$('mutebtn').onclick=()=>{muted=!muted;$('mutebtn').style.textDecoration=muted?'line-through':''};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.paused&&!S.over&&S.left>0)togglePause()});
+function setMode(m){mode=m;$('mNormal').setAttribute('aria-pressed',m==='normal');$('mHard').setAttribute('aria-pressed',m==='hard')}
+$('mNormal').onclick=()=>setMode('normal');$('mHard').onclick=()=>setMode('hard');
+function start(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}newGame()}
+$('go').onclick=start;$('again').onclick=start;
+$('menu').onclick=()=>{$('over').classList.remove('on');$('start').classList.add('on');showBest()};
+$('lvlGo').onclick=()=>{$('lvl').classList.remove('on');S.paused=false;S.evt=1.5};
+function showBest(){$('best').textContent=best?`Best score: ${best}`:''}
+showBest();
+
+/* ---------- loop ---------- */
+let last=performance.now(),uiT=0;
+function step(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(S&&!S.paused&&!S.over)tick(dt);
+  if(S)draw(now/1000);
+  requestAnimationFrame(step);
+}
+function tick(dt){
+  const a=analyse(),mult=1+.15*(S.level-1);
+  S.lag=a.extra+Math.max(0,a.gaps-1)*.6+a.bloat*2;
+  // drag ghost
+  const d=S.drag;
+  if(d){
+    if(S.mode==='hard'){const k=Math.max(.025,.4/(1+S.lag*.18)),f=1-Math.pow(1-k,dt*60);d.gx+=(d.px-d.gx)*f;d.gy+=(d.py-d.gy)*f;if(d.rel&&Math.hypot(d.px-d.gx,d.py-d.gy)<2){d.gx=d.px;d.gy=d.py;drop(d)}}
+    else{d.gx=d.px;d.gy=d.py}
+    if(S.drag&&!S.files[S.drag.fid])S.drag=null;
+  }
+  // performance
+  let drain=a.extra*.1*mult+a.bloat*.3*mult;
+  if(!a.extra&&!a.bloat)drain=-1.2;
+  S.perf=Math.min(100,S.perf-drain*dt);
+  if(a.bloat>=a.extra*.5&&a.bloat>1&&drain>0&&S.last!=='full'&&S.last!=='wrong')S.last='bloat';
+  // timers
+  S.left-=dt;S.evt-=dt;S.open-=dt;S.acc+=dt;
+  if(S.acc>=1){S.acc-=1;S.score+=S.level}
+  if(S.evt<=0){randomEvent();S.evt=Math.max(.65,3.1-(S.level-1)*.35)*(.7+Math.random()*.6)}
+  if(S.open<=0&&!S.head.path.length){openFile();S.open=Math.max(1.6,4-(S.level-1)*.3)}
+  // head
+  const h=S.head;
+  if(h.path.length){const w=h.path[0];let sp=(w.read?14:50);if(S.mode==='hard')sp/=1+S.lag*.05;const dir=Math.sign(w.to-h.pos),mv=sp*dt;
+    if(Math.abs(w.to-h.pos)<=mv){h.pos=w.to;h.path.shift();if(!h.path.length)h.file=0}else h.pos+=dir*mv}
+  // fx
+  S.fx=S.fx.filter(f=>(f.t-=dt)>0);S.pops=S.pops.filter(p=>(p.t-=dt)>0);S.shake=Math.max(0,S.shake-dt);
+  if(S.perf<=0){S.perf=0;hud(a);gameOver();return}
+  if(S.left<=0){hud(a);levelUp();return}
+  uiT-=dt;if(uiT<=0){uiT=.2;hud(a)}
+}
+function hud(a){
+  $('hLevel').textContent=S.level;$('hScore').textContent=S.score;$('hTime').textContent=Math.max(0,Math.ceil(S.left))+'s';
+  const p=Math.max(0,Math.round(S.perf));$('hPerf').textContent=p+'%';const b=$('perfbar');b.style.width=p+'%';b.style.background=p>55?'var(--ok)':p>25?'var(--warn)':'var(--accent)';
+  $('hFree').textContent=a.free;$('hGap').textContent=a.big;$('hFrag').textContent=a.frag;$('hCap').textContent=S.cap;
+  $('hLag').textContent=Math.min(99,Math.round(100-100/(1+S.lag*.18)))+'%';
+  $('delbtn').disabled=!S.sel;
+  const fs=Object.values(S.files).sort((x,y)=>x.bloat-y.bloat||x.name.localeCompare(y.name));
+  $('legend').innerHTML=fs.map(f=>`<div class="lg${f.id===S.sel?' sel':''}${f.bloat?' bl':''}"><i style="background:${f.bloat?`repeating-linear-gradient(45deg,${f.color} 0 3px,#222 3px 6px)`:f.color}"></i><span>${esc(f.name)}</span><em class="${f.frags>1?'bad':'good'}">${f.frags>1?f.frags+' frags':'contiguous'}</em></div>`).join('');
+}
+
+/* ---------- drawing ---------- */
+function xy(i){return[(i%COLS)*cs,Math.floor(i/COLS)*cs]}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function draw(t){
+  ctx.save();ctx.clearRect(0,0,W,H);
+  if(S.shake>0)ctx.translate((Math.random()-.5)*10*S.shake,(Math.random()-.5)*10*S.shake);
+  const g=2,d=S.drag,src=i=>d&&i>=d.a&&i<d.a+d.len;
+  ctx.font=`700 ${Math.round(cs*.36)}px Atkinson Hyperlegible, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=0;i<MAX;i++){
+    const [x,y]=xy(i);
+    if(i>=S.cap){ctx.fillStyle='#2a2a33';ctx.fillRect(x+1,y+1,cs-2,cs-2);ctx.strokeStyle='#44444f';ctx.beginPath();for(let k=-cs;k<cs;k+=7){ctx.moveTo(x+k,y+cs);ctx.lineTo(x+k+cs,y)}ctx.save();ctx.beginPath();ctx.rect(x+1,y+1,cs-2,cs-2);ctx.clip();ctx.beginPath();for(let k=-cs;k<cs;k+=7){ctx.moveTo(x+k,y+cs);ctx.lineTo(x+k+cs,y)}ctx.stroke();ctx.restore();continue}
+    const fid=S.cells[i];
+    if(!fid){ctx.fillStyle='#141c2e';ctx.fillRect(x+g,y+g,cs-2*g,cs-2*g);ctx.strokeStyle='#22304a';ctx.strokeRect(x+g+.5,y+g+.5,cs-2*g-1,cs-2*g-1);continue}
+    const f=S.files[fid];if(!f)continue;
+    const joinR=i%COLS<COLS-1&&S.cells[i+1]===fid&&i+1<S.cap,joinL=i%COLS>0&&S.cells[i-1]===fid;
+    ctx.globalAlpha=src(i)?.25:1;
+    ctx.fillStyle=f.color;ctx.fillRect(x+(joinL?0:g),y+g,cs-(joinL?0:g)-(joinR?0:g),cs-2*g);
+    if(f.bloat){ctx.save();ctx.beginPath();ctx.rect(x+g,y+g,cs-2*g,cs-2*g);ctx.clip();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=3;ctx.beginPath();for(let k=-cs;k<cs*2;k+=8){ctx.moveTo(x+k,y+cs);ctx.lineTo(x+k+cs,y)}ctx.stroke();ctx.restore();
+      ctx.strokeStyle=`rgba(255,40,60,${.5+.5*Math.sin(t*6)})`;ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(x+g+1,y+g+1,cs-2*g-2,cs-2*g-2);ctx.setLineDash([]);ctx.lineWidth=1}
+    ctx.fillStyle=f.bloat?'#fff':'rgba(0,0,0,.72)';if(f.bloat){ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(f.ab,x+cs/2,y+cs/2+1);ctx.lineWidth=1}
+    ctx.fillText(f.ab,x+cs/2,y+cs/2+1);
+    ctx.globalAlpha=1;
+    if(fid===S.sel||fid===S.head.file){ctx.strokeStyle=fid===S.sel?'#fff':'rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,cs-2,cs-2);ctx.lineWidth=1}
+  }
+  // fx
+  for(const f of S.fx){ctx.globalAlpha=f.t*1.4;ctx.fillStyle=f.col;for(const i of f.c){const [x,y]=xy(i);ctx.fillRect(x+g,y+g,cs-2*g,cs-2*g)}}ctx.globalAlpha=1;
+  // drop preview + ghost
+  if(d){
+    const tg=target(d);
+    if(tg&&d.moved){for(let i=tg.st;i<tg.st+d.len;i++){if(i<0||i>=MAX)continue;const [x,y]=xy(i);ctx.strokeStyle=tg.ok?'#7f7':'#f55';ctx.lineWidth=3;ctx.strokeRect(x+3,y+3,cs-6,cs-6)}ctx.lineWidth=1}
+    const f=S.files[d.fid];
+    if(f&&d.moved){ctx.globalAlpha=.88;for(let k=0;k<d.len;k++){const x=d.gx-cs/2+(k-d.grab)*cs,y=d.gy-cs/2;ctx.fillStyle=f.color;ctx.fillRect(x+1,y+1,cs-2,cs-2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,cs-2,cs-2);ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillText(f.ab,x+cs/2,y+cs/2+1)}ctx.globalAlpha=1;ctx.lineWidth=1}
+  }
+  // head
+  const hp=Math.max(0,Math.min(S.cap-1,Math.round(S.head.pos))),[hx,hy]=xy(hp);
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(hx+cs/2,hy+cs/2,cs*.48,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=1;ctx.fillStyle='rgba(255,255,255,.9)';ctx.font=`700 ${Math.max(10,Math.round(cs*.26))}px Atkinson Hyperlegible, sans-serif`;
+  ctx.fillText('R/W',hx+cs/2,hy-2>8?hy-2:hy+cs+8);
+  // pops
+  ctx.font=`700 ${Math.round(cs*.42)}px VT323, monospace`;
+  for(const p of S.pops){ctx.globalAlpha=Math.min(1,p.t*1.5);ctx.fillStyle='#000';ctx.fillText(p.txt,p.x+1,p.y-(1.2-p.t)*30+1);ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y-(1.2-p.t)*30)}
+  ctx.globalAlpha=1;ctx.restore();
+}
+requestAnimationFrame(step);
+
+/* ---------- lesson diagrams ---------- */
+function diagram(el,cells,hops){
+  const w=36,s=[];cells.forEach((c,i)=>{s.push(`<rect x="${6+i*39}" y="34" width="${w}" height="36" rx="3" fill="${c==='A'?'#f58231':c==='B'?'#4363d8':c==='C'?'#3cb44b':'#1d2740'}" stroke="#33415e"/>`);if(c==='A')s.push(`<text x="${6+i*39+18}" y="57" fill="#111" font-size="14" font-weight="700" text-anchor="middle">A</text>`)});
+  let p='';hops.forEach(([a,b])=>{const x1=6+a*39+18,x2=6+b*39+18,mx=(x1+x2)/2,h=Math.min(30,8+Math.abs(b-a)*4);p+=`<path d="M${x1} 32 Q${mx} ${32-h} ${x2} 32" fill="none" stroke="#fff" stroke-width="2" marker-end="url(#ah)"/>`});
+  el.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>${s.join('')}${p}`;
+}
+diagram($('dg1'),['A','B','B','.','A','C','C','C','.','.','A','B'],[[0,4],[4,10]]);
+diagram($('dg2'),['A','A','A','B','B','B','C','C','C','.','.','.'],[[0,1],[1,2]]);
+
+}
+</script>
+</body>
+</html>

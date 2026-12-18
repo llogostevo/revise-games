@@ -1,5 +1,15 @@
 [
   {
+    "slug": "defrag-rush",
+    "title": "Defrag Rush",
+    "by": "",
+    "description": "Programs keep downloading, updating and uninstalling, splitting files into fragments across a shrinking hard drive. Drag matching colours back together and delete bloatware to keep the system running, then learn how fragmentation and defragmentation work.",
+    "genre": "Puzzle",
+    "controls": "Mouse or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "array-librarian",
     "title": "The Array Librarian",
     "by": "",
