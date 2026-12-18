@@ -1,5 +1,15 @@
 [
   {
+    "slug": "array-librarian",
+    "title": "The Array Librarian",
+    "by": "",
+    "description": "You're a librarian at a bookshelf, and the only way to fetch, shelve, remove or swap books is to type array code in Python, Java or Lua. Play Infinite, Survival or Level Up mode.",
+    "genre": "Coding puzzle",
+    "controls": "Keyboard",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "cyber-ranger",
     "title": "Cyber Ranger",
     "by": "",

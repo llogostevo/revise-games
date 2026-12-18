@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Array Librarian</title>
+<meta name="claude:search" content="A coding game where you play a librarian facing a bookshelf in first person and fetch, shelve, remove and rearrange books by typing real array code in Python, Java or Lua. Each request slip asks for a task, your code runs against the shelf and the books move. Includes infinite, survival and level-up modes, a cheat sheet and hints. An arrays and lists practice game for computer science students.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=JetBrains+Mono:wght@400;600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120c08;--wall:#1f150f;--wood:#5b3820;--wood2:#7a4c2b;--dark:#2c1b11;--brass:#d8b46a;--paper:#f4ead3;--ink:#2a1c12;--text:#efe4cc;--muted:#a89478;--ok:#8fd18a;--bad:#ff8f7d;--accent:#e9a33d;--code:#16110d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,pre,textarea{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;background:#0d0906;border-bottom:1px solid #2e2016}
+.brand{font:800 21px/1 Fraunces,Georgia,serif;color:var(--brass);letter-spacing:.01em;margin-right:auto}
+.brand small{display:block;font:500 12px/1.3 Figtree,sans-serif;color:var(--muted);letter-spacing:0;margin-top:3px}
+.stats{display:flex;flex-wrap:wrap;gap:6px}
+.stat{background:#1c140e;border:1px solid #33241a;border-radius:10px;padding:4px 12px;text-align:center;min-width:72px}
+.stat b{display:block;font:700 18px/1.2 Fraunces,serif;color:var(--text)}
+.stat span{font-size:12px;color:var(--muted)}
+.stat.hearts b{color:#ff6b6b;letter-spacing:2px}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tbtn{background:#21170f;color:var(--text);border:1px solid #3a2a1d;border-radius:10px;padding:9px 14px;min-height:44px}
+.tbtn:hover{border-color:var(--brass)}
+.back{display:inline-flex;align-items:center;text-decoration:none;color:var(--muted)}
+.tbtn[aria-pressed=true]{background:#3a2a1d;border-color:var(--brass);color:var(--brass)}
+</style>
+<header class="top">
+  <div class="brand">The Array Librarian<small>Fetch, shelve and sort books with code</small></div>
+  <div class="stats">
+    <div class="stat"><b id="sScore">0</b><span>Score</span></div>
+    <div class="stat"><b id="sStreak">0</b><span>Streak</span></div>
+    <div class="stat hearts" id="stLives"><b id="sLives">♥♥♥</b><span>Lives</span></div>
+    <div class="stat" id="stLevel"><b id="sLevel">1</b><span id="sLevelSub">Level</span></div>
+    <div class="stat"><b id="sLang">Python</b><span id="sMode">Infinite</span></div>
+  </div>
+  <div class="tools">
+    <button class="tbtn" id="btnIdx" aria-pressed="true">Index numbers</button>
+    <button class="tbtn" id="btnSheet">Cheat sheet</button>
+    <button class="tbtn" id="btnMenu">Menu</button>
+    <a class="tbtn back" href="/">← Student Games</a>
+  </div>
+</header>
+
+<style>
+.scene{position:relative;height:clamp(330px,46vh,460px);overflow:hidden;background:
+  radial-gradient(ellipse 55% 70% at 22% 0%,rgba(255,196,110,.28),transparent 70%),
+  radial-gradient(ellipse 80% 90% at 50% 40%,#3a2619 0%,#1a110b 75%);perspective:900px}
+.wall{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 120px);opacity:.7}
+.upper{position:absolute;left:50%;transform:translateX(-50%);top:-28px;width:min(980px,104%);height:84px;display:flex;align-items:flex-end;gap:3px;padding:0 30px;filter:blur(1.6px) brightness(.45);border-bottom:18px solid var(--dark)}
+.upper i{display:block;border-radius:2px 2px 0 0}
+.rig{position:absolute;left:50%;bottom:58px;width:min(940px,96%);transform:translateX(-50%) rotateX(5deg);transform-origin:50% 100%;transform-style:preserve-3d}
+.frame{background:linear-gradient(180deg,var(--wood2),var(--wood));padding:16px 18px 0;border-radius:6px 6px 0 0;box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.12)}
+.bay{position:relative;height:clamp(170px,27vh,232px);background:linear-gradient(180deg,#140c07,#24160d 60%,#2d1c11);box-shadow:inset 0 14px 22px rgba(0,0,0,.8),inset 10px 0 18px rgba(0,0,0,.5),inset -10px 0 18px rgba(0,0,0,.5);padding:0 14px;display:flex;align-items:flex-end}
+.books{position:relative;display:flex;align-items:flex-end;gap:3px;height:100%;flex:1}
+.bookend{width:14px;height:58%;background:linear-gradient(90deg,#8d6a37,#c9a45c 40%,#7a5a2c);border-radius:2px 8px 0 0;margin-left:auto;box-shadow:-4px 0 10px rgba(0,0,0,.5)}
+.board{position:relative;height:34px;background:linear-gradient(180deg,#8a5a33,#5b3820 55%,#432817);box-shadow:0 12px 20px rgba(0,0,0,.55)}
+.board::after{content:"";position:absolute;left:14px;right:14px;top:9px;height:17px;border-radius:3px;background:linear-gradient(180deg,#e6c47d,#b58d45);opacity:.9;box-shadow:inset 0 1px 0 #fff3,0 1px 2px #0008}
+.plate{position:absolute;right:20px;top:9px;z-index:1;font:600 11px/17px "JetBrains Mono",monospace;color:#4a3214;opacity:.75}
+.book{position:relative;width:calc(var(--w) * var(--k,1));height:var(--h);flex:none;border-radius:3px 3px 1px 1px;background:
+  linear-gradient(90deg,rgba(0,0,0,.38),rgba(255,255,255,.12) 16%,rgba(255,255,255,0) 38%,rgba(0,0,0,.28)),var(--c);
+  box-shadow:2px 0 4px rgba(0,0,0,.5);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,filter .35s;transform-origin:50% 100%}
+.book::before,.book::after{content:"";position:absolute;left:0;right:0;height:5px;border-top:1px solid rgba(232,196,120,.75);border-bottom:1px solid rgba(232,196,120,.75)}
+.book::before{top:10px}.book::after{bottom:12px}
+.book .tt{position:absolute;inset:22px 0 22px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font:700 13px/1 Fraunces,Georgia,serif;color:#f3e1b5;letter-spacing:.04em;text-shadow:0 1px 0 #0008;white-space:nowrap;overflow:hidden}
+.book .ix{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);z-index:3;font:700 12px/17px "JetBrains Mono",monospace;color:#3a260f;min-width:20px;text-align:center}
+.noidx .book .ix,.noidx .plate{visibility:hidden}
+.book.pulled{transform:translateY(-22px) translateZ(90px) scale(1.07);box-shadow:0 0 0 2px #ffd98c,0 0 34px 8px rgba(255,205,120,.55);z-index:4}
+.book.arriving{animation:drop .75s cubic-bezier(.25,1.4,.4,1)}
+@keyframes drop{from{transform:translateY(-130%) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.book.leaving{position:absolute;bottom:0;animation:fly .65s ease-in forwards;pointer-events:none}
+@keyframes fly{to{transform:translateY(-30px) translateZ(380px) scale(1.5) rotate(6deg);opacity:0}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-50%) translateX(-8px) rotateX(5deg)}40%,80%{transform:translateX(-50%) translateX(8px) rotateX(5deg)}}
+.desk{position:absolute;left:-2%;right:-2%;bottom:0;height:52px;background:linear-gradient(180deg,#3b2415,#21140c);border-top:3px solid #6c4527;box-shadow:0 -12px 30px rgba(0,0,0,.6)}
+@media(max-width:640px){.books{--k:.6;gap:2px}.book .tt{font-size:11px}.bay{padding:0 8px}.frame{padding:12px 10px 0}}
+.vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.mote{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe2a8;opacity:0;animation:mote 9s linear infinite}
+@keyframes mote{10%{opacity:.5}90%{opacity:.3}to{transform:translate(40px,-160px);opacity:0}}
+.toast{position:absolute;left:50%;top:22%;transform:translate(-50%,0);font:800 clamp(26px,5vw,44px)/1 Fraunces,serif;color:var(--brass);text-shadow:0 3px 18px #000;pointer-events:none;opacity:0;white-space:nowrap;z-index:10}
+.toast.show{animation:toast 1.5s ease-out}
+.toast.bad{color:var(--bad)}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,20px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}to{opacity:0;transform:translate(-50%,-30px)}}
+</style>
+<section class="scene" id="scene" aria-label="Bookshelf">
+  <div class="wall"></div>
+  <div class="upper" id="upper"></div>
+  <div class="rig" id="rig">
+    <div class="frame">
+      <div class="bay"><div class="books" id="books"></div><div class="bookend"></div></div>
+    </div>
+    <div class="board"><span class="plate" id="plate"></span></div>
+  </div>
+  <div class="desk"></div>
+  <div class="vign"></div>
+  <div class="toast" id="toast"></div>
+</section>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:16px 18px 28px;max-width:1400px;margin:0 auto}
+@media(max-width:880px){.work{grid-template-columns:minmax(0,1fr)}}
+.slip{position:relative;background:var(--paper);color:var(--ink);border-radius:4px;padding:16px 20px 14px;box-shadow:0 10px 26px rgba(0,0,0,.45);transform:rotate(-.4deg);background-image:repeating-linear-gradient(180deg,transparent 0 27px,rgba(80,110,160,.13) 27px 28px)}
+.slip::before{content:"";position:absolute;left:50%;top:-8px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f07a5c,#9b2b1b);box-shadow:0 2px 3px #0007}
+.sliphead{display:flex;justify-content:space-between;gap:10px;font:600 13px/1.2 Figtree,sans-serif;color:#7a5c3c}
+.stamp{border:2px solid #b2432f;color:#b2432f;border-radius:4px;padding:1px 8px;transform:rotate(3deg);font-weight:700}
+#qText{font:500 clamp(18px,2.2vw,21px)/1.4 Fraunces,Georgia,serif;margin:10px 0 4px}
+#qText b.t{color:#7d2f25}
+#qText code{background:#e7d9b8;border-radius:3px;padding:0 4px;font-size:.85em}
+.ed{margin-top:16px;background:var(--code);border:1px solid #33251a;border-radius:10px;overflow:hidden}
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#0f0b08;border-bottom:1px solid #2a1e15;font-size:13px;color:var(--muted)}
+.edhead b{color:var(--brass);font-family:"JetBrains Mono",monospace;font-weight:600}
+.edbody{display:flex;min-height:190px}
+.gut{margin:0;padding:12px 8px 12px 12px;color:#5e4d3b;text-align:right;user-select:none;font-size:15px;line-height:1.6;overflow:hidden}
+#code{flex:1;background:transparent;color:#f3e7cf;border:0;resize:vertical;padding:12px 12px 12px 6px;font-size:16px;line-height:1.6;min-height:190px;tab-size:4;caret-color:var(--accent);outline:none;white-space:pre;overflow:auto}
+#code::placeholder{color:#5e4d3b}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid #2a1e15;background:#120d0a}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid #3a2a1d;background:#21170f;color:var(--text);font-weight:600}
+.btn:hover{border-color:var(--brass)}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#24160b}
+.btn.go:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:default}
+.panel{background:#0f0b08;border:1px solid #2a1e15;border-radius:10px;overflow:hidden}
+.panel h3{margin:0;padding:9px 12px;font:600 13px/1.2 Figtree,sans-serif;color:var(--muted);border-bottom:1px solid #2a1e15;background:#140f0b}
+#term{padding:12px;min-height:170px;max-height:340px;overflow:auto;font:14px/1.55 "JetBrains Mono",monospace}
+#term div{white-space:pre-wrap;overflow-wrap:anywhere}
+#term .o{color:#f1e6cf}
+#term .o::before{content:"› ";color:#6b5641}
+#term .e{color:var(--bad)}
+#term .ok{color:var(--ok);font-weight:600}
+#term .i{color:var(--muted);font-family:Figtree,sans-serif}
+#term .h{color:var(--brass);font-family:Figtree,sans-serif}
+#term .lbl{color:var(--muted);font-family:Figtree,sans-serif;font-size:13px;margin-top:8px}
+#term pre{margin:6px 0 0;padding:10px;background:#1b140f;border-radius:6px;color:#f3e7cf;font-size:14px;overflow:auto;border-left:3px solid var(--brass)}
+#ctx{margin:0;padding:12px;font-size:13.5px;line-height:1.55;color:#e8dcc4;overflow:auto;max-height:300px}
+#ctx .s{color:#a9d18e}#ctx .c{color:#7d6a55}#ctx .k{color:#e9a33d}
+.right{display:grid;gap:16px;align-content:start}
+.shakeX{animation:shakeX .4s}
+@keyframes shakeX{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+</style>
+<main class="work">
+  <div>
+    <div class="slip" id="slip">
+      <div class="sliphead"><span id="slipNo">Request slip</span><span class="stamp" id="slipTier">Lookups</span></div>
+      <p id="qText">Choose a language and a mode to open the library.</p>
+      <div class="sliphead"><span id="slipPts"></span><span id="slipLvl"></span></div>
+    </div>
+    <div class="ed" id="ed">
+      <div class="edhead"><b id="edFile">main.py</b><span>Ctrl + Enter to run</span></div>
+      <div class="edbody"><pre class="gut" id="gut">1</pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your code"></textarea></div>
+      <div class="acts">
+        <button class="btn go" id="btnRun">Run code</button>
+        <button class="btn go hidden" id="btnNext">Next request</button>
+        <button class="btn" id="btnHint">Hint</button>
+        <button class="btn" id="btnSkip">Show answer</button>
+      </div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="panel"><h3>Output</h3><div id="term"><div class="i">Your program's output appears here.</div></div></div>
+    <div class="panel"><h3 id="ctxTitle">The bookshelf in code</h3><pre id="ctx"></pre></div>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(10,6,3,.82);backdrop-filter:blur(4px);overflow:auto}
+.card{width:min(860px,100%);background:#1a120c;border:1px solid #3a2a1d;border-radius:16px;padding:clamp(18px,4vw,34px);box-shadow:0 30px 80px #000}
+.card h1{font:800 clamp(32px,6vw,50px)/1.05 Fraunces,Georgia,serif;margin:0;color:var(--brass)}
+.card .lede{color:var(--muted);margin:8px 0 22px;max-width:60ch}
+.card h2{font:600 14px/1.2 Figtree,sans-serif;color:var(--muted);margin:18px 0 8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
+.opt{text-align:left;background:#21170f;border:2px solid #3a2a1d;color:var(--text);border-radius:12px;padding:14px 16px;min-height:44px}
+.opt:hover{border-color:#6b5236}
+.opt[aria-pressed=true]{border-color:var(--accent);background:#2c1f13}
+.opt b{display:block;font:700 19px/1.2 Fraunces,serif}
+.opt span{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.opt code{display:inline-block;margin-top:8px;font-size:13px;color:#a9d18e;background:#140e0a;border-radius:5px;padding:3px 7px}
+.opt em{display:block;font-style:normal;color:var(--brass);font-size:13px;margin-top:6px}
+.start{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.start .btn{font-size:17px;padding:12px 26px}
+.big{font:800 64px/1 Fraunces,serif;color:var(--brass);margin:10px 0}
+.sheet{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(440px,100%);background:#140e0a;border-left:1px solid #3a2a1d;box-shadow:-20px 0 50px #000a;overflow:auto;padding:18px}
+.sheet h2{font:700 24px/1.1 Fraunces,serif;margin:0 0 4px;color:var(--brass)}
+.sheet p{color:var(--muted);margin:0 0 12px;font-size:14px}
+.sheet dl{margin:0}
+.sheet dt{font-size:13px;color:var(--muted);margin-top:10px}
+.sheet dd{margin:3px 0 0}
+.sheet pre{margin:0;padding:8px 10px;background:#1f1610;border-radius:6px;font-size:13.5px;color:#f3e7cf;overflow:auto}
+.sheet .x{float:right}
+</style>
+<div class="ov" id="menu">
+  <div class="card">
+    <h1>The Array Librarian</h1>
+    <p class="lede">You're the librarian, standing at the shelf. Every request slip asks you to fetch, shelve, remove or rearrange books, and the only way to touch the shelf is to type the code. The shelf is an array called <code>bookshelf</code>.</p>
+    <h2>Your language</h2>
+    <div class="opts" id="langOpts"></div>
+    <h2>Game mode</h2>
+    <div class="opts" id="modeOpts"></div>
+    <div class="start"><button class="btn go" id="btnStart">Open the library</button><span class="i" style="color:var(--muted);font-size:14px">Tip: Ctrl + Enter runs your code.</span></div>
+  </div>
+</div>
+<div class="ov hidden" id="over">
+  <div class="card" style="text-align:center;max-width:520px">
+    <h1 id="overTitle">Shift's over</h1>
+    <div class="big" id="overScore">0</div>
+    <p class="lede" id="overInfo" style="margin:0 auto 18px"></p>
+    <div class="start" style="justify-content:center"><button class="btn go" id="btnAgain">Play again</button><button class="btn" id="btnOverMenu">Change mode</button></div>
+  </div>
+</div>
+<aside class="sheet hidden" id="sheet" aria-label="Cheat sheet">
+  <button class="btn x" id="btnSheetX">Close</button>
+  <h2 id="sheetTitle">Cheat sheet</h2>
+  <p id="sheetNote"></p>
+  <dl id="sheetList"></dl>
+</aside>
+
+<script>
+/* ===== The Array Librarian: engine (no DOM) =====
+   Transpiles a small, beginner-sized subset of Python / Java / Lua into JS,
+   runs it against a "bookshelf" proxy that behaves like the real language's
+   list (Python list, Java ArrayList, Lua table), then checks the result. */
+
+class GameError extends Error { constructor(m) { super(m); this.gameError = true; } }
+const GE = (m) => new GameError(m);
+
+const JS_RESERVED = new Set(['new','class','function','var','this','default','case','switch','delete','typeof','void','with','yield','let','static','enum','await','implements','package','protected','interface','private','public','instanceof','catch','finally','throw','try','const','debugger','export','import','extends','super','arguments','eval','undefined','NaN','Infinity','null','true','false','do','in','of']);
+const ren = (n) => JS_RESERVED.has(n) ? '$' + n : n;
+
+/* ---------- string helpers used by transpiled code ---------- */
+(function () {
+  const luaSub = function (i, j) {
+    const s = String(this), n = s.length;
+    if (i === undefined) i = 1; if (j === undefined) j = -1;
+    if (i < 0) i = Math.max(n + i + 1, 1); else if (i === 0) i = 1;
+    if (j < 0) j = n + j + 1; else if (j > n) j = n;
+    return i > j ? '' : s.slice(i - 1, j);
+  };
+  const defs = {
+    equals(o) { return o != null && this.valueOf() === String(o); },
+    equalsIgnoreCase(o) { return o != null && this.toLowerCase() === String(o).toLowerCase(); },
+    contains(o) { return this.includes(o); },
+    isEmpty() { return this.length === 0; },
+    __l_upper() { return this.toUpperCase(); },
+    __l_lower() { return this.toLowerCase(); },
+    __l_len() { return this.length; },
+    __l_sub: luaSub,
+  };
+  for (const k in defs) if (!Object.prototype.hasOwnProperty.call(String.prototype, k))
+    Object.defineProperty(String.prototype, k, { value: defs[k], writable: true, configurable: true });
+})();
+
+const isShelf = (v) => v !== null && typeof v === 'object' && v.__isShelf === true;
+
+/* ---------- value formatting per language ---------- */
+function pyType(v) {
+  if (v === null || v === undefined) return 'NoneType';
+  if (typeof v === 'number') return Number.isInteger(v) ? 'int' : 'float';
+  if (typeof v === 'string') return 'str';
+  if (typeof v === 'boolean') return 'bool';
+  if (isShelf(v) || Array.isArray(v)) return 'list';
+  return 'object';
+}
+function pyRepr(v) { return typeof v === 'string' ? "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'" : pyStr(v); }
+function pyStr(v) {
+  if (v === null || v === undefined) return 'None';
+  if (v === true) return 'True'; if (v === false) return 'False';
+  if (isShelf(v)) return '[' + v.__data.map(pyRepr).join(', ') + ']';
+  if (Array.isArray(v)) return '[' + v.map(pyRepr).join(', ') + ']';
+  return String(v);
+}
+function luaType(v) {
+  if (v === null || v === undefined) return 'nil';
+  if (isShelf(v) || Array.isArray(v)) return 'table';
+  return typeof v === 'boolean' ? 'boolean' : typeof v;
+}
+function luaStr(v) {
+  if (v === null || v === undefined) return 'nil';
+  if (isShelf(v) || Array.isArray(v)) return 'table: 0x55d1c2a0';
+  return String(v);
+}
+function javaType(v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'string') return 'String';
+  if (typeof v === 'number') return Number.isInteger(v) ? 'int' : 'double';
+  if (typeof v === 'boolean') return 'boolean';
+  return 'Object';
+}
+function javaStr(v) {
+  if (v === null || v === undefined) return 'null';
+  if (isShelf(v)) return '[' + v.__data.map(javaStr).join(', ') + ']';
+  return String(v);
+}
+
+/* ---------- runtimes ---------- */
+const LOOP_MSG = {
+  python: "RuntimeError: your loop never stopped (over 20,000 steps). Check its stop condition.",
+  java: "Your loop never stopped (over 20,000 steps). Check its condition and that i changes.",
+  lua: "Your loop never stopped (over 20,000 steps). Check its limits and condition.",
+};
+
+function makeRuntime(lang, titles) {
+  const data = titles.slice();
+  const reads = [];
+  const lines = []; let cur = '';
+  let ticks = 0;
+  const R = {
+    data, reads,
+    tick() { if (++ticks > 20000) throw GE(LOOP_MSG[lang]); },
+    read(i) { R.tick(); reads.push(i); },
+    write(s) {
+      const parts = String(s).split('\n');
+      cur += parts[0];
+      for (let k = 1; k < parts.length; k++) { lines.push(cur); cur = parts[k]; }
+      if (lines.length > 400) throw GE('Too much output: over 400 lines printed.');
+    },
+    flush() { const o = lines.slice(); if (cur !== '') o.push(cur); return o; },
+  };
+  R.env = lang === 'python' ? pyRuntime(R) : lang === 'java' ? javaRuntime(R) : luaRuntime(R);
+  return R;
+}
+
+function pyRuntime(R) {
+  const data = R.data;
+  const idx = (k, what) => {
+    let i = Number(k); if (i < 0) i += data.length;
+    if (i < 0 || i >= data.length) throw GE('IndexError: ' + (what || 'list index out of range'));
+    return i;
+  };
+  const intArg = (v, fn) => {
+    if (typeof v !== 'number' || !Number.isInteger(v)) throw GE(`TypeError: ${fn} needs a whole-number index, not ${pyType(v)}`);
+    return v;
+  };
+  const methods = {
+    append(...a) { if (a.length !== 1) throw GE(`TypeError: list.append() takes exactly one argument (${a.length} given)`); R.tick(); data.push(a[0]); return null; },
+    insert(...a) {
+      if (a.length !== 2) throw GE(`TypeError: insert expected 2 arguments, got ${a.length}`);
+      let i = intArg(a[0], 'insert()'); if (i < 0) i = Math.max(0, data.length + i); if (i > data.length) i = data.length;
+      R.tick(); data.splice(i, 0, a[1]); return null;
+    },
+    pop(...a) {
+      if (!data.length) throw GE('IndexError: pop from empty list');
+      R.tick(); if (!a.length) return data.pop();
+      const i = idx(intArg(a[0], 'pop()'), 'pop index out of range'); return data.splice(i, 1)[0];
+    },
+    remove(x) { const i = data.indexOf(x); if (i < 0) throw GE('ValueError: list.remove(x): x not in list'); R.tick(); data.splice(i, 1); return null; },
+    index(x) { const i = data.indexOf(x); if (i < 0) throw GE(`ValueError: ${pyRepr(x)} is not in list`); R.read(i); return i; },
+    count(x) { return data.filter((v) => v === x).length; },
+    clear() { data.length = 0; return null; },
+    reverse() { data.reverse(); return null; },
+    sort() { data.sort(); return null; },
+    copy() { return data.slice(); },
+    extend(arr) { for (const v of iter(arr)) data.push(v); return null; },
+  };
+  const shelf = new Proxy({}, {
+    get(t, p) {
+      if (p === '__isShelf') return true; if (p === '__data') return data;
+      if (typeof p === 'symbol') return undefined;
+      if (Object.prototype.hasOwnProperty.call(methods, p)) return methods[p];
+      if (/^-?\d+$/.test(p)) { const i = idx(p); R.read(i); return data[i]; }
+      if (p === 'toString' || p === 'valueOf') return () => { throw GE("TypeError: you can't use the whole list here. Did you mean bookshelf[i]?"); };
+      if (/^[a-z_]\w*$/.test(p)) throw GE(`AttributeError: 'list' object has no attribute '${p}'`);
+      throw GE('TypeError: list indices must be integers, not str');
+    },
+    set(t, p, v) {
+      if (typeof p === 'string' && /^-?\d+$/.test(p)) { const i = idx(p, 'list assignment index out of range'); R.tick(); data[i] = v; return true; }
+      if (typeof p === 'string' && /^[a-z_]\w*$/.test(p)) throw GE(`AttributeError: 'list' object has no attribute '${p}'`);
+      throw GE('TypeError: list indices must be integers, not str');
+    },
+  });
+  function iter(x) {
+    if (isShelf(x)) { const d = x.__data; return (function* () { for (let i = 0; i < d.length; i++) { if (x === shelf) R.read(i); yield d[i]; } })(); }
+    if (Array.isArray(x)) return x;
+    if (typeof x === 'string') return [...x];
+    if (x && typeof x.next === 'function') return x;
+    throw GE(`TypeError: '${pyType(x)}' object is not iterable`);
+  }
+  const enumerate = (x) => { const it = iter(x); return (function* () { let i = 0; for (const v of it) yield [i++, v]; })(); };
+  return {
+    bookshelf: shelf,
+    print: (...args) => {
+      let sep = ' ', end = '\n'; const vals = [];
+      for (const a of args) {
+        if (a && !isShelf(a) && a.__kw) { if (a.k === 'sep') sep = String(a.v); else if (a.k === 'end') end = String(a.v); }
+        else vals.push(a);
+      }
+      R.tick(); R.write(vals.map(pyStr).join(sep) + end); return null;
+    },
+    len: (x) => {
+      if (isShelf(x)) return x.__data.length;
+      if (typeof x === 'string' || Array.isArray(x)) return x.length;
+      throw GE(`TypeError: object of type '${pyType(x)}' has no len()`);
+    },
+    range: (...a) => {
+      if (!a.length || a.length > 3) throw GE(`TypeError: range expected 1 to 3 arguments, got ${a.length}`);
+      a.forEach((v) => { if (typeof v !== 'number' || !Number.isInteger(v)) throw GE(`TypeError: '${pyType(v)}' object cannot be interpreted as an integer`); });
+      let [s, e, st] = a.length === 1 ? [0, a[0], 1] : [a[0], a[1], a[2] === undefined ? 1 : a[2]];
+      if (st === 0) throw GE('ValueError: range() arg 3 must not be zero');
+      const out = [];
+      for (let i = s; st > 0 ? i < e : i > e; i += st) { out.push(i); if (out.length > 100000) throw GE(LOOP_MSG.python); }
+      return out;
+    },
+    str: pyStr,
+    int: (x) => { const n = parseInt(x, 10); if (isNaN(n)) throw GE(`ValueError: invalid literal for int(): ${pyRepr(x)}`); return n; },
+    enumerate, __enum: enumerate, __iter: iter,
+    __in: (a, b) => {
+      if (isShelf(b)) return b.__data.includes(a);
+      if (typeof b === 'string' || Array.isArray(b)) return b.includes(a);
+      throw GE(`TypeError: argument of type '${pyType(b)}' is not iterable`);
+    },
+    __del: (t, k) => {
+      if (!isShelf(t)) throw GE('TypeError: that object does not support item deletion');
+      if (typeof k !== 'number' || !Number.isInteger(k)) throw GE('TypeError: list indices must be integers');
+      const d = t.__data; let i = k < 0 ? k + d.length : k;
+      if (i < 0 || i >= d.length) throw GE('IndexError: list assignment index out of range');
+      R.tick(); d.splice(i, 1); return null;
+    },
+    __kw: (k, v) => ({ __kw: true, k, v }),
+    __tick: R.tick,
+  };
+}
+
+function makeJavaList(data, R, track) {
+  let mod = 0;
+  const chk = (i, len, incl) => {
+    if (typeof i !== 'number' || !Number.isInteger(i)) throw GE(`error: incompatible types: ${javaType(i)} cannot be converted to int`);
+    if (i < 0 || i > len - (incl ? 0 : 1)) throw GE(`IndexOutOfBoundsException: Index ${i} out of bounds for length ${len}`);
+    return i;
+  };
+  const methods = {
+    get(i) { chk(i, data.length); if (track) R.read(i); else R.tick(); return data[i]; },
+    set(i, v) { chk(i, data.length); R.tick(); const o = data[i]; data[i] = v; mod++; return o; },
+    add(...a) {
+      R.tick();
+      if (a.length === 1) { data.push(a[0]); mod++; return true; }
+      if (a.length === 2) { chk(a[0], data.length, true); data.splice(a[0], 0, a[1]); mod++; return undefined; }
+      throw GE('error: no suitable method found for add(' + a.length + ' values)');
+    },
+    remove(x) {
+      R.tick();
+      if (typeof x === 'number') { chk(x, data.length); mod++; return data.splice(x, 1)[0]; }
+      const i = data.indexOf(x); if (i < 0) return false; data.splice(i, 1); mod++; return true;
+    },
+    size() { return data.length; },
+    indexOf(x) { const i = data.indexOf(x); if (i >= 0 && track) R.read(i); return i; },
+    contains(x) { return data.includes(x); },
+    isEmpty() { return data.length === 0; },
+    clear() { data.length = 0; mod++; },
+  };
+  const list = new Proxy({}, {
+    get(t, p) {
+      if (p === '__isShelf') return true; if (p === '__data') return data;
+      if (p === '__iterate') return function* () {
+        const m0 = mod;
+        for (let i = 0; i < data.length; i++) {
+          if (mod !== m0) throw GE("ConcurrentModificationException: you changed the shelf while a for-each loop was walking along it. Use an index loop instead.");
+          if (track) R.read(i); else R.tick();
+          yield data[i];
+        }
+        if (mod !== m0) throw GE("ConcurrentModificationException: you changed the shelf while a for-each loop was walking along it. Use an index loop instead.");
+      };
+      if (typeof p === 'symbol') return undefined;
+      if (Object.prototype.hasOwnProperty.call(methods, p)) return methods[p];
+      if (p === 'toString' || p === 'valueOf') return () => javaStr(list);
+      if (/^-?\d+$/.test(p)) throw GE('error: array required, but ArrayList<String> found. Read a book with bookshelf.get(i)');
+      if (p === 'length') throw GE('error: cannot find symbol: length. An ArrayList uses bookshelf.size()');
+      throw GE(`error: cannot find symbol: method ${p}() on ArrayList<String>`);
+    },
+    set(t, p) {
+      if (typeof p === 'string' && /^-?\d+$/.test(p)) throw GE('error: array required, but ArrayList<String> found. Change a book with bookshelf.set(i, "Title")');
+      throw GE(`error: cannot assign a value to ${String(p)}`);
+    },
+  });
+  return list;
+}
+
+function javaRuntime(R) {
+  return {
+    bookshelf: makeJavaList(R.data, R, true),
+    __println: (...a) => {
+      if (a.length > 1) throw GE('error: println takes one value. Join values with +, e.g. (i + 1) + " " + book');
+      R.tick(); R.write((a.length ? javaStr(a[0]) : '') + '\n');
+    },
+    __print: (...a) => { if (a.length !== 1) throw GE('error: print takes exactly one value'); R.tick(); R.write(javaStr(a[0])); },
+    __iter: (x) => {
+      if (isShelf(x)) return x.__iterate();
+      if (Array.isArray(x)) return x;
+      throw GE(`error: for-each not applicable to expression type ${javaType(x)}`);
+    },
+    __newList: () => makeJavaList([], R, false),
+    __tick: R.tick,
+  };
+}
+
+function luaRuntime(R) {
+  const data = R.data;
+  const shelf = new Proxy({}, {
+    get(t, p) {
+      if (p === '__isShelf') return true; if (p === '__data') return data;
+      if (typeof p === 'symbol') return undefined;
+      if (p === 'toString' || p === 'valueOf') return () => { throw GE("attempt to use a whole table as a value. Did you mean bookshelf[i]?"); };
+      if (/^-?\d+(\.\d+)?$/.test(p)) {
+        const i = Number(p);
+        if (Number.isInteger(i) && i >= 1 && i <= data.length) { R.read(i - 1); return data[i - 1]; }
+        R.tick(); return null;
+      }
+      return null;
+    },
+    set(t, p, v) {
+      if (typeof p === 'string' && /^-?\d+$/.test(p)) {
+        const i = Number(p); R.tick();
+        if (v === null || v === undefined) {
+          if (i === data.length) { data.pop(); return true; }
+          if (i >= 1 && i < data.length) throw GE('Setting a book to nil in the middle leaves a gap. Use table.remove(bookshelf, i) instead.');
+          return true;
+        }
+        if (i >= 1 && i <= data.length) { data[i - 1] = v; return true; }
+        if (i === data.length + 1) { data.push(v); return true; }
+        if (i === 0) throw GE("bookshelf[0] isn't on the shelf: in Lua the first book is bookshelf[1].");
+        throw GE(`bookshelf[${i}] would leave a gap: the shelf only has ${data.length} books.`);
+      }
+      throw GE('Use number positions on the bookshelf, like bookshelf[1].');
+    },
+  });
+  const tdata = (t, fn) => {
+    if (isShelf(t)) return t.__data;
+    if (Array.isArray(t)) return t;
+    throw GE(`bad argument #1 to '${fn}' (table expected, got ${luaType(t)})`);
+  };
+  const ipairs = (t) => {
+    const d = tdata(t, 'ipairs');
+    const g = (function* () {
+      for (let i = 0; i < d.length; i++) {
+        if (d[i] === null || d[i] === undefined) return;
+        if (t === shelf) R.read(i); else R.tick();
+        yield [i + 1, d[i]];
+      }
+    })();
+    g.__luaIt = true; return g;
+  };
+  return {
+    bookshelf: shelf,
+    print: (...a) => { R.tick(); R.write(a.map(luaStr).join('\t') + '\n'); },
+    len: (x) => {
+      if (isShelf(x)) return x.__data.length;
+      if (Array.isArray(x) || typeof x === 'string') return x.length;
+      throw GE(`attempt to get length of a ${luaType(x)} value`);
+    },
+    __tinsert: (t, ...r) => {
+      const d = tdata(t, 'insert'); R.tick();
+      if (r.length === 1) { d.push(r[0]); return; }
+      if (r.length === 2) {
+        const pos = r[0];
+        if (typeof pos !== 'number' || !Number.isInteger(pos) || pos < 1 || pos > d.length + 1) throw GE(`bad argument #2 to 'insert' (position out of bounds: shelf positions run 1 to ${d.length + 1})`);
+        d.splice(pos - 1, 0, r[1]); return;
+      }
+      throw GE("wrong number of arguments to 'insert'");
+    },
+    __tremove: (t, pos) => {
+      const d = tdata(t, 'remove'); R.tick();
+      if (pos === undefined) return d.length ? d.pop() : null;
+      if (typeof pos !== 'number' || !Number.isInteger(pos) || pos < 1 || pos > d.length + 1) throw GE(`bad argument #2 to 'remove' (position out of bounds: shelf positions run 1 to ${d.length})`);
+      if (pos === d.length + 1) return null;
+      return d.splice(pos - 1, 1)[0];
+    },
+    __tconcat: (t, sep) => tdata(t, 'concat').join(sep === undefined ? '' : sep),
+    __tsort: (t) => { tdata(t, 'sort').sort(); },
+    ipairs, pairs: ipairs,
+    __luaIter: (x) => {
+      if (x && x.__luaIt) return x;
+      if (isShelf(x)) throw GE('attempt to call a table value. Loop with ipairs: for i, book in ipairs(bookshelf) do');
+      throw GE(`attempt to call a ${luaType(x)} value`);
+    },
+    tostring: luaStr,
+    tonumber: (x) => { const n = Number(x); return isNaN(n) ? null : n; },
+    __supper: (s) => String(s).toUpperCase(),
+    __slower: (s) => String(s).toLowerCase(),
+    __ssub: (s, i, j) => String(s).__l_sub(i, j),
+    math: { floor: Math.floor, ceil: Math.ceil, max: Math.max, min: Math.min, abs: Math.abs, huge: Infinity },
+    __newTable: () => [],
+    __tick: R.tick,
+  };
+}
+
+const ENV_NAMES = {
+  python: new Set(Object.keys(pyRuntime({ data: [], tick() {}, read() {}, write() {} }))),
+  lua: new Set(Object.keys(luaRuntime({ data: [], tick() {}, read() {}, write() {} }))),
+};
+
+/* ---------- shared scanning helpers ---------- */
+function stripComment(line, mark) {
+  let q = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; }
+    else if (c === '"' || c === "'") q = c;
+    else if (line.startsWith(mark, i)) return line.slice(0, i);
+  }
+  return line;
+}
+function findHeaderColon(s) {
+  let q = null, d = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") q = c;
+    else if ('([{'.includes(c)) d++;
+    else if (')]}'.includes(c)) d--;
+    else if (c === ':' && d === 0) return i;
+  }
+  return -1;
+}
+
+/* ---------- Python ---------- */
+function pyTokens(s) {
+  const toks = []; let i = 0;
+  while (i < s.length) {
+    const rest = s.slice(i), c = s[i];
+    if (/\s/.test(c)) { const m = /^\s+/.exec(rest); toks.push({ t: 'ws', v: ' ' }); i += m[0].length; continue; }
+    let m = /^([fFrR]{0,2})(["'])/.exec(rest);
+    if (m) {
+      const q = m[2]; let j = i + m[0].length, buf = '';
+      while (j < s.length && s[j] !== q) { if (s[j] === '\\') { buf += s[j] + (s[j + 1] || ''); j += 2; } else buf += s[j++]; }
+      if (j >= s.length) throw GE('SyntaxError: unterminated string literal (a quote is missing)');
+      toks.push({ t: 'str', v: buf, q, f: /f/i.test(m[1]) }); i = j + 1; continue;
+    }
+    if (/[0-9]/.test(c)) { m = /^\d+(\.\d+)?/.exec(rest); toks.push({ t: 'num', v: m[0] }); i += m[0].length; continue; }
+    if (/[A-Za-z_]/.test(c)) { m = /^[A-Za-z_]\w*/.exec(rest); toks.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
+    m = /^(\*\*=|\/\/=|\*\*|\/\/|==|!=|<=|>=|\+=|-=|\*=|\/=|%=|->|[-+*/%<>=()[\]{},.:;!~&|^@])/.exec(rest);
+    if (m) { toks.push({ t: 'op', v: m[0] }); i += m[0].length; continue; }
+    throw GE(`SyntaxError: invalid character '${c}'`);
+  }
+  return toks;
+}
+const PY_ATTR = { upper: 'toUpperCase', lower: 'toLowerCase', startswith: 'startsWith', endswith: 'endsWith', strip: 'trim' };
+const PY_BANNED = ['lambda','def','class','import','from','return','yield','global','nonlocal','try','except','with','assert','raise','async','await'];
+
+function nextNonWs(toks, i) { for (let j = i + 1; j < toks.length; j++) if (toks[j].t !== 'ws') return { tk: toks[j], i: j }; return null; }
+
+function pyFString(tk) {
+  let out = '`', s = tk.v;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '{' && s[i + 1] === '{') { out += '{'; i++; continue; }
+    if (c === '}' && s[i + 1] === '}') { out += '}'; i++; continue; }
+    if (c === '{') {
+      const e = s.indexOf('}', i); if (e < 0) throw GE("SyntaxError: f-string: expecting '}'");
+      const expr = s.slice(i + 1, e);
+      if (findHeaderColon(expr) >= 0) throw GE('SyntaxError: f-string format specs (like :5) are not supported here');
+      out += '${' + pyEmit(pyTokens(expr)) + '}'; i = e; continue;
+    }
+    if (c === '`') { out += '\\`'; continue; }
+    if (c === '$') { out += '\\$'; continue; }
+    if (c === '\\') { out += c + (s[i + 1] || ''); i++; continue; }
+    out += c;
+  }
+  return out + '`';
+}
+
+function popOperand(out) {
+  while (out.length && out[out.length - 1].t === 'ws') out.pop();
+  const parts = [];
+  const primary = () => {
+    const p = out.pop(); if (!p) throw GE("SyntaxError: invalid syntax near 'in'");
+    parts.unshift(p.s);
+    if (p.s === ')' || p.s === ']') {
+      let d = 1;
+      while (d > 0) {
+        const q = out.pop(); if (!q) throw GE('SyntaxError: unbalanced brackets');
+        parts.unshift(q.s);
+        if (q.s === ')' || q.s === ']') d++; else if (q.s === '(' || q.s === '[') d--;
+      }
+      const prev = out[out.length - 1];
+      if (prev && (prev.t === 'id' || prev.t === 'str' || prev.s === ')' || prev.s === ']')) primary();
+    }
+  };
+  primary();
+  while (out.length && out[out.length - 1].s === '.') { parts.unshift(out.pop().s); primary(); }
+  return parts.join('');
+}
+function captureRight(toks, start) {
+  let j = start; while (j < toks.length && toks[j].t === 'ws') j++;
+  const begin = j;
+  const group = (k) => { let d = 0; for (; k < toks.length; k++) { const v = toks[k].v; if (toks[k].t === 'op' && '([{'.includes(v)) d++; if (toks[k].t === 'op' && ')]}'.includes(v)) { d--; if (d === 0) return k + 1; } } throw GE('SyntaxError: unbalanced brackets'); };
+  if (j >= toks.length) throw GE("SyntaxError: 'in' needs something after it");
+  if (toks[j].t === 'op' && toks[j].v === '(') j = group(j); else j++;
+  for (;;) {
+    if (j < toks.length && toks[j].t === 'op' && (toks[j].v === '(' || toks[j].v === '[')) { j = group(j); continue; }
+    if (j + 1 < toks.length && toks[j].t === 'op' && toks[j].v === '.' && toks[j + 1].t === 'id') { j += 2; continue; }
+    break;
+  }
+  return { begin, end: j };
+}
+
+function pyEmit(toks) {
+  const out = []; let depth = 0; const kw = []; let i;
+  const push = (s, t) => out.push({ s, t: t || 'op' });
+  const closeKw = () => { while (kw.length && kw[kw.length - 1] === depth) { kw.pop(); push(')'); } };
+  for (i = 0; i < toks.length; i++) {
+    const tk = toks[i];
+    if (tk.t === 'ws') { push(' ', 'ws'); continue; }
+    if (tk.t === 'str') { push(tk.f ? pyFString(tk) : tk.q + tk.v + tk.q, 'str'); continue; }
+    if (tk.t === 'num') { push(tk.v, 'num'); continue; }
+    if (tk.t === 'id') {
+      const v = tk.v, nx = nextNonWs(toks, i);
+      let prev = null; for (let k = out.length - 1; k >= 0; k--) if (out[k].t !== 'ws') { prev = out[k]; break; }
+      if (prev && prev.s === '.') { push(PY_ATTR[v] || v, 'id'); continue; }
+      if (v === 'True') { push('true', 'id'); continue; }
+      if (v === 'False') { push('false', 'id'); continue; }
+      if (v === 'None') { push('null', 'id'); continue; }
+      if (v === 'and') { push('&&'); continue; }
+      if (v === 'or') { push('||'); continue; }
+      if (v === 'is') { if (nx && nx.tk.v === 'not') { i = nx.i; push('!=='); } else push('==='); continue; }
+      if (v === 'not' && nx && nx.tk.t === 'id' && nx.tk.v === 'in') { i = nx.i; inOp(true); continue; }
+      if (v === 'not') { push('!'); continue; }
+      if (v === 'in') { inOp(false); continue; }
+      if ((v === 'end' || v === 'sep') && depth > 0 && nx && nx.tk.t === 'op' && nx.tk.v === '=') { push(`__kw("${v}", `); kw.push(depth); i = nx.i; continue; }
+      if (PY_BANNED.includes(v)) throw GE(`SyntaxError: '${v}' isn't supported in this game (you won't need it)`);
+      push(ren(v), 'id'); continue;
+    }
+    const v = tk.v;
+    if ('([{'.includes(v)) { depth++; push(v); continue; }
+    if (')]}'.includes(v)) { closeKw(); depth--; push(v); continue; }
+    if (v === ',') { closeKw(); push(v); continue; }
+    if (v === ':') throw GE("SyntaxError: slices like bookshelf[1:3] aren't supported in this game. Use a single index or a loop.");
+    if (v === '//') { push('/'); continue; }
+    if (['!', '&', '|', '~', '^', '@', '->'].includes(v)) throw GE(`SyntaxError: invalid syntax near '${v}'`);
+    push(v);
+  }
+  closeKw();
+  return out.map((p) => p.s).join('');
+
+  function inOp(neg) {
+    const left = popOperand(out);
+    const r = captureRight(toks, i + 1);
+    const right = pyEmit(toks.slice(r.begin, r.end));
+    push(`${neg ? '!' : ''}__in(${left}, ${right})`, 'id');
+    i = r.end - 1;
+  }
+}
+
+function topSplit(toks, isSep) {
+  const parts = [[]]; let d = 0;
+  for (const t of toks) {
+    if (t.t === 'op' && '([{'.includes(t.v)) d++;
+    if (t.t === 'op' && ')]}'.includes(t.v)) d--;
+    if (d === 0 && isSep(t)) { parts.push([]); continue; }
+    parts[parts.length - 1].push(t);
+  }
+  return parts;
+}
+
+function collectAssigned(toks, vars, envNames) {
+  const nw = toks.filter((t) => t.t !== 'ws');
+  let d = 0;
+  nw.forEach((t, k) => {
+    if (t.t === 'op' && '([{'.includes(t.v)) d++;
+    if (t.t === 'op' && ')]}'.includes(t.v)) d--;
+    if (d === 0 && t.t === 'id') {
+      const p = nw[k - 1], n = nw[k + 1];
+      if (p && (p.v === '.' || p.v === ':')) return;
+      if (n && n.t === 'op' && (n.v === '[' || n.v === '(' || n.v === '.')) return;
+      if (!envNames.has(t.v) && !['local', 'nil', 'true', 'false'].includes(t.v)) vars.add(t.v);
+    }
+  });
+}
+
+function pyStatement(s, ctx) {
+  const toks = pyTokens(s);
+  const nw = toks.filter((t) => t.t !== 'ws');
+  if (!nw.length) return '';
+  const first = nw[0].v;
+  if (first === 'pass') return ';';
+  if (first === 'print' && nw[1] && nw[1].t !== 'op') throw GE('SyntaxError: print needs brackets in Python 3, e.g. print(bookshelf[0])');
+  if (first === 'del') {
+    const rest = toks.slice(toks.indexOf(nw[0]) + 1);
+    let d = 0, open = -1;
+    rest.forEach((t, k) => { if (t.t === 'op' && t.v === '[') { if (d === 0) open = k; d++; } if (t.t === 'op' && t.v === ']') d--; });
+    const last = rest.filter((t) => t.t !== 'ws').pop();
+    if (open < 0 || !last || last.v !== ']') throw GE('SyntaxError: use del like this: del bookshelf[2]');
+    const closeIdx = rest.lastIndexOf(last);
+    return `__del(${pyEmit(rest.slice(0, open))}, ${pyEmit(rest.slice(open + 1, closeIdx))});`;
+  }
+  const parts = topSplit(toks, (t) => t.t === 'op' && t.v === '=');
+  if (parts.length > 1) {
+    const rhs = parts.pop();
+    const lhsList = parts;
+    for (const lhs of lhsList) collectAssigned(lhs, ctx.vars, ENV_NAMES.python);
+    const tuple = (tk) => topSplit(tk, (t) => t.t === 'op' && t.v === ',').length > 1;
+    if (lhsList.length === 1 && tuple(lhsList[0])) {
+      return `;[${pyEmit(lhsList[0])}] = [${pyEmit(rhs)}];`;
+    }
+    return lhsList.map((l) => pyEmit(l)).join(' = ') + ' = ' + pyEmit(rhs) + ';';
+  }
+  return pyEmit(toks) + ';';
+}
+
+function pyHeader(kw, rest) {
+  if (kw === 'else') {
+    if (rest.trim()) throw GE("SyntaxError: 'else' doesn't take a condition. Did you mean elif?");
+    return 'else {';
+  }
+  if (kw === 'if' || kw === 'elif' || kw === 'while') {
+    if (!rest.trim()) throw GE(`SyntaxError: '${kw}' needs a condition`);
+    return (kw === 'elif' ? 'else if' : kw) + ' (' + pyEmit(pyTokens(rest)) + ') {' + (kw === 'while' ? ' __tick();' : '');
+  }
+  const toks = pyTokens(rest);
+  const k = toks.findIndex((t) => t.t === 'id' && t.v === 'in');
+  if (k < 0) throw GE("SyntaxError: a for loop needs 'in', e.g. for book in bookshelf:");
+  const names = toks.slice(0, k).filter((t) => t.t === 'id').map((t) => t.v);
+  if (!names.length) throw GE('SyntaxError: a for loop needs a variable name, e.g. for book in bookshelf:');
+  const tgt = names.length > 1 ? `[${names.map(ren).join(', ')}]` : ren(names[0]);
+  return `for (let ${tgt} of __iter(${pyEmit(toks.slice(k + 1))})) { __tick();`;
+}
+
+function transpilePython(src) {
+  const ctx = { vars: new Set() };
+  const lines = src.replace(/\t/g, '    ').split('\n');
+  const out = []; const stack = [0]; let expect = false, lastLine = 0;
+  for (let ln = 0; ln < lines.length; ln++) {
+    const L = ln + 1;
+    try {
+      const raw = stripComment(lines[ln], '#').replace(/\s+$/, '');
+      if (!raw.trim()) continue;
+      const indent = raw.length - raw.trimStart().length; const s = raw.trim();
+      if (expect) {
+        if (indent <= stack[stack.length - 1]) throw GE(`IndentationError: expected an indented block after line ${lastLine}`);
+        stack.push(indent); expect = false;
+      } else {
+        if (indent > stack[stack.length - 1]) throw GE('IndentationError: unexpected indent');
+        while (indent < stack[stack.length - 1]) { stack.pop(); out.push('}'); }
+        if (indent !== stack[stack.length - 1]) throw GE('IndentationError: unindent does not match any outer indentation level');
+      }
+      const km = s.match(/^(if|elif|else|for|while)\b/);
+      if (km) {
+        const c = findHeaderColon(s);
+        if (c < 0) throw GE(`SyntaxError: expected ':' at the end of the ${km[1]} line`);
+        if ((km[1] === 'elif' || km[1] === 'else') && out[out.length - 1] !== '}') throw GE(`SyntaxError: '${km[1]}' has no matching if above it`);
+        out.push(pyHeader(km[1], s.slice(km[0].length, c)));
+        const body = s.slice(c + 1).trim();
+        if (body) { out.push(pyStatement(body, ctx)); out.push('}'); } else { expect = true; lastLine = L; }
+      } else out.push(pyStatement(s, ctx));
+    } catch (e) {
+      if (e.gameError && !/line \d+/.test(e.message)) e.message += ` (line ${L})`;
+      throw e;
+    }
+  }
+  if (expect) throw GE(`IndentationError: expected an indented block after line ${lastLine}`);
+  while (stack.length > 1) { stack.pop(); out.push('}'); }
+  const decl = [...ctx.vars].map(ren);
+  return (decl.length ? 'let ' + decl.join(', ') + ';\n' : '') + out.join('\n');
+}
+
+/* ---------- Lua ---------- */
+function luaTokens(line) {
+  const toks = []; let i = 0;
+  while (i < line.length) {
+    const rest = line.slice(i), c = line[i];
+    if (rest.startsWith('--')) break;
+    if (/\s/.test(c)) { const m = /^\s+/.exec(rest); toks.push({ t: 'ws', v: m[0] }); i += m[0].length; continue; }
+    if (c === '"' || c === "'") {
+      let j = i + 1; while (j < line.length && line[j] !== c) { if (line[j] === '\\') j++; j++; }
+      if (j >= line.length) throw GE('unfinished string (a quote is missing)');
+      toks.push({ t: 'str', v: line.slice(i, j + 1) }); i = j + 1; continue;
+    }
+    let m;
+    if (/[0-9]/.test(c)) { m = /^\d+(\.\d+)?/.exec(rest); toks.push({ t: 'num', v: m[0] }); i += m[0].length; continue; }
+    if (/[A-Za-z_]/.test(c)) { m = /^[A-Za-z_]\w*/.exec(rest); toks.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
+    m = /^(\.\.\.|\.\.|==|~=|<=|>=|\/\/|::|[-+*/%^#&~|<>=(){}[\];:,.])/.exec(rest);
+    if (m) { toks.push({ t: 'op', v: m[0] }); i += m[0].length; continue; }
+    throw GE(`unexpected symbol '${c}'`);
+  }
+  return toks;
+}
+const LUA_TABLE = { insert: '__tinsert', remove: '__tremove', concat: '__tconcat', sort: '__tsort' };
+const LUA_STRING = { len: 'len', upper: '__supper', lower: '__slower', sub: '__ssub' };
+
+function luaConv(toks, ctx) {
+  let out = ''; let depth = 0;
+  const nonWsAfter = (i) => nextNonWs(toks, i);
+  for (let i = 0; i < toks.length; i++) {
+    const tk = toks[i];
+    if (tk.t === 'ws' || tk.t === 'num' || tk.t === 'str') { out += tk.v; continue; }
+    const v = tk.v;
+    if (tk.t === 'id') {
+      let prevV = null; for (let k = i - 1; k >= 0; k--) if (toks[k].t !== 'ws') { prevV = toks[k].v; break; }
+      if (prevV === '.' ) { out += ren(v); continue; }
+      switch (v) {
+        case 'local': {
+          let j = i + 1;
+          for (; j < toks.length; j++) {
+            const t = toks[j];
+            if (t.t === 'ws' || (t.t === 'op' && t.v === ',')) continue;
+            if (t.t === 'id' && t.v !== 'function') { ctx.vars.add(t.v); continue; }
+            break;
+          }
+          if (toks[j] && toks[j].v === 'function') throw GE("functions aren't needed for these requests (not supported here)");
+          continue;
+        }
+        case 'if': out += 'if ('; continue;
+        case 'then': out += ') {'; continue;
+        case 'elseif': out += '} else if ('; continue;
+        case 'else': out += '} else {'; continue;
+        case 'end': out += '}'; continue;
+        case 'while': out += 'while ('; ctx.whileOpen = true; continue;
+        case 'do': if (ctx.whileOpen) { ctx.whileOpen = false; out += ') { __tick();'; } else out += '{'; continue;
+        case 'repeat': out += 'do { __tick();'; continue;
+        case 'until': out += '} while (!('; ctx.untilOpen = true; continue;
+        case 'and': out += '&&'; continue;
+        case 'or': out += '||'; continue;
+        case 'not': out += '!'; continue;
+        case 'nil': out += 'null'; continue;
+        case 'true': case 'false': case 'break': out += v; continue;
+        case 'function': case 'goto': case 'return': throw GE(`'${v}' isn't needed for these requests (not supported here)`);
+        case 'for': {
+          let j = i + 1; while (j < toks.length && !(toks[j].t === 'id' && toks[j].v === 'do')) j++;
+          if (j >= toks.length) throw GE("'do' expected: for loops look like  for i = 1, #bookshelf do");
+          const head = toks.slice(i + 1, j);
+          const eq = head.findIndex((t) => t.t === 'op' && t.v === '=');
+          if (eq >= 0) {
+            const name = head.slice(0, eq).filter((t) => t.t !== 'ws');
+            if (name.length !== 1 || name[0].t !== 'id') throw GE("bad for loop: write  for i = 1, #bookshelf do");
+            const nm = ren(name[0].v);
+            const parts = topSplit(head.slice(eq + 1), (t) => t.t === 'op' && t.v === ',');
+            if (parts.length < 2 || parts.length > 3) throw GE("a numeric for loop needs a start and an end: for i = 1, #bookshelf do");
+            const n = ++ctx.loopN;
+            const A = luaConv(parts[0], ctx), B = luaConv(parts[1], ctx), C = parts[2] ? luaConv(parts[2], ctx) : '1';
+            out += `for (let ${nm} = (${A}), __lim${n} = (${B}), __st${n} = (${C}); __st${n} > 0 ? ${nm} <= __lim${n} : ${nm} >= __lim${n}; ${nm} += __st${n}) { __tick();`;
+          } else {
+            const k = head.findIndex((t) => t.t === 'id' && t.v === 'in');
+            if (k < 0) throw GE("bad for loop: use  for i = 1, #bookshelf do  or  for i, book in ipairs(bookshelf) do");
+            const names = head.slice(0, k).filter((t) => t.t === 'id').map((t) => ren(t.v));
+            out += `for (let [${names.join(', ')}] of __luaIter(${luaConv(head.slice(k + 1), ctx)})) { __tick();`;
+          }
+          i = j; continue;
+        }
+        case 'table': case 'string': {
+          const a = toks[i + 1], b = toks[i + 2];
+          if (a && a.v === '.' && b && b.t === 'id') {
+            const map = v === 'table' ? LUA_TABLE : LUA_STRING;
+            if (!map[b.v]) throw GE(`${v}.${b.v} isn't supported in this game`);
+            out += map[b.v]; i += 2; continue;
+          }
+          out += ren(v); continue;
+        }
+        default: {
+          const nx = nonWsAfter(i);
+          if (depth === 0 && nx && nx.tk.t === 'op' && nx.tk.v === '=' && prevV !== ':' && !ENV_NAMES.lua.has(v)) ctx.vars.add(v);
+          out += ren(v); continue;
+        }
+      }
+    }
+    // operators
+    if (v === '(' || v === '[') depth++;
+    if (v === ')' || v === ']') depth--;
+    if (v === '~=') { out += '!='; continue; }
+    if (v === '..') { out += '+""+'; continue; }
+    if (v === '^') { out += '**'; continue; }
+    if (v === '//') { out += '/'; continue; }
+    if (v === '...') throw GE("'...' isn't supported here");
+    if (v === '#') {
+      const nx = nonWsAfter(i);
+      if (nx && nx.tk.t === 'id') {
+        let j = nx.i + 1;
+        for (;;) {
+          if (toks[j] && toks[j].t === 'op' && toks[j].v === '[') { let d = 0; for (; j < toks.length; j++) { if (toks[j].v === '[') d++; if (toks[j].v === ']') { d--; if (d === 0) { j++; break; } } } continue; }
+          if (toks[j] && toks[j].v === '.' && toks[j + 1] && toks[j + 1].t === 'id') { j += 2; continue; }
+          break;
+        }
+        out += `len(${luaConv(toks.slice(nx.i, j), ctx)})`; i = j - 1; continue;
+      }
+      if (nx && nx.tk.v === '(') { out += 'len'; continue; }
+      throw GE("'#' must go right before a name, like #bookshelf");
+    }
+    if (v === ':') {
+      const nx = nonWsAfter(i);
+      if (!nx || nx.tk.t !== 'id') throw GE("unexpected ':'");
+      out += '.__l_' + nx.tk.v; i = nx.i; continue;
+    }
+    if (v === '{') {
+      const nx = nonWsAfter(i);
+      if (nx && nx.tk.v === '}') { out += '__newTable()'; i = nx.i; continue; }
+      throw GE("table constructors {...} aren't needed: the bookshelf already exists");
+    }
+    if (v === '!' || v === '&' || v === '|' || v === '~') throw GE(`unexpected symbol '${v}'`);
+    out += v;
+  }
+  return out;
+}
+
+function luaLine(toks, ctx) {
+  const nw = toks.filter((t) => t.t !== 'ws');
+  const words = nw.filter((t) => t.t === 'id').map((t) => t.v);
+  if ((words.includes('if') || words.includes('elseif')) && !words.includes('then')) throw GE("'then' expected: if statements look like  if x == 1 then");
+  if (words.includes('while') && !words.includes('do')) throw GE("'do' expected: while loops look like  while x < 5 do");
+  let body = toks;
+  if (nw[0] && nw[0].v === 'local') {
+    body = toks.slice(toks.indexOf(nw[0]) + 1);
+  }
+  const bnw = body.filter((t) => t.t !== 'ws');
+  const kw = ['for', 'if', 'while', 'elseif', 'else', 'until', 'return', 'repeat'];
+  if (bnw.length && !(bnw[0].t === 'id' && kw.includes(bnw[0].v))) {
+    const parts = topSplit(body, (t) => t.t === 'op' && t.v === '=');
+    if (parts.length === 2) {
+      const lhsParts = topSplit(parts[0], (t) => t.t === 'op' && t.v === ',');
+      collectAssigned(parts[0], ctx.vars, ENV_NAMES.lua);
+      if (lhsParts.length > 1) return `;[${luaConv(parts[0], ctx)}] = [${luaConv(parts[1], ctx)}];`;
+      return luaConv(parts[0], ctx) + ' = ' + luaConv(parts[1], ctx) + ';';
+    }
+  }
+  let s = luaConv(toks, ctx);
+  if (ctx.untilOpen) { s += '))'; ctx.untilOpen = false; }
+  return s;
+}
+
+function transpileLua(src) {
+  const ctx = { vars: new Set(), loopN: 0, whileOpen: false, untilOpen: false };
+  const out = [];
+  src.split('\n').forEach((line, ln) => {
+    try {
+      const toks = luaTokens(line);
+      if (!toks.some((t) => t.t !== 'ws')) { out.push(''); return; }
+      out.push(luaLine(toks, ctx));
+    } catch (e) {
+      if (e.gameError && !/line \d+/.test(e.message)) e.message += ` (line ${ln + 1})`;
+      throw e;
+    }
+  });
+  const decl = [...ctx.vars].filter((v) => !ENV_NAMES.lua.has(v)).map(ren);
+  return (decl.length ? 'let ' + decl.join(', ') + ';\n' : '') + out.join('\n');
+}
+
+/* ---------- Java ---------- */
+function matchParen(s, open) {
+  let d = 0;
+  for (let i = open; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return i; } }
+  return -1;
+}
+function findTopChar(s, from, ch) {
+  let d = 0;
+  for (let i = from; i < s.length; i++) {
+    const c = s[i];
+    if (c === '(' || c === '[' || c === '{') d++; else if (c === ')' || c === ']' || c === '}') d--;
+    else if (c === ch && d === 0) return i;
+  }
+  return -1;
+}
+function javaLoops(s) {
+  let out = '', i = 0; const re = /\b(for|while)\s*\(/g; let m;
+  while ((m = re.exec(s))) {
+    const start = m.index, open = re.lastIndex - 1;
+    const close = matchParen(s, open);
+    if (close < 0) throw GE("error: ')' expected. Check the brackets in your loop");
+    let header = s.slice(open + 1, close);
+    if (m[1] === 'for') {
+      const colon = header.includes(';') ? -1 : findTopChar(header, 0, ':');
+      if (colon >= 0) {
+        const left = header.slice(0, colon).trim(), right = header.slice(colon + 1).trim();
+        const vm = left.match(/^(?:final\s+)?[\w<>[\]]+\s+([A-Za-z_]\w*)$/);
+        if (!vm) throw GE('error: for-each loops need a type and a name, e.g. for (String book : bookshelf)');
+        header = `let ${vm[1]} of __iter(${right})`;
+      } else if (header.split(';').length !== 3) {
+        throw GE('error: a for loop needs three parts, e.g. for (int i = 0; i < bookshelf.size(); i++)');
+      }
+    }
+    out += s.slice(i, start) + m[1] + ' (' + header + ')';
+    let j = close + 1; while (j < s.length && /\s/.test(s[j])) j++;
+    if (s[j] === '{') { out += ' { __tick();'; i = j + 1; }
+    else if (s[j] === ';' || /^(for|while|if|do)\b/.test(s.slice(j))) { i = close + 1; }
+    else {
+      const end = findTopChar(s, j, ';');
+      if (end < 0) throw GE("error: ';' expected");
+      out += ' { __tick(); ' + s.slice(j, end + 1) + ' }'; i = end + 1;
+    }
+    re.lastIndex = i;
+  }
+  return out + s.slice(i);
+}
+function transpileJava(src) {
+  const strs = [];
+  let s = src.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, (x) => { strs.push(x); return `__S${strs.length - 1}__`; });
+  s = s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, '');
+  if (/["']/.test(s)) throw GE('error: unclosed string literal. Check your quotes');
+  s.split('\n').forEach((line, k) => {
+    const t = line.trim(); if (!t) return;
+    if (/[;{}]$/.test(t)) return;
+    if (/^(for|if|while|else|do|switch|try)\b/.test(t) || /^}\s*else\b/.test(t)) return;
+    if (/[,+\-*/%&|(=<>!?:]$/.test(t) || /^[.+\-*/&|?:]/.test(t)) return;
+    throw GE(`error: ';' expected at the end of line ${k + 1}`);
+  });
+  if (/\bSystem\s*\.\s*out\s*\.\s*printf\b/.test(s)) throw GE("printf isn't supported here. Use System.out.println");
+  s = s.replace(/\bSystem\s*\.\s*out\s*\.\s*println\s*\(/g, '__println(')
+       .replace(/\bSystem\s*\.\s*out\s*\.\s*print\s*\(/g, '__print(')
+       .replace(/\bnew\s+ArrayList\s*<[^>]*>\s*\(\s*\)/g, '__newList()');
+  s = javaLoops(s);
+  s = s.replace(/\b(?:final\s+)?(?:ArrayList|List)\s*<[^>]*>\s+([A-Za-z_]\w*)\s*(?==)/g, 'let $1 ')
+       .replace(/\(\s*(?:int|double|String|long)\s*\)\s*/g, '')
+       .replace(/\b(?:final\s+)?(?:int|double|float|long|short|byte|char|boolean|String|var|Integer|Double|Boolean)(?:\s*\[\s*\])?\s+([A-Za-z_]\w*)\s*(?=[=;,])/g, 'let $1 ')
+       .replace(/\.length\s*\(\s*\)/g, '.length')
+       .replace(/\b(?:String\s*\.\s*valueOf|Integer\s*\.\s*toString)\s*\(/g, 'String(')
+       .replace(/\bInteger\s*\.\s*parseInt\s*\(/g, 'parseInt(');
+  return s.replace(/__S(\d+)__/g, (_, n) => strs[+n]);
+}
+
+/* ---------- run + error mapping ---------- */
+const TRANSPILE = { python: transpilePython, java: transpileJava, lua: transpileLua };
+
+function mapError(lang, e) {
+  if (e && e.gameError) return e.message;
+  const m = String((e && e.message) || e);
+  if (e instanceof RangeError) return LOOP_MSG[lang];
+  if (e instanceof ReferenceError) {
+    const n = ((m.match(/^(\S+) is not defined/) || [])[1] || '?').replace(/^\$/, '');
+    if (lang === 'python') return `NameError: name '${n}' is not defined (names are case-sensitive)`;
+    if (lang === 'java') return `error: cannot find symbol: ${n}. Did you declare it with a type, e.g. int ${n} = 0; ?`;
+    return `attempt to use '${n}', which is nil (check the spelling: Lua is case-sensitive)`;
+  }
+  if (e instanceof TypeError) {
+    let mm;
+    if ((mm = m.match(/(\S+) is not a function/))) {
+      const name = mm[1].split('.').pop().replace(/^__l_/, '');
+      if (lang === 'python') return `TypeError: '${name}' is not something you can call. Check the spelling (try the cheat sheet)`;
+      if (lang === 'java') return `error: cannot find symbol: method ${name}()`;
+      return `attempt to call a nil value (field '${name}'). Check the spelling (try the cheat sheet)`;
+    }
+    if (/is not iterable/.test(m)) {
+      if (lang === 'lua') return 'attempt to call a table value. Loop with ipairs: for i, book in ipairs(bookshelf) do';
+      if (lang === 'java') return 'error: for-each not applicable to expression type';
+      return 'TypeError: that object is not iterable';
+    }
+    if ((mm = m.match(/Cannot read propert(?:y|ies) of (null|undefined)(?: \(reading '([^']*)'\))?/))) {
+      if (lang === 'python') return "TypeError: 'NoneType' object is not subscriptable (something is None)";
+      if (lang === 'java') return 'NullPointerException: something you used is null';
+      return 'attempt to index a nil value';
+    }
+    if (/Assignment to constant/.test(m)) return 'You tried to change a value that cannot be changed.';
+    return (lang === 'python' ? 'TypeError: ' : 'error: ') + m;
+  }
+  if (e instanceof SyntaxError) {
+    if (/already been declared/.test(m)) {
+      const n = (m.match(/'([^']+)'/) || [])[1] || '';
+      return lang === 'java' ? `error: variable ${n} is already defined` : `SyntaxError: ${n} is defined twice`;
+    }
+    const eof = /end of input/.test(m);
+    if (lang === 'python') return eof ? 'SyntaxError: unexpected end of code. Is a bracket or quote not closed?' : 'SyntaxError: invalid syntax. Check brackets, quotes and colons';
+    if (lang === 'java') return eof ? 'error: reached end of file while parsing. Is a } or ) missing?' : 'error: illegal start of expression. Check brackets, quotes and semicolons';
+    if (eof) return "'end' expected: every if, for and while block needs an end";
+    if (/Unexpected token '}'/.test(m)) return "'end' with no matching if / for / while (or a missing 'then' / 'do')";
+    return "syntax error. Check brackets, quotes, 'then', 'do' and 'end'";
+  }
+  return String(m);
+}
+
+function braceBalance(js) {
+  let b = 0, q = null;
+  for (let i = 0; i < js.length; i++) {
+    const c = js[i];
+    if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') q = c;
+    else if (c === '{') b++; else if (c === '}') b--;
+  }
+  return b;
+}
+function execute(lang, code, titles) {
+  const R = makeRuntime(lang, titles);
+  const base = { out: [], shelf: R.data, reads: R.reads };
+  if (/[“”‘’]/.test(code)) return { ...base, error: 'Curly quotes “ ” aren\'t allowed in code. Use straight quotes "' };
+  let js;
+  try { js = TRANSPILE[lang](code); } catch (e) { return { ...base, error: mapError(lang, e) }; }
+  const bal = braceBalance(js);
+  if (bal !== 0) {
+    const msg = bal > 0
+      ? { python: 'SyntaxError: unexpected end of code. Is a bracket or quote not closed?', java: 'error: reached end of file while parsing. Is a } missing?', lua: "'end' expected: every if, for and while block needs its own end" }
+      : { python: 'SyntaxError: invalid syntax. Check your brackets', java: "error: class, interface, or enum expected. There's an extra }", lua: "'end' with no matching if / for / while (or a missing 'then' / 'do')" };
+    return { ...base, error: msg[lang], js };
+  }
+  const names = Object.keys(R.env);
+  let fn;
+  try { fn = new Function(...names, '"use strict";\n' + js); } catch (e) { return { ...base, error: mapError(lang, e), js }; }
+  try { fn(...names.map((n) => R.env[n])); }
+  catch (e) { return { ...base, out: R.flush(), shelf: R.data.slice(), error: mapError(lang, e), js }; }
+  return { out: R.flush(), shelf: R.data.slice(), reads: R.reads, js };
+}
+
+/* ---------- questions ---------- */
+const POOL = ['Emma','Dracula','Hamlet','Beowulf','Frankenstein','Ivanhoe','Persuasion','Middlemarch','Kidnapped','Heidi','Walden','Candide','Macbeth','Othello','Odyssey','Iliad','Matilda','Coraline','Holes','Wonder','Dune','Ulysses','Pinocchio','Bambi','Rebecca','Atonement','Beloved','Siddhartha','Utopia','Arcadia'];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const ord = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const fresh = (shelf, avoid = []) => pick(POOL.filter((t) => !shelf.includes(t) && !avoid.includes(t)));
+const T = (t) => `<b class="t">"${t}"</b>`;
+const LANG_HINT = {
+  index: { python: 'Python counts from 0: the 1st book is bookshelf[0].', java: 'Java counts from 0: the 1st book is bookshelf.get(0).', lua: 'Lua counts from 1: the 1st book is bookshelf[1].' },
+  last: { python: 'bookshelf[-1] is the last item (or use len(bookshelf) - 1 as the index).', java: 'The last index is bookshelf.size() - 1.', lua: '#bookshelf is the number of books, which is also the last position.' },
+  length: { python: 'len(bookshelf) gives the number of books.', java: 'bookshelf.size() gives the number of books.', lua: '#bookshelf gives the number of books.' },
+  append: { python: 'list.append(item) adds to the end.', java: 'list.add(item) adds to the end.', lua: 'table.insert(list, item) adds to the end.' },
+  insert: { python: 'list.insert(index, item) slots a book in. Remember: index = position - 1.', java: 'list.add(index, item) slots a book in. Remember: index = position - 1.', lua: 'table.insert(list, position, item) slots a book in.' },
+  replace: { python: 'Assign to an index: bookshelf[i] = "Title"', java: 'bookshelf.set(i, "Title") swaps the book at index i.', lua: 'Assign to a position: bookshelf[i] = "Title"' },
+  removeLast: { python: 'bookshelf.pop() takes the last book off.', java: 'bookshelf.remove(bookshelf.size() - 1) takes the last book off.', lua: 'table.remove(bookshelf) takes the last book off.' },
+  removeAt: { python: 'bookshelf.pop(i) or del bookshelf[i] removes the book at index i.', java: 'bookshelf.remove(i) removes the book at index i.', lua: 'table.remove(bookshelf, i) removes the book at position i.' },
+  removeVal: { python: 'bookshelf.remove("Title") removes a book by name.', java: 'bookshelf.remove("Title") removes a book by name.', lua: 'Lua has no remove-by-name: loop to find its position, then table.remove(bookshelf, i).' },
+  loop: { python: 'for book in bookshelf:  then indent the print underneath.', java: 'for (String book : bookshelf) { ... }', lua: 'for i = 1, #bookshelf do ... end' },
+  reverse: { python: 'range(len(bookshelf) - 1, -1, -1) counts down to 0.', java: 'for (int i = bookshelf.size() - 1; i >= 0; i--)', lua: 'for i = #bookshelf, 1, -1 do counts down.' },
+  strlen: { python: 'len(book) gives the number of letters in a title.', java: 'book.length() gives the number of letters in a title.', lua: '#book gives the number of letters in a title.' },
+  numbered: { python: 'Loop over the indexes with range(len(bookshelf)) and print(i + 1, bookshelf[i]).', java: 'Use an index loop and println((i + 1) + " " + bookshelf.get(i)).', lua: 'for i = 1, #bookshelf do print(i, bookshelf[i]) end: Lua positions already start at 1.' },
+  swap: { python: 'Keep one book in a temporary variable while you move the other (or use a, b = b, a).', java: 'Keep one book in a String temp variable, then use set() twice.', lua: 'Keep one book in a local temp variable (or use a, b = b, a).' },
+  move: { python: 'Take it off with pop() and keep it in a variable, then append it.', java: 'remove(index) gives you back the book: keep it in a variable, then add() it.', lua: 'table.remove() gives you back the book: keep it in a local, then table.insert() it.' },
+  count: { python: 'Start count = 0 before the loop and add 1 each time a title matches.', java: 'Start int count = 0; before the loop and count++ each time a title matches.', lua: 'Start local count = 0 before the loop and add 1 each time a title matches.' },
+  find: { python: 'bookshelf.index("Title") gives its index, so add 1 for the position.', java: 'bookshelf.indexOf("Title") gives its index, so add 1 for the position.', lua: 'Loop with an if to find where bookshelf[i] == "Title", then print i.' },
+};
+
+const TEMPLATES = [
+  { id: 'nth', tier: 1, ok: (s) => s.length >= 1, make(s) {
+    const n = rint(1, s.length), t = s[n - 1];
+    return { text: `A student asks for the <b>${ord(n)}</b> book on the shelf. Get it and print its title.`, out: [t], forbid: [t], hint: 'index',
+      answer: { python: `print(bookshelf[${n - 1}])`, java: `System.out.println(bookshelf.get(${n - 1}));`, lua: `print(bookshelf[${n}])` } };
+  } },
+  { id: 'last', tier: 1, ok: (s) => s.length >= 2, make(s) {
+    const t = s[s.length - 1];
+    return { text: 'Someone wants whatever is at the <b>very end</b> of the shelf. Get the last book and print its title.', out: [t], forbid: [t], hint: 'last',
+      answer: { python: 'print(bookshelf[-1])', java: 'System.out.println(bookshelf.get(bookshelf.size() - 1));', lua: 'print(bookshelf[#bookshelf])' } };
+  } },
+  { id: 'count', tier: 1, ok: () => true, make(s) {
+    return { text: 'Stock check! Print <b>how many books</b> are on the shelf.', out: [String(s.length)], hint: 'length',
+      answer: { python: 'print(len(bookshelf))', java: 'System.out.println(bookshelf.size());', lua: 'print(#bookshelf)' } };
+  } },
+  { id: 'append', tier: 1, ok: (s) => s.length <= 8, make(s) {
+    const t = fresh(s);
+    return { text: `A returned book, ${T(t)}, needs shelving. Put it at the <b>end</b> of the bookshelf.`, shelf: [...s, t], hint: 'append',
+      answer: { python: `bookshelf.append("${t}")`, java: `bookshelf.add("${t}");`, lua: `table.insert(bookshelf, "${t}")` } };
+  } },
+  { id: 'insertStart', tier: 2, ok: (s) => s.length <= 8, make(s) {
+    const t = fresh(s);
+    return { text: `${T(t)} is this week's featured book. Put it at the <b>very start</b> of the shelf.`, shelf: [t, ...s], hint: 'insert',
+      answer: { python: `bookshelf.insert(0, "${t}")`, java: `bookshelf.add(0, "${t}");`, lua: `table.insert(bookshelf, 1, "${t}")` } };
+  } },
+  { id: 'insertAt', tier: 2, ok: (s) => s.length <= 8 && s.length >= 2, make(s) {
+    const t = fresh(s), n = rint(2, s.length); const r = s.slice(); r.splice(n - 1, 0, t);
+    return { text: `Slot ${T(t)} in so it becomes the <b>${ord(n)}</b> book on the shelf.`, shelf: r, hint: 'insert',
+      answer: { python: `bookshelf.insert(${n - 1}, "${t}")`, java: `bookshelf.add(${n - 1}, "${t}");`, lua: `table.insert(bookshelf, ${n}, "${t}")` } };
+  } },
+  { id: 'replace', tier: 2, ok: () => true, make(s) {
+    const t = fresh(s), n = rint(1, s.length); const r = s.slice(); r[n - 1] = t;
+    return { text: `The <b>${ord(n)}</b> book has a torn spine. Replace it with a fresh copy of ${T(t)}.`, shelf: r, hint: 'replace',
+      answer: { python: `bookshelf[${n - 1}] = "${t}"`, java: `bookshelf.set(${n - 1}, "${t}");`, lua: `bookshelf[${n}] = "${t}"` } };
+  } },
+  { id: 'removeLast', tier: 2, ok: (s) => s.length >= 5, make(s) {
+    return { text: 'The <b>last</b> book on the shelf is overdue for repair. Take it off the shelf.', shelf: s.slice(0, -1), hint: 'removeLast',
+      answer: { python: 'bookshelf.pop()', java: 'bookshelf.remove(bookshelf.size() - 1);', lua: 'table.remove(bookshelf)' } };
+  } },
+  { id: 'removeAt', tier: 2, ok: (s) => s.length >= 5, make(s) {
+    const n = rint(1, s.length - 1); const r = s.slice(); r.splice(n - 1, 1);
+    return { text: `A reader has borrowed the <b>${ord(n)}</b> book. Take it off the shelf (the rest slide along).`, shelf: r, hint: 'removeAt',
+      answer: { python: `bookshelf.pop(${n - 1})`, java: `bookshelf.remove(${n - 1});`, lua: `table.remove(bookshelf, ${n})` } };
+  } },
+  { id: 'removeVal', tier: 2, ok: (s) => s.length >= 5, make(s) {
+    const t = pick(s); const r = s.filter((x) => x !== t);
+    return { text: `${T(t)} has been reserved. Find it and remove it from the shelf, <b>using its title</b>.`, shelf: r, hint: 'removeVal',
+      answer: { python: `bookshelf.remove("${t}")`, java: `bookshelf.remove("${t}");`,
+        lua: `for i = 1, #bookshelf do\n    if bookshelf[i] == "${t}" then\n        table.remove(bookshelf, i)\n        break\n    end\nend` } };
+  } },
+  { id: 'printAll', tier: 3, ok: () => true, make(s) {
+    return { text: 'Read out the whole shelf: print <b>every book</b>, one per line, from first to last.', out: s.slice(), loop: true, hint: 'loop',
+      answer: { python: 'for book in bookshelf:\n    print(book)', java: 'for (String book : bookshelf) {\n    System.out.println(book);\n}', lua: 'for i = 1, #bookshelf do\n    print(bookshelf[i])\nend' } };
+  } },
+  { id: 'printRev', tier: 3, ok: () => true, make(s) {
+    return { text: 'Stock-take starts at the far end. Print every book <b>in reverse order</b>, last book first.', out: s.slice().reverse(), loop: true, hint: 'reverse',
+      answer: { python: 'for i in range(len(bookshelf) - 1, -1, -1):\n    print(bookshelf[i])', java: 'for (int i = bookshelf.size() - 1; i >= 0; i--) {\n    System.out.println(bookshelf.get(i));\n}', lua: 'for i = #bookshelf, 1, -1 do\n    print(bookshelf[i])\nend' } };
+  } },
+  { id: 'printLong', tier: 3, ok: (s) => new Set(s.map((t) => t.length)).size >= 2, make(s) {
+    const ls = [...new Set(s.map((t) => t.length))].sort((a, b) => a - b); const n = pick(ls.slice(0, -1));
+    return { text: `A reader wants a long read. Print only the books whose titles have <b>more than ${n} letters</b>, in shelf order.`, out: s.filter((t) => t.length > n), loop: true, hint: 'strlen',
+      answer: { python: `for book in bookshelf:\n    if len(book) > ${n}:\n        print(book)`, java: `for (String book : bookshelf) {\n    if (book.length() > ${n}) {\n        System.out.println(book);\n    }\n}`, lua: `for i, book in ipairs(bookshelf) do\n    if #book > ${n} then\n        print(book)\n    end\nend` } };
+  } },
+  { id: 'numbered', tier: 3, ok: () => true, make(s) {
+    return { text: `Make a catalogue: print each book with its <b>position number</b> (starting at 1), like <code>1 ${s[0]}</code>.`, out: s.map((t, i) => `${i + 1} ${t}`), loop: true, hint: 'numbered',
+      answer: { python: 'for i in range(len(bookshelf)):\n    print(i + 1, bookshelf[i])', java: 'for (int i = 0; i < bookshelf.size(); i++) {\n    System.out.println((i + 1) + " " + bookshelf.get(i));\n}', lua: 'for i = 1, #bookshelf do\n    print(i, bookshelf[i])\nend' } };
+  } },
+  { id: 'swapEnds', tier: 4, ok: (s) => s.length >= 2 && s[0] !== s[s.length - 1], make(s) {
+    const r = s.slice(); [r[0], r[r.length - 1]] = [r[r.length - 1], r[0]];
+    return { text: 'The first and last books were shelved the wrong way round. <b>Swap the first and last books</b>.', shelf: r, forbid: [s[0], s[s.length - 1]], hint: 'swap',
+      answer: { python: 'temp = bookshelf[0]\nbookshelf[0] = bookshelf[-1]\nbookshelf[-1] = temp', java: 'String temp = bookshelf.get(0);\nbookshelf.set(0, bookshelf.get(bookshelf.size() - 1));\nbookshelf.set(bookshelf.size() - 1, temp);', lua: 'local temp = bookshelf[1]\nbookshelf[1] = bookshelf[#bookshelf]\nbookshelf[#bookshelf] = temp' } };
+  } },
+  { id: 'swapPair', tier: 4, ok: (s) => s.length >= 3, make(s) {
+    const n = rint(1, s.length - 1); const r = s.slice(); [r[n - 1], r[n]] = [r[n], r[n - 1]];
+    return { text: `The <b>${ord(n)}</b> and <b>${ord(n + 1)}</b> books are out of order. Swap them.`, shelf: r, forbid: [s[n - 1], s[n]], hint: 'swap',
+      answer: { python: `bookshelf[${n - 1}], bookshelf[${n}] = bookshelf[${n}], bookshelf[${n - 1}]`, java: `String temp = bookshelf.get(${n - 1});\nbookshelf.set(${n - 1}, bookshelf.get(${n}));\nbookshelf.set(${n}, temp);`, lua: `bookshelf[${n}], bookshelf[${n + 1}] = bookshelf[${n + 1}], bookshelf[${n}]` } };
+  } },
+  { id: 'moveEnd', tier: 4, ok: (s) => s.length >= 3, make(s) {
+    const n = rint(1, s.length - 1); const r = s.slice(); const [b] = r.splice(n - 1, 1); r.push(b);
+    return { text: `Move the <b>${ord(n)}</b> book to the <b>end</b> of the shelf, without typing its title.`, shelf: r, forbid: [s[n - 1]], hint: 'move',
+      answer: { python: `book = bookshelf.pop(${n - 1})\nbookshelf.append(book)`, java: `String book = bookshelf.remove(${n - 1});\nbookshelf.add(book);`, lua: `local book = table.remove(bookshelf, ${n})\ntable.insert(bookshelf, book)` } };
+  } },
+  { id: 'countLong', tier: 4, ok: (s) => new Set(s.map((t) => t.length)).size >= 2, make(s) {
+    const ls = [...new Set(s.map((t) => t.length))].sort((a, b) => a - b); const n = pick(ls.slice(0, -1));
+    return { text: `Count how many books have titles with <b>more than ${n} letters</b>, then print the count.`, out: [String(s.filter((t) => t.length > n).length)], loop: true, hint: 'count',
+      answer: { python: `count = 0\nfor book in bookshelf:\n    if len(book) > ${n}:\n        count = count + 1\nprint(count)`, java: `int count = 0;\nfor (String book : bookshelf) {\n    if (book.length() > ${n}) {\n        count++;\n    }\n}\nSystem.out.println(count);`, lua: `local count = 0\nfor i, book in ipairs(bookshelf) do\n    if #book > ${n} then\n        count = count + 1\n    end\nend\nprint(count)` } };
+  } },
+  { id: 'find', tier: 4, ok: (s) => s.length >= 3, make(s) {
+    const n = rint(2, s.length), t = s[n - 1];
+    return { text: `Where is ${T(t)}? Print its <b>position number</b> (the 1st book is position 1).`, out: [String(n)], hint: 'find',
+      answer: { python: `print(bookshelf.index("${t}") + 1)`, java: `System.out.println(bookshelf.indexOf("${t}") + 1);`, lua: `for i = 1, #bookshelf do\n    if bookshelf[i] == "${t}" then\n        print(i)\n    end\nend` } };
+  } },
+  { id: 'addTwo', tier: 4, ok: (s) => s.length <= 7, make(s) {
+    const a = fresh(s), b = fresh(s, [a]);
+    return { text: `A delivery arrives: ${T(a)} then ${T(b)}. Put both at the end (in that order), then <b>print how many books</b> are on the shelf.`, shelf: [...s, a, b], out: [String(s.length + 2)], hint: 'append',
+      answer: { python: `bookshelf.append("${a}")\nbookshelf.append("${b}")\nprint(len(bookshelf))`, java: `bookshelf.add("${a}");\nbookshelf.add("${b}");\nSystem.out.println(bookshelf.size());`, lua: `table.insert(bookshelf, "${a}")\ntable.insert(bookshelf, "${b}")\nprint(#bookshelf)` } };
+  } },
+];
+
+function makeQuestion(tier, titles, lastId) {
+  let c = TEMPLATES.filter((t) => t.tier === tier && t.ok(titles) && t.id !== lastId);
+  if (!c.length) c = TEMPLATES.filter((t) => t.tier === tier && t.ok(titles));
+  if (!c.length) c = TEMPLATES.filter((t) => t.ok(titles));
+  const tpl = pick(c);
+  return { id: tpl.id, tier: tpl.tier, start: titles.slice(), ...tpl.make(titles.slice()) };
+}
+
+const norm = (x) => String(x).trim().replace(/\s+/g, ' ');
+const arrEq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+function check(q, code, res, lang) {
+  if (res.error) return { ok: false, kind: 'error', msg: res.error };
+  const bare = code.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
+  if (!/\bbookshelf\b/.test(bare)) return { ok: false, kind: 'rule', msg: 'Your code never uses the bookshelf. Work with the bookshelf array to answer.' };
+  for (const t of q.forbid || []) if (new RegExp(`["']${t}["']`).test(code)) return { ok: false, kind: 'rule', msg: `No shortcuts! Don't type "${t}" yourself: get it from the bookshelf.` };
+  if (q.loop && !/\b(for|while|repeat)\b/.test(bare)) return { ok: false, kind: 'rule', msg: 'This request needs a loop (for or while), so it works for a shelf of any size.' };
+  const want = q.shelf || q.start;
+  if (!arrEq(res.shelf, want)) {
+    return { ok: false, kind: 'shelf', msg: q.shelf ? "The shelf isn't arranged as requested." : 'You changed the shelf, but this request only asked you to look.', got: res.shelf, want };
+  }
+  if (q.out) {
+    const got = res.out.map(norm); while (got.length && got[got.length - 1] === '') got.pop();
+    const exp = q.out.map(norm);
+    if (!arrEq(got, exp)) {
+      let tip = '';
+      if (exp.length === 1 && got.length === 1) {
+        const gi = q.start.indexOf(got[0]), ei = q.start.indexOf(exp[0]);
+        if (gi >= 0 && ei >= 0 && Math.abs(gi - ei) === 1) tip = lang === 'lua' ? 'Off by one! Lua positions start at 1.' : 'Off by one! Indexes start at 0, so position n is index n - 1.';
+        if (got[0] === 'nil' && lang === 'lua' && q.start.includes(exp[0])) tip = 'nil means nothing is there. Lua positions run from 1 to #bookshelf.';
+      }
+      if (!tip && got.length && got.every((g) => /^\d+$/.test(g)) && exp.some((e) => !/^\d+$/.test(e))) tip = 'You printed index numbers. Print the books themselves, e.g. bookshelf[i].';
+      return { ok: false, kind: 'output', msg: 'Not quite: the output doesn\'t match the request.', got: res.out, want: q.out, tip };
+    }
+  }
+  return { ok: true };
+}
+
+const Engine = { execute, check, makeQuestion, TEMPLATES, POOL, LANG_HINT, pick, rint };
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+const LANGS = {
+  python: { name: 'Python', file: 'main.py', base: 0, sample: 'print(bookshelf[0])', blurb: 'Lists that grow and shrink. Indexes start at 0.', ph: '# Type your Python here, e.g.\n# print(bookshelf[0])', cmt: '#' },
+  java: { name: 'Java', file: 'Main.java', base: 0, sample: 'bookshelf.get(0)', blurb: 'An ArrayList<String>. Indexes start at 0. Semicolons count!', ph: '// Type your Java here, e.g.\n// System.out.println(bookshelf.get(0));', cmt: '//' },
+  lua: { name: 'Lua', file: 'main.lua', base: 1, sample: 'print(bookshelf[1])', blurb: 'A table used as a list. Positions start at 1.', ph: '-- Type your Lua here, e.g.\n-- print(bookshelf[1])', cmt: '--' },
+};
+const MODES = {
+  infinite: { name: 'Infinite', blurb: 'No lives, no end. Rack up points and build a streak multiplier.' },
+  survival: { name: 'Survival', blurb: 'Three lives. A wrong answer costs one, and requests get harder as you go.' },
+  levelup: { name: 'Level Up', blurb: 'Each level needs more code: lookups, then changes, loops, and multi-step jobs.' },
+};
+const TIER = { 1: 'Lookups', 2: 'Changes', 3: 'Loops', 4: 'Multi-step' };
+const COLORS = ['#7b2d26', '#2f4f6f', '#3e5c3a', '#6b4c2a', '#5a2d4f', '#8a6a2f', '#274b4b', '#4a3b6b', '#7a3e1d', '#33475b', '#5c2a2a', '#2d5a4a'];
+
+const S = {
+  lang: store.get('al.lang', 'python'), mode: store.get('al.mode', 'infinite'),
+  shelf: [], q: null, score: 0, streak: 0, lives: 3, level: 1, inLevel: 0, correct: 0, asked: 0,
+  answered: false, attempts: 0, hintUsed: false, revealed: false, lastTpl: null, busy: false, playing: false,
+};
+let uid = 0;
+const newEntry = (title) => ({ id: ++uid, title, color: Engine.pick(COLORS), h: 70 + Math.random() * 24, w: Math.round(44 + Math.min(title.length, 12) * 2 + Math.random() * 10) });
+const titles = () => S.shelf.map((e) => e.title);
+const bestKey = () => `al.best.${S.mode}.${S.lang}`;
+
+/* ---------- scene decor ---------- */
+$('upper').innerHTML = Array.from({ length: 26 }, () => `<i style="width:${30 + Math.random() * 26}px;height:${45 + Math.random() * 40}%;background:${Engine.pick(COLORS)}"></i>`).join('');
+for (let k = 0; k < 14; k++) {
+  const m = document.createElement('i'); m.className = 'mote';
+  m.style.cssText = `left:${Math.random() * 100}%;top:${30 + Math.random() * 60}%;animation-delay:${-Math.random() * 9}s;animation-duration:${7 + Math.random() * 6}s`;
+  $('scene').appendChild(m);
+}
+
+/* ---------- shelf rendering ---------- */
+function bookEl(e) {
+  const el = document.createElement('div');
+  el.className = 'book'; el.dataset.id = e.id;
+  el.style.cssText = `--c:${e.color};--h:${e.h}%;--w:${e.w}px`;
+  el.innerHTML = `<span class="tt"></span><span class="ix"></span>`;
+  el.querySelector('.tt').textContent = e.title;
+  el.title = e.title;
+  return el;
+}
+function renderShelf(next, instant) {
+  const wrap = $('books');
+  const wr = wrap.getBoundingClientRect();
+  const old = new Map();
+  for (const el of wrap.children) if (!el.classList.contains('leaving')) old.set(+el.dataset.id, el.getBoundingClientRect());
+  const keep = new Set(next.map((e) => e.id));
+  for (const el of [...wrap.children]) {
+    if (el.classList.contains('leaving') || keep.has(+el.dataset.id)) continue;
+    if (instant) { el.remove(); continue; }
+    const r = el.getBoundingClientRect();
+    el.style.left = (r.left - wr.left) + 'px';
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 700);
+  }
+  const base = LANGS[S.lang].base;
+  next.forEach((e, i) => {
+    let el = wrap.querySelector(`.book[data-id="${e.id}"]:not(.leaving)`);
+    const isNew = !el;
+    if (isNew) el = bookEl(e);
+    wrap.appendChild(el);
+    el.querySelector('.ix').textContent = i + base;
+    if (isNew && !instant) { el.classList.add('arriving'); setTimeout(() => el.classList.remove('arriving'), 800); }
+  });
+  if (!instant) {
+    for (const el of wrap.children) {
+      if (el.classList.contains('leaving') || el.classList.contains('arriving')) continue;
+      const o = old.get(+el.dataset.id); if (!o) continue;
+      const dx = o.left - el.getBoundingClientRect().left;
+      if (Math.abs(dx) > 1) {
+        el.style.transition = 'none'; el.style.transform = `translateX(${dx}px)`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = ''; }));
+      }
+    }
+  }
+  S.shelf = next;
+  $('plate').textContent = S.lang === 'lua' ? 'position' : 'index';
+  renderCtx();
+}
+function applyTitles(list) {
+  const used = new Set();
+  const next = list.map((t) => {
+    const k = S.shelf.findIndex((e, i) => !used.has(i) && e.title === t);
+    if (k >= 0) { used.add(k); return S.shelf[k]; }
+    return newEntry(String(t));
+  });
+  renderShelf(next, false);
+}
+function animateReads(reads) {
+  const els = [...$('books').children].filter((el) => !el.classList.contains('leaving'));
+  const seq = []; (reads || []).forEach((i) => { if (seq[seq.length - 1] !== i) seq.push(i); });
+  const list = seq.slice(0, 24);
+  const step = list.length > 8 ? 110 : 190;
+  list.forEach((i, k) => {
+    const el = els[i]; if (!el) return;
+    setTimeout(() => { el.classList.add('pulled'); setTimeout(() => el.classList.remove('pulled'), 560); }, k * step);
+  });
+  return new Promise((r) => setTimeout(r, list.length ? (list.length - 1) * step + 600 : 0));
+}
+function shake(id, cls) { const el = $(id); el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function toast(text, bad) {
+  const t = $('toast'); t.textContent = text; t.className = 'toast'; void t.offsetWidth; t.className = 'toast show' + (bad ? ' bad' : '');
+}
+
+/* ---------- code context panel ---------- */
+function renderCtx() {
+  const L = LANGS[S.lang], t = titles(), c = L.cmt;
+  const w = Math.max(4, ...t.map((x) => x.length)) + 4;
+  const rows = t.map((x, i) => `    "${x}"${i < t.length - 1 ? ',' : ' '}`.padEnd(w + 6) + `${c} ${S.lang === 'lua' ? 'position' : 'index'} ${i + L.base}`);
+  const open = S.lang === 'python' ? 'bookshelf = [' : S.lang === 'java' ? 'ArrayList<String> bookshelf = new ArrayList<>(List.of(' : 'bookshelf = {';
+  const close = S.lang === 'python' ? ']' : S.lang === 'java' ? '));' : '}';
+  const txt = [open, ...rows, close].join('\n');
+  $('ctx').innerHTML = esc(txt)
+    .replace(/(&quot;[^&]*&quot;)/g, '<span class="s">$1</span>')
+    .replace(/((?:#|\/\/|--) (?:index|position) \d+)/g, '<span class="c">$1</span>')
+    .replace(/^(ArrayList|bookshelf)/m, '<span class="k">$1</span>');
+  $('ctxTitle').textContent = `The bookshelf in ${L.name} (${t.length} books)`;
+}
+
+/* ---------- terminal ---------- */
+function term(items) {
+  $('term').innerHTML = '';
+  for (const it of items) {
+    const d = document.createElement(it.pre ? 'pre' : 'div');
+    d.className = it.c || ''; d.textContent = it.t;
+    $('term').appendChild(d);
+  }
+}
+
+/* ---------- HUD ---------- */
+function hud() {
+  $('sScore').textContent = S.score.toLocaleString();
+  $('sStreak').textContent = S.streak >= 2 ? `${S.streak} ×${mult().toFixed(1)}` : S.streak;
+  $('sLives').textContent = '♥'.repeat(S.lives) + '♡'.repeat(Math.max(0, 3 - S.lives));
+  $('stLives').classList.toggle('hidden', S.mode !== 'survival');
+  $('stLevel').classList.toggle('hidden', S.mode !== 'levelup');
+  $('sLevel').textContent = S.level;
+  $('sLevelSub').textContent = `Level · ${S.inLevel}/3`;
+  $('sLang').textContent = LANGS[S.lang].name;
+  $('sMode').textContent = MODES[S.mode].name;
+}
+const mult = () => 1 + Math.min(S.streak, 10) * 0.1;
+
+/* ---------- game flow ---------- */
+function chooseTier() {
+  if (S.mode === 'levelup') return S.level <= 4 ? S.level : Engine.rint(3, 4);
+  if (S.mode === 'survival') { const b = Math.min(4, 1 + Math.floor(S.correct / 4)); return Engine.rint(Math.max(1, b - 1), b); }
+  const r = Math.random(); return r < 0.3 ? 1 : r < 0.6 ? 2 : r < 0.82 ? 3 : 4;
+}
+function startGame() {
+  Object.assign(S, { score: 0, streak: 0, lives: 3, level: 1, inLevel: 0, correct: 0, asked: 0, lastTpl: null, playing: true });
+  store.set('al.lang', S.lang); store.set('al.mode', S.mode);
+  $('books').innerHTML = '';
+  const pool = [...Engine.POOL].sort(() => Math.random() - 0.5).slice(0, 6);
+  renderShelf(pool.map(newEntry), true);
+  $('edFile').textContent = LANGS[S.lang].file;
+  $('code').placeholder = LANGS[S.lang].ph;
+  $('btnSkip').classList.toggle('hidden', S.mode === 'survival');
+  $('btnSkip').textContent = S.mode === 'infinite' ? 'Skip' : 'Show answer';
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden');
+  fillSheet(); hud(); nextQuestion();
+}
+function nextQuestion() {
+  const tier = chooseTier();
+  S.q = Engine.makeQuestion(tier, titles(), S.lastTpl);
+  S.lastTpl = S.q.id; S.asked++;
+  Object.assign(S, { answered: false, attempts: 0, hintUsed: false, revealed: false, busy: false });
+  $('qText').innerHTML = S.q.text;
+  $('slipNo').textContent = `Request slip #${S.asked}`;
+  $('slipTier').textContent = TIER[S.q.tier];
+  $('slipPts').textContent = `Worth ${S.q.tier * 100} pts${S.streak >= 2 ? ` ×${mult().toFixed(1)} streak` : ''}`;
+  $('slipLvl').textContent = S.mode === 'levelup' ? `Level ${S.level}` : S.mode === 'survival' ? `${S.correct} served` : '';
+  $('code').value = ''; gutter();
+  $('btnRun').classList.remove('hidden'); $('btnNext').classList.add('hidden');
+  $('btnHint').disabled = false; $('btnSkip').disabled = false;
+  term([{ c: 'i', t: S.q.loop ? 'This one needs a loop. Write your code, then press Run.' : 'Write your code, then press Run.' }]);
+  renderCtx(); hud();
+  $('code').focus({ preventScroll: true });
+}
+async function run() {
+  if (!S.playing || S.busy) return;
+  if (S.answered) { nextQuestion(); return; }
+  const code = $('code').value;
+  if (!code.trim()) { term([{ c: 'i', t: 'Type some code first. Stuck? Press Hint.' }]); return; }
+  S.busy = true;
+  const res = Engine.execute(S.lang, code, titles());
+  const v = Engine.check(S.q, code, res, S.lang);
+  const items = [];
+  res.out.slice(0, 60).forEach((l) => items.push({ c: 'o', t: l }));
+  if (res.out.length > 60) items.push({ c: 'i', t: `… ${res.out.length - 60} more lines` });
+  if (!res.out.length && !res.error) items.push({ c: 'i', t: '(no output)' });
+  term(items);
+  if (res.error && /Index|out of (range|bounds)|isn't on the shelf|gap/.test(res.error)) shake('rig', 'shake');
+  await animateReads(res.reads);
+  if (v.ok) correct(res, items); else wrong(v, res, items);
+  S.busy = false;
+}
+function correct(res, items) {
+  let pts = Math.round(S.q.tier * 100 * mult());
+  if (S.hintUsed) pts = Math.round(pts / 2);
+  S.score += pts; S.streak++; S.correct++;
+  if (S.q.shelf) applyTitles(res.shelf);
+  const msgs = ['Lovely shelving!', 'Spot on.', 'The head librarian nods approvingly.', 'Perfect.', 'Filed and fetched.'];
+  items.push({ c: 'ok', t: `✓ Correct! +${pts} points. ${Engine.pick(msgs)}` });
+  let lvlUp = false;
+  if (S.mode === 'levelup') {
+    S.inLevel++;
+    if (S.inLevel >= 3) { S.level++; S.inLevel = 0; lvlUp = true; items.push({ c: 'h', t: `Level ${S.level} unlocked: ${TIER[Math.min(S.level, 4)]}${S.level > 4 ? ' (mixed loops and multi-step)' : ''}.` }); }
+  }
+  term(items);
+  toast(lvlUp ? `Level ${S.level}!` : `+${pts}`);
+  saveBest(); finishQ();
+}
+function wrong(v, res, items) {
+  S.streak = 0; S.attempts++;
+  if (v.kind === 'error') items.push({ c: 'e', t: v.msg });
+  else {
+    items.push({ c: 'e', t: v.msg });
+    if (v.kind === 'output') {
+      items.push({ c: 'lbl', t: 'Expected output:' }, { pre: true, t: v.want.join('\n') });
+      if (v.tip) items.push({ c: 'h', t: v.tip });
+    }
+    if (v.kind === 'shelf') {
+      items.push({ c: 'lbl', t: 'Your shelf would be:' }, { pre: true, t: v.got.map(String).join(', ') || '(empty)' });
+      items.push({ c: 'lbl', t: 'It should be:' }, { pre: true, t: v.want.join(', ') });
+    }
+  }
+  shake('ed', 'shakeX');
+  if (S.mode === 'survival') {
+    S.lives--;
+    toast(S.lives ? 'Lost a life' : 'Out of lives', true);
+    items.push({ c: 'lbl', t: 'One way to do it:' }, { pre: true, t: S.q.answer[S.lang] });
+    term(items); finishQ();
+    if (S.lives <= 0) { S.playing = false; setTimeout(gameOver, 1600); }
+    hud(); return;
+  }
+  if (S.mode === 'levelup' && S.attempts >= 2 && !S.hintUsed) { items.push({ c: 'h', t: 'Hint: ' + Engine.LANG_HINT[S.q.hint][S.lang] }); S.hintUsed = true; }
+  else items.push({ c: 'i', t: 'Edit your code and run it again.' });
+  term(items); hud();
+}
+function finishQ() {
+  S.answered = true;
+  $('btnRun').classList.add('hidden'); $('btnNext').classList.remove('hidden');
+  $('btnHint').disabled = true; $('btnSkip').disabled = true;
+  $('btnNext').focus({ preventScroll: true });
+  hud();
+}
+function hint() {
+  if (S.answered) return;
+  S.hintUsed = true;
+  const cur = [...$('term').children].map((d) => ({ c: d.className, t: d.textContent, pre: d.tagName === 'PRE' }));
+  term([...cur.filter((x) => x.c !== 'i'), { c: 'h', t: 'Hint: ' + Engine.LANG_HINT[S.q.hint][S.lang] + ' (points halved for this request)' }]);
+}
+function reveal() {
+  if (S.answered) return;
+  S.streak = 0; S.revealed = true;
+  term([{ c: 'lbl', t: 'One way to do it:' }, { pre: true, t: S.q.answer[S.lang] }, { c: 'i', t: 'No points this time. The next request is waiting.' }]);
+  finishQ();
+}
+function saveBest() { if (S.score > store.get(bestKey(), 0)) store.set(bestKey(), S.score); }
+function gameOver() {
+  saveBest();
+  $('overTitle').textContent = 'Out of lives';
+  $('overScore').textContent = S.score.toLocaleString();
+  $('overInfo').textContent = `You served ${S.correct} request${S.correct === 1 ? '' : 's'} in ${LANGS[S.lang].name}. Best Survival score: ${store.get(bestKey(), 0).toLocaleString()}.`;
+  $('over').classList.remove('hidden');
+}
+
+/* ---------- menu ---------- */
+function renderMenu() {
+  $('langOpts').innerHTML = Object.entries(LANGS).map(([k, L]) =>
+    `<button class="opt" data-lang="${k}" aria-pressed="${S.lang === k}"><b>${L.name}</b><span>${L.blurb}</span><code>${esc(L.sample)}</code></button>`).join('');
+  $('modeOpts').innerHTML = Object.entries(MODES).map(([k, M]) => {
+    const best = store.get(`al.best.${k}.${S.lang}`, 0);
+    return `<button class="opt" data-mode="${k}" aria-pressed="${S.mode === k}"><b>${M.name}</b><span>${M.blurb}</span>${best ? `<em>Best in ${LANGS[S.lang].name}: ${best.toLocaleString()}</em>` : ''}</button>`;
+  }).join('');
+}
+$('langOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) { S.lang = b.dataset.lang; renderMenu(); } });
+$('modeOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { S.mode = b.dataset.mode; renderMenu(); } });
+$('btnStart').addEventListener('click', startGame);
+$('btnAgain').addEventListener('click', startGame);
+$('btnOverMenu').addEventListener('click', () => { $('over').classList.add('hidden'); renderMenu(); $('menu').classList.remove('hidden'); });
+$('btnMenu').addEventListener('click', () => { renderMenu(); $('menu').classList.remove('hidden'); });
+
+/* ---------- cheat sheet ---------- */
+const SHEET = {
+  python: { note: 'bookshelf is a Python list. Indexes start at 0; bookshelf[-1] is the last book.', rows: [
+    ['1st book', 'bookshelf[0]'], ['Last book', 'bookshelf[-1]'], ['Number of books', 'len(bookshelf)'], ['Print something', 'print(bookshelf[0])'],
+    ['Add to the end', 'bookshelf.append("Title")'], ['Insert at index', 'bookshelf.insert(2, "Title")'], ['Replace a book', 'bookshelf[2] = "Title"'],
+    ['Remove the last book', 'bookshelf.pop()'], ['Remove at index', 'bookshelf.pop(2)'], ['Remove by title', 'bookshelf.remove("Title")'], ['Find a title\'s index', 'bookshelf.index("Title")'],
+    ['Loop over every book', 'for book in bookshelf:\n    print(book)'], ['Loop with the index', 'for i in range(len(bookshelf)):\n    print(i, bookshelf[i])'],
+    ['Count down', 'for i in range(len(bookshelf) - 1, -1, -1):\n    print(bookshelf[i])'], ['Letters in a title', 'len(book)'], ['Swap two books', 'bookshelf[0], bookshelf[1] = bookshelf[1], bookshelf[0]'] ] },
+  java: { note: 'bookshelf is an ArrayList<String>, so it can grow and shrink (a plain String[] array has a fixed size). Indexes start at 0. End statements with ;', rows: [
+    ['1st book', 'bookshelf.get(0)'], ['Last book', 'bookshelf.get(bookshelf.size() - 1)'], ['Number of books', 'bookshelf.size()'], ['Print something', 'System.out.println(bookshelf.get(0));'],
+    ['Add to the end', 'bookshelf.add("Title");'], ['Insert at index', 'bookshelf.add(2, "Title");'], ['Replace a book', 'bookshelf.set(2, "Title");'],
+    ['Remove the last book', 'bookshelf.remove(bookshelf.size() - 1);'], ['Remove at index', 'bookshelf.remove(2);'], ['Remove by title', 'bookshelf.remove("Title");'], ['Find a title\'s index', 'bookshelf.indexOf("Title")'],
+    ['Loop over every book', 'for (String book : bookshelf) {\n    System.out.println(book);\n}'], ['Loop with the index', 'for (int i = 0; i < bookshelf.size(); i++) {\n    System.out.println(i + " " + bookshelf.get(i));\n}'],
+    ['Count down', 'for (int i = bookshelf.size() - 1; i >= 0; i--) {\n    System.out.println(bookshelf.get(i));\n}'], ['Letters in a title', 'book.length()'], ['Compare titles', 'book.equals("Title")'] ] },
+  lua: { note: 'bookshelf is a Lua table used as a list. Positions start at 1, and #bookshelf is the number of books.', rows: [
+    ['1st book', 'bookshelf[1]'], ['Last book', 'bookshelf[#bookshelf]'], ['Number of books', '#bookshelf'], ['Print something', 'print(bookshelf[1])'],
+    ['Add to the end', 'table.insert(bookshelf, "Title")'], ['Insert at position', 'table.insert(bookshelf, 3, "Title")'], ['Replace a book', 'bookshelf[3] = "Title"'],
+    ['Remove the last book', 'table.remove(bookshelf)'], ['Remove at position', 'table.remove(bookshelf, 3)'], ['Remove by title', 'for i = 1, #bookshelf do\n    if bookshelf[i] == "Title" then\n        table.remove(bookshelf, i)\n        break\n    end\nend'],
+    ['Loop over every book', 'for i = 1, #bookshelf do\n    print(bookshelf[i])\nend'], ['Loop with ipairs', 'for i, book in ipairs(bookshelf) do\n    print(i, book)\nend'],
+    ['Count down', 'for i = #bookshelf, 1, -1 do\n    print(bookshelf[i])\nend'], ['Letters in a title', '#book'], ['Join text', 'print(i .. ": " .. book)'], ['Swap two books', 'bookshelf[1], bookshelf[2] = bookshelf[2], bookshelf[1]'] ] },
+};
+function fillSheet() {
+  const sh = SHEET[S.lang];
+  $('sheetTitle').textContent = `${LANGS[S.lang].name} cheat sheet`;
+  $('sheetNote').textContent = sh.note;
+  $('sheetList').innerHTML = sh.rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd><pre>${esc(b)}</pre></dd>`).join('');
+}
+$('btnSheet').addEventListener('click', () => { fillSheet(); $('sheet').classList.toggle('hidden'); });
+$('btnSheetX').addEventListener('click', () => $('sheet').classList.add('hidden'));
+$('btnIdx').addEventListener('click', () => {
+  const on = $('btnIdx').getAttribute('aria-pressed') !== 'true';
+  $('btnIdx').setAttribute('aria-pressed', on); $('rig').classList.toggle('noidx', !on);
+});
+
+/* ---------- editor ---------- */
+const ta = $('code');
+function gutter() { const n = ta.value.split('\n').length; $('gut').textContent = Array.from({ length: Math.max(n, 8) }, (_, i) => i + 1).join('\n'); $('gut').scrollTop = ta.scrollTop; }
+function insert(text) { ta.focus(); if (!document.execCommand || !document.execCommand('insertText', false, text)) ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); gutter(); }
+ta.addEventListener('input', gutter);
+ta.addEventListener('focus', () => {}, { passive: true });
+ta.addEventListener('scroll', () => { $('gut').scrollTop = ta.scrollTop; });
+ta.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); insert('    '); return; }
+  if (e.key === 'Enter' && !e.shiftKey) {
+    const p = ta.selectionStart, ls = ta.value.lastIndexOf('\n', p - 1) + 1, line = ta.value.slice(ls, p);
+    let ind = line.match(/^\s*/)[0]; const t = line.trim();
+    if ((S.lang === 'python' && /:$/.test(t)) || (S.lang === 'java' && /\{$/.test(t)) || (S.lang === 'lua' && /\b(then|do|else|repeat)$/.test(t))) ind += '    ';
+    e.preventDefault(); insert('\n' + ind);
+  }
+});
+$('btnRun').addEventListener('click', run);
+$('btnNext').addEventListener('click', () => { if (S.playing) nextQuestion(); });
+$('btnHint').addEventListener('click', hint);
+$('btnSkip').addEventListener('click', reveal);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('sheet').classList.add('hidden');
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.activeElement !== ta && S.answered && S.playing) { e.preventDefault(); nextQuestion(); }
+});
+
+/* ---------- boot: a shelf behind the menu ---------- */
+renderMenu(); gutter();
+renderShelf([...Engine.POOL].sort(() => Math.random() - 0.5).slice(0, 6).map(newEntry), true);
+}
+</script>
+</body>
+</html>
