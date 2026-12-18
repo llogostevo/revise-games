@@ -1,6 +1,6 @@
 # Revise Computing – Student Games Arcade
 
-Live at https://games.revisecomputing.co.uk
+Live at https://studentgames.revisecomputing.co.uk
 
 Plain static site, no build step. Vercel redeploys on every push to `main`.
 
@@ -10,7 +10,6 @@ Plain static site, no build step. Vercel redeploys on every push to `main`.
    ```json
    { "slug": "my-game", "title": "My Game", "by": "Student name",
      "description": "One or two sentences.", "genre": "Platformer",
-     "controls": "Keyboard", "accent": "#3fb6ff", "added": "YYYY-MM-DD",
      "thumbnail": "thumb.png" }
    ```
    `by` and `thumbnail` are optional. Newest `added` shows first.
