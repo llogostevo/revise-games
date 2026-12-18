@@ -1,5 +1,15 @@
 [
   {
+    "slug": "signal-packet-run",
+    "title": "Signal: the packet run",
+    "by": "",
+    "description": "Play as an electrical signal carrying a packet through five routers, using routing tables, rerouting round failed links, planning around busy links and checking checksums. At the destination, break five timed encasings on the TCP/IP stack, DNS, LAN and WAN, and packet and circuit switching.",
+    "genre": "Puzzle",
+    "controls": "Mouse or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "o-no",
     "title": "O(No!)",
     "by": "",
