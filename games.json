@@ -1,5 +1,15 @@
 [
   {
+    "slug": "cycle-runner",
+    "title": "Cycle Runner",
+    "by": "",
+    "description": "Play as BIT, a robot living inside a computer, and run a short program by visiting the PC, MAR, RAM, MDR, CIR, Control Unit, ALU and Accumulator in the correct Fetch–Decode–Execute order. Pick a clock speed to set the timer, and dodge overheating zones and firewall lasers on the way.",
+    "genre": "Arcade",
+    "controls": "Keyboard, mouse or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "cipherboard",
     "title": "Cipherboard",
     "by": "",

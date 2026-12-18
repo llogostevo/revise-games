@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Cycle Runner — FDE cycle game</title>
+<meta name="claude:search" content="A neon, top-down arcade game set inside a computer where you play a tiny robot courier who runs the Fetch-Decode-Execute cycle. You move between the PC, MAR, MDR, CIR, Control Unit, ALU, Accumulator and RAM in the correct order, carrying addresses, instructions and data along glowing buses. Choose a CPU clock speed that sets the countdown, follow the minimap, and dodge pulsing overheating zones and firewall lasers. A computer science revision game for GCSE and A level students.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cyan:#22d3ee;--amber:#fbbf24;--pink:#f472b6;--green:#4ade80;--red:#ff3b5c;--bg:#020617;--panel:rgba(4,12,28,.86);--line:rgba(34,211,238,.32);--text:#e2f3ff;--mute:#8aa4c0;--stage:#22d3ee;--blink:.4s;--disp:"Orbitron","JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:5}
+.hidden{display:none!important}
+.panel{position:fixed;z-index:10;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 0 22px rgba(34,211,238,.10),inset 0 0 18px rgba(34,211,238,.05);pointer-events:none}
+.ph{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:var(--mute);margin-bottom:6px}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="scan"></div>
+
+<style>
+#top{top:12px;left:50%;transform:translateX(-50%);width:clamp(280px,calc(100vw - 660px),480px);padding:8px 12px}
+.stages{display:flex;align-items:center;justify-content:center;gap:6px;font:700 12px var(--disp);letter-spacing:.1em}
+.stages i{color:var(--mute);font-style:normal}
+.pill{padding:4px 10px;border-radius:999px;border:1px solid rgba(138,164,192,.35);color:var(--mute);transition:.25s}
+.pill.done{color:var(--green);border-color:rgba(74,222,128,.5)}
+.pill.done::before{content:"✓ "}
+.pill.on{color:#020617;background:var(--stage);border-color:var(--stage);box-shadow:0 0 16px var(--stage)}
+.tlabel{display:flex;justify-content:space-between;font-size:12px;margin:8px 0 4px;color:var(--mute)}
+.tlabel b{color:var(--text)}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:6px;box-shadow:0 0 8px var(--cyan);animation:blink var(--blink) steps(1) infinite;vertical-align:middle}
+@keyframes blink{50%{opacity:.15}}
+.tbar{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+#tfill{height:100%;width:100%;background:linear-gradient(90deg,var(--stage),#fff);box-shadow:0 0 12px var(--stage)}
+#tfill.low{background:linear-gradient(90deg,var(--red),#ff9aa9);box-shadow:0 0 14px var(--red)}
+.status{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+#lives{color:var(--red);letter-spacing:2px}
+#task{top:12px;left:12px;width:320px}
+#stageTag{color:var(--stage);font:800 12px var(--disp);letter-spacing:.12em}
+#taskTitle{font-size:17px;font-weight:800;line-height:1.25;color:#fff;text-shadow:0 0 12px var(--stage)}
+#taskGo{font-size:13px;margin-top:6px;color:var(--mute)}
+#taskGo b{color:var(--stage)}
+#rtl{margin-top:8px;font-size:13px;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.35);border-left:3px solid var(--stage);color:#cfe9ff}
+#learn{margin-top:8px;font-size:13px;line-height:1.45;color:#b9d3ea}
+.ph2{margin-top:10px;font-size:11px;letter-spacing:.14em;color:var(--mute)}
+#log{font-size:13px;line-height:1.5;color:#7dd3fc;margin-top:3px;min-height:16px}
+#log div:not(:first-child){opacity:.55}
+#regs{left:12px;bottom:12px;width:250px}
+.reg{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;margin:4px 0;font-size:13px}
+.reg span{font-weight:800}
+.reg b{display:block;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);color:#fff}
+.reg b.chg{animation:chg .9s ease-out}
+@keyframes chg{0%{background:var(--stage);color:#020617;box-shadow:0 0 18px var(--stage)}}
+#ramp{right:12px;width:242px;transition:opacity .3s}
+#ramt{width:100%;border-collapse:collapse;font-size:13px}
+#ramt td{padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+#ramt td:first-child{color:var(--mute);width:38px}
+#ramt td:last-child{text-align:right;font-weight:800}
+#ramt tr.mar td{background:rgba(56,189,248,.14)}
+#ramt tr.fl td{background:rgba(244,114,182,.35)}
+.tpc{color:var(--cyan)}.tmar{color:#7dd3fc}
+#prompt{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:11;padding:10px 18px;border-radius:999px;font-size:14px;background:var(--panel);border:1px solid var(--line);pointer-events:none;white-space:nowrap;transition:opacity .2s}
+#prompt.ok{border-color:var(--stage);box-shadow:0 0 22px var(--stage);color:#fff}
+#prompt.warn{border-color:var(--amber);color:#fde68a}
+#prompt:empty{opacity:0}
+kbd{display:inline-block;padding:2px 7px;border-radius:5px;background:var(--stage);color:#020617;font-weight:800;font-size:13px;margin-right:6px;font-family:inherit}
+#toasts{position:fixed;top:118px;left:50%;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{padding:8px 16px;border-radius:10px;font-size:14px;font-weight:700;background:rgba(4,12,28,.94);border:1px solid var(--line);animation:tin .25s ease-out;max-width:80vw;text-align:center;transition:.4s}
+.toast.bad{border-color:var(--red);color:#ffb3c0;box-shadow:0 0 18px rgba(255,59,92,.4)}
+.toast.good{border-color:var(--green);color:#bbf7d0;box-shadow:0 0 18px rgba(74,222,128,.35)}
+.toast.info{border-color:var(--stage)}
+.toast.out{opacity:0;transform:translateY(-8px)}
+@keyframes tin{from{opacity:0;transform:translateY(8px) scale(.96)}}
+#ctrl{position:fixed;right:12px;bottom:12px;z-index:11;display:flex;gap:8px;align-items:flex-end}
+.ib{pointer-events:auto;cursor:pointer;width:44px;height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:15px;font-family:inherit}
+#actBtn{display:none;width:80px;height:80px;border-radius:50%;font-weight:800;font-size:15px;background:radial-gradient(circle,var(--stage),rgba(4,12,28,.9) 70%);border:2px solid var(--stage);color:#fff}
+@media (pointer:coarse){#actBtn{display:block}}
+@media (max-width:900px){#task{width:230px}#learn,.ph2,#log,#regs,#ramp{display:none}#top{top:auto;bottom:12px;left:12px;transform:none;width:calc(100vw - 230px)}#prompt{bottom:120px;white-space:normal;width:88vw;text-align:center}#toasts{top:150px}}
+</style>
+<div id="hud" class="hidden">
+  <div id="top" class="panel">
+    <div class="stages"><span id="sF" class="pill">FETCH</span><i>›</i><span id="sD" class="pill">DECODE</span><i>›</i><span id="sE" class="pill">EXECUTE</span></div>
+    <div class="tlabel"><span><span class="led"></span><b id="clk">2.5 GHz</b></span><span id="cyc">Cycle 1</span><b id="tnum">60.0s</b></div>
+    <div class="tbar"><div id="tfill"></div></div>
+    <div class="status"><span id="lives">♥♥♥</span><span>Score <b id="score">0</b></span></div>
+  </div>
+  <div id="task" class="panel">
+    <div class="ph"><span id="stageTag">FETCH</span><span id="stepNo">Step 1/7</span></div>
+    <div id="taskTitle"></div>
+    <div id="taskGo">Go to: <b id="goZone"></b></div>
+    <div id="rtl"></div>
+    <div id="learn"></div>
+    <div class="ph2">CPU log</div><div id="log"></div>
+  </div>
+  <div id="regs" class="panel">
+    <div class="ph"><span>Registers</span><span>live</span></div>
+    <div class="reg"><span style="color:#22d3ee">PC</span><b id="rPC">0</b></div>
+    <div class="reg"><span style="color:#38bdf8">MAR</span><b id="rMAR">—</b></div>
+    <div class="reg"><span style="color:#a78bfa">MDR</span><b id="rMDR">—</b></div>
+    <div class="reg"><span style="color:#2dd4bf">CIR</span><b id="rCIR">—</b></div>
+    <div class="reg"><span style="color:#4ade80">ACC</span><b id="rACC">0</b></div>
+  </div>
+  <div id="ramp" class="panel"><div class="ph"><span>RAM contents</span><span>addr · data</span></div><table id="ramt"></table></div>
+  <div id="prompt"></div>
+  <div id="toasts"></div>
+  <div id="ctrl"><button class="ib" id="muteBtn" title="Mute (M)">♪</button><button class="ib" id="pauseBtn" title="Pause (P)">❚❚</button><button class="ib" id="actBtn">ACT</button></div>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at center,rgba(2,6,23,.45),rgba(2,6,23,.9));overflow:auto}
+.card{width:min(880px,100%);max-height:100%;overflow:auto;background:rgba(4,12,28,.88);border:1px solid rgba(34,211,238,.45);border-radius:18px;padding:26px 28px;box-shadow:0 0 60px rgba(34,211,238,.18),inset 0 0 40px rgba(34,211,238,.06);backdrop-filter:blur(4px)}
+h1{margin:0;font:900 clamp(32px,6vw,52px)/1.05 var(--disp);letter-spacing:.06em;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(34,211,238,.45))}
+h1.red{background:linear-gradient(90deg,#ff3b5c,#fbbf24);-webkit-background-clip:text;background-clip:text}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 16px}
+.story{font-size:15px;line-height:1.6;color:#cfe3f5}
+.sect{margin-top:18px;font:700 12px var(--disp);letter-spacing:.12em;color:var(--mute)}
+.clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.clk{cursor:pointer;text-align:left;padding:14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.14);color:var(--text);font-family:inherit;transition:.2s}
+.clk:hover{border-color:var(--c);transform:translateY(-2px)}
+.clk.sel{border-color:var(--c);box-shadow:0 0 24px color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.clk .g{font:900 26px var(--disp);color:var(--c)}
+.clk .n{font-weight:800;font-size:13px;margin-top:2px}
+.clk .d{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.4}
+.info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;font-size:13px;line-height:1.6}
+.box{padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
+.box b{color:#fff}
+.go{cursor:pointer;margin-top:20px;width:100%;min-height:52px;padding:14px;border-radius:14px;border:none;font:900 18px var(--disp);letter-spacing:.14em;color:#020617;background:linear-gradient(90deg,#22d3ee,#a78bfa);box-shadow:0 0 30px rgba(34,211,238,.45)}
+.go:hover{filter:brightness(1.15)}
+.go.alt{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none;margin-top:10px;font-size:14px}
+.prog{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.prog span{padding:4px 8px;border-radius:6px;background:rgba(192,132,252,.12);border:1px solid rgba(192,132,252,.35);font-size:13px}
+.qins{font:900 38px var(--disp);text-align:center;margin:14px 0;color:#fff;text-shadow:0 0 20px var(--amber)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.split .box div:last-child{font-size:15px;margin-top:4px;min-height:22px}
+#qOpts{display:grid;gap:8px;margin-top:8px}
+.opt{cursor:pointer;text-align:left;min-height:46px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);color:var(--text);font:15px inherit;font-family:inherit;transition:.15s}
+.opt span{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background:rgba(251,191,36,.2);color:var(--amber);margin-right:10px;font-weight:800}
+.opt:hover:not(:disabled){border-color:var(--amber)}
+.opt.right{border-color:var(--green);background:rgba(74,222,128,.15)}
+.opt.wrong{border-color:var(--red);background:rgba(255,59,92,.12);opacity:.7}
+#qFb{margin-top:10px;font-size:14px;min-height:20px}
+.back{display:inline-block;margin-bottom:10px;font-size:13px;color:var(--mute);text-decoration:none}.back:hover{color:#fff}
+.g{color:var(--green)}.r{color:#ff8fa3}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats .box div:first-child{font-size:12px;color:var(--mute)}
+.stats .box div:last-child{font:800 22px var(--disp);color:#fff;margin-top:4px}
+.recap{font-size:14px;line-height:1.7;margin:8px 0 0;padding-left:20px;color:#cfe3f5}
+@media (max-width:700px){.clocks,.info,.stats{grid-template-columns:minmax(0,1fr)}.card{padding:20px}}
+</style>
+
+<div id="start" class="overlay">
+  <div class="card">
+    <a class="back" href="/">← Student Games</a>
+    <h1>CYCLE RUNNER</h1>
+    <div class="sub">A journey through the Fetch–Decode–Execute cycle</div>
+    <div class="story">You are <b>BIT</b>, a tiny data courier who lives inside a computer. A program is waiting in RAM. Run it by carrying addresses, instructions and data between the CPU's registers <b>in the correct order</b> — before the clock runs out.</div>
+    <div class="prog"><span>0: LDA 5</span><span>1: ADD 6</span><span>2: STA 7</span><span>3: HLT</span></div>
+    <div class="sect">Choose your CPU clock speed</div>
+    <div class="clocks" id="clocks"></div>
+    <div class="info">
+      <div class="box"><b>Controls</b><br>WASD / arrow keys — move<br>Click or tap — walk to that spot<br>SPACE / E — interact with a component<br>P — pause · M — mute</div>
+      <div class="box"><b>Hazards</b><br><span class="r">● Overheating zones</span> pulse in and out<br><span class="r">┃ Firewall lasers</span> switch on and off<br>Touching either stuns you, then slows you down. Use the map (top right) to find your next target.</div>
+    </div>
+    <button class="go" id="bootBtn">BOOT CPU ▶</button>
+  </div>
+</div>
+
+<div id="quiz" class="overlay hidden">
+  <div class="card" style="width:min(640px,100%)">
+    <div class="sect" style="color:var(--amber);margin-top:0">Control unit · decode stage</div>
+    <div class="story" style="margin-top:8px">The CU reads the instruction in the <b>CIR</b> and splits it into an <b>opcode</b> (what to do) and an <b>operand</b> (the data or address to use).</div>
+    <div class="qins" id="qIns">LDA 5</div>
+    <div class="split"><div class="box"><div class="sect" style="margin:0">Opcode</div><div id="qOp">?</div></div><div class="box"><div class="sect" style="margin:0">Operand</div><div id="qOpd">?</div></div></div>
+    <div class="sect">What will the CPU do? (press 1–4)</div>
+    <div id="qOpts"></div>
+    <div id="qFb"></div>
+    <button class="go hidden" id="qGo">EXECUTE ▶</button>
+  </div>
+</div>
+
+<div id="pauseO" class="overlay hidden">
+  <div class="card" style="width:min(420px,100%);text-align:center">
+    <h1>PAUSED</h1>
+    <div class="sub">The clock is stopped. Nothing moves.</div>
+    <button class="go" id="resumeBtn">RESUME ▶</button>
+    <button class="go alt" id="quitBtn">Quit to title</button>
+    <a class="back" href="/" style="display:inline-block;margin-top:14px">← Student Games</a>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden"><div class="card" id="endCard"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cvs=$('game'),ctx=cvs.getContext('2d');
+let W=0,H=0,DPR=1,T=0;
+const WORLD={w:2500,h:1500};
+const CPU={x:140,y:140,w:1260,h:1240};
+const RAMC={x:1800,y:160,w:560,h:1140};
+const ZW=200,ZH=120;
+const ZONES={
+  PC:{x:340,y:340,full:'Program Counter',col:'#22d3ee'},
+  MAR:{x:840,y:340,full:'Memory Address Register',col:'#38bdf8'},
+  CIR:{x:340,y:780,full:'Current Instruction Register',col:'#2dd4bf'},
+  MDR:{x:840,y:780,full:'Memory Data Register',col:'#a78bfa'},
+  CU:{x:340,y:1180,full:'Control Unit',col:'#fbbf24'},
+  ALU:{x:840,y:1180,full:'Arithmetic Logic Unit',col:'#fb923c'},
+  ACC:{x:1210,y:1180,full:'Accumulator',col:'#4ade80'},
+  RAM:{x:2080,y:750,full:'Main Memory (RAM)',col:'#c084fc'}
+};
+const BUSES=[
+  {id:'addr',name:'ADDRESS BUS  →  (one-way)',pts:[[940,340],[1800,340]],col:'#38bdf8'},
+  {id:'data',name:'DATA BUS  ⇄  (two-way)',pts:[[940,780],[1800,780]],col:'#a78bfa'},
+  {id:'ctrl',name:'CONTROL BUS  (read / write signals)',pts:[[340,1240],[340,1440],[2080,1440],[2080,1300]],col:'#fbbf24'}
+];
+const INTBUS=[[[340,400],[340,720]],[[840,400],[840,720]],[[340,560],[1210,560]],[[1210,560],[1210,1120]],[[340,840],[340,1120]],[[840,840],[840,1120]],[[340,980],[1210,980]]];
+const HEAT=[{x:1250,y:340,r:58,ph:0},{x:590,y:560,r:48,ph:1.7},{x:1460,y:880,r:62,ph:3.1},{x:590,y:1000,r:50,ph:4.4},{x:1030,y:1330,r:44,ph:2.2},{x:1090,y:640,r:44,ph:5.2},{x:1480,y:560,r:40,ph:.9}];
+const LASERS=[
+  {t:'tog',x1:1620,y1:150,x2:1620,y2:520,per:3.4,on:1.5,ph:0},
+  {t:'tog',x1:1680,y1:620,x2:1680,y2:980,per:3.0,on:1.3,ph:1.4},
+  {t:'tog',x1:150,y1:985,x2:520,y2:985,per:3.6,on:1.4,ph:.6},
+  {t:'tog',x1:600,y1:200,x2:600,y2:470,per:3.2,on:1.2,ph:2.1},
+  {t:'rot',cx:1560,cy:1180,len:220,spd:.8,ph:0}
+];
+const CLOCKS=[
+  {ghz:'1.0 GHz',name:'Relaxed',secs:100,haz:.8,blink:'1s',col:'#4ade80',desc:'100 seconds per full cycle. Slower firewalls — great for learning.'},
+  {ghz:'2.5 GHz',name:'Standard',secs:65,haz:1,blink:'.4s',col:'#22d3ee',desc:'65 seconds per full cycle. Hazards at normal speed.'},
+  {ghz:'5.0 GHz',name:'Overclocked',secs:42,haz:1.35,blink:'.18s',col:'#ff3b5c',desc:'42 seconds per full cycle. Fast firewalls. Things get hot.'}
+];
+const STAGECOL={FETCH:'#22d3ee',DECODE:'#fbbf24',EXECUTE:'#f472b6'};
+let CLOCK=CLOCKS[1],running=false,paused=false,quizOpen=false,ended=false,muted=false;
+let S=null;const keys={};const parts=[];
+const attract={x:1250,y:750};
+
+/* helpers */
+function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function path(p){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1])}
+function fmt(v){if(v==null)return'—';if(typeof v==='object')return v.op+(v.arg!=null?' '+v.arg:'');return String(v)}
+function txt(x){return typeof x==='function'?x():x}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rowY=i=>RAMC.y+150+i*118;
+
+/* background data */
+const R=rng(11),TRACES=[],BITS=[];
+for(let i=0;i<85;i++){
+  let x=Math.round(R()*WORLD.w/25)*25,y=Math.round(R()*WORLD.h/25)*25;const pts=[[x,y]];let hz=R()<.5;const n=2+Math.floor(R()*4);
+  for(let s=0;s<n;s++){const L=(60+R()*260)*(R()<.5?-1:1);if(hz)x=Math.max(20,Math.min(WORLD.w-20,x+L));else y=Math.max(20,Math.min(WORLD.h-20,y+L));hz=!hz;pts.push([x,y])}
+  const lens=[];let tot=0;for(let s=1;s<pts.length;s++){const l=Math.hypot(pts[s][0]-pts[s-1][0],pts[s][1]-pts[s-1][1]);lens.push(l);tot+=l}
+  TRACES.push({pts,lens,tot,sp:60+R()*140,off:R()*2000,col:R()<.7?'56,189,248':'192,132,252'});
+}
+for(let i=0;i<130;i++)BITS.push({x:R()*3000,y:R()*3000,sp:12+R()*30,ch:R()<.5?'0':'1',s:10+R()*9,a:.05+R()*.13});
+function pointAt(tr,d){for(let i=0;i<tr.lens.length;i++){if(d<=tr.lens[i]){const a=tr.pts[i],b=tr.pts[i+1],f=d/tr.lens[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}d-=tr.lens[i]}return tr.pts[tr.pts.length-1]}
+
+/* sound */
+let AC=null;
+function snd(f,d=.12,type='square',vol=.04,slide=0,delay=0){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t0+d);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+const sOk=()=>{snd(660,.08);snd(990,.12,'square',.04,0,.07)};
+const sBad=()=>snd(170,.3,'sawtooth',.05,-90);
+const sHit=()=>{snd(260,.35,'sawtooth',.06,-200);snd(90,.3,'square',.05,0,.05)};
+const sCycle=()=>[523,659,784,1047].forEach((f,i)=>snd(f,.14,'triangle',.06,0,i*.09));
+
+/* steps */
+function buildFetch(){const F='FETCH';return[
+  {stage:F,zone:'PC',title:()=>`Copy the address (${S.pc}) from the PC`,rtl:'PC holds the next address',learn:'The Program Counter (PC) always holds the address of the NEXT instruction to fetch. Grab a copy of it.',run(){S.carry={label:'ADDR '+S.pc,v:S.pc}}},
+  {stage:F,zone:'MAR',title:'Load the address into the MAR',rtl:'MAR ← [PC]',learn:'The address is copied into the Memory Address Register (MAR), which holds the address of the memory location about to be used.',run(){S.mar=S.carry.v;S.carry=null}},
+  {stage:F,zone:'PC',title:'Increment the Program Counter',rtl:'PC ← [PC] + 1',learn:'The PC is incremented by 1 so it points at the next instruction, ready for the next cycle.',run(){S.pc++}},
+  {stage:F,zone:'MAR',title:'Send the address along the address bus',rtl:'MAR → address bus',learn:'The MAR puts the address on the ADDRESS BUS (one-way: CPU → memory). The Control Unit sends a READ signal along the CONTROL BUS.',run(){S.carry={label:'ADDR '+S.mar,v:S.mar,bus:'addr'};S.sig='READ'}},
+  {stage:F,zone:'RAM',title:()=>`Read memory location ${S.mar}`,rtl:'[Memory] at MAR → data bus',learn:'RAM finds the location at that address and sends its contents back to the CPU along the DATA BUS (two-way).',run(){const v=S.ram[S.mar];S.carry={label:fmt(v),v,bus:'data'};S.ramFlash={a:S.mar,t:1}}},
+  {stage:F,zone:'MDR',title:'Store the instruction in the MDR',rtl:'MDR ← [Memory]addressed',learn:'The instruction arrives in the Memory Data Register (MDR), which holds whatever has just been read from, or is about to be written to, memory.',run(){S.mdr=S.carry.v;S.carry={label:fmt(S.mdr),v:S.mdr}}},
+  {stage:F,zone:'CIR',title:'Copy the instruction into the CIR',rtl:'CIR ← [MDR]',learn:'The instruction is copied into the Current Instruction Register (CIR), where it waits to be decoded.',run(){S.cir=S.carry.v;S.carry=null}},
+  {stage:'DECODE',zone:'CU',title:'Decode the instruction in the Control Unit',rtl:'CU decodes [CIR]',learn:'The Control Unit (CU) decodes the instruction in the CIR into an OPCODE (the operation) and an OPERAND (the data or address it uses).',quiz:true,run(){const ins=S.cir;S.cu=ins.op;S.steps.push(...buildExecute(ins));if(ins.op!=='HLT')S.carry={label:'ADDR '+ins.arg,v:ins.arg}}}
+]}
+function buildExecute(ins){const E='EXECUTE',n=ins.arg;
+  const mar=(learn,keep)=>({stage:E,zone:'MAR',title:`Load operand address ${n} into the MAR`,rtl:'MAR ← operand of [CIR]',learn,run(){S.mar=n;S.carry=keep?{label:'ADDR '+n,v:n,bus:'addr'}:null;S.sig=keep?'READ':'WRITE'}});
+  const read=[{stage:E,zone:'RAM',title:`Read the data at address ${n}`,rtl:'[Memory] at MAR → data bus',learn:`The address travels along the address bus with a READ signal. RAM returns the value stored at location ${n} on the data bus.`,run(){const v=S.ram[n];S.carry={label:fmt(v),v,bus:'data'};S.ramFlash={a:n,t:1}}},
+    {stage:E,zone:'MDR',title:'Store the data in the MDR',rtl:'MDR ← [Memory]addressed',learn:'Everything read from or written to memory passes through the Memory Data Register.',run(){S.mdr=S.carry.v;S.carry={label:fmt(S.mdr),v:S.mdr}}}];
+  if(ins.op==='LDA')return[mar('LDA needs data from memory. The operand is an address, so it goes from the CIR into the MAR, then out on the address bus.',true),...read,
+    {stage:E,zone:'ACC',title:'Load the data into the Accumulator',rtl:'ACC ← [MDR]',learn:'The value is copied into the Accumulator (ACC), the register that holds the results of calculations. LDA done!',run(){S.acc=S.carry.v;S.carry=null}}];
+  if(ins.op==='ADD')return[mar('ADD needs a second number from memory. Its address (the operand) goes into the MAR.',true),...read,
+    {stage:E,zone:'ALU',title:'Add ACC + MDR in the ALU',rtl:'ALU: [ACC] + [MDR]',learn:()=>`The Arithmetic Logic Unit does the maths: ${S.acc} + ${S.mdr}. The ALU handles arithmetic (+, −) and logic (AND, OR, comparisons).`,run(){const r=S.acc+S.mdr;S.alu=`${S.acc}+${S.mdr}=${r}`;S.carry={label:String(r),v:r}}},
+    {stage:E,zone:'ACC',title:'Store the result in the Accumulator',rtl:'ACC ← [ACC] + [MDR]',learn:'The result from the ALU is stored back in the Accumulator. ADD done!',run(){S.acc=S.carry.v;S.carry=null}}];
+  if(ins.op==='STA')return[mar('STA writes to memory, so the target address (the operand) goes into the MAR first.',false),
+    {stage:E,zone:'ACC',title:'Collect the value from the Accumulator',rtl:'[ACC] → MDR',learn:()=>`The value to store (${S.acc}) is in the Accumulator. Pick it up.`,run(){S.carry={label:String(S.acc),v:S.acc}}},
+    {stage:E,zone:'MDR',title:'Place the value in the MDR',rtl:'MDR ← [ACC]',learn:'Data going to memory must pass through the MDR first.',run(){S.mdr=S.carry.v;S.carry={label:String(S.mdr),v:S.mdr,bus:'data'}}},
+    {stage:E,zone:'RAM',title:()=>`Write ${S.mdr} to memory address ${n}`,rtl:'[Memory]addressed ← [MDR]',learn:'The CU sends a WRITE signal on the control bus. The MAR address goes on the address bus, the MDR value travels on the data bus, and RAM stores it.',run(){S.ram[S.mar]=S.mdr;S.carry=null;S.ramFlash={a:S.mar,t:1}}}];
+  return[{stage:E,zone:'CU',title:'Execute HLT — halt the processor',rtl:'HALT',learn:'HLT tells the CPU to stop fetching instructions. The program is finished!',run(){S.halted=true}}];
+}
+function quizData(ins){const n=ins.arg;switch(ins.op){
+  case'LDA':return{ok:`Copy the value stored at address ${n} into the Accumulator`,bad:[`Store the Accumulator's value at address ${n}`,`Add ${n} to the Program Counter`,`Copy the number ${n} into the CIR`],op:'<b>LDA</b> — LOAD into the accumulator',opd:`<b>${n}</b> — address of the data in RAM`};
+  case'ADD':return{ok:`Add the value stored at address ${n} to the Accumulator`,bad:[`Add ${n} to the Program Counter`,`Store the Accumulator's value at address ${n}`,`Load the value at address ${n} into the PC`],op:'<b>ADD</b> — ADD using the ALU',opd:`<b>${n}</b> — address of the number to add`};
+  case'STA':return{ok:`Store the Accumulator's value in RAM at address ${n}`,bad:[`Load the value at address ${n} into the Accumulator`,`Subtract ${n} from the Accumulator`,`Jump to the instruction at address ${n}`],op:'<b>STA</b> — STORE the accumulator',opd:`<b>${n}</b> — address to write to`};
+  default:return{ok:'Stop the program — halt the processor',bad:['Fetch the next instruction from address 4','Reset the Accumulator to zero','Jump back to address 0 and start again'],op:'<b>HLT</b> — HALT',opd:'<b>none</b> — no operand needed'};
+}}
+
+/* game state */
+function newGame(){
+  const a=5+Math.floor(Math.random()*36),b=5+Math.floor(Math.random()*36);
+  S={pc:0,mar:null,mdr:null,cir:null,acc:0,cu:null,alu:null,sig:null,carry:null,
+    ram:[{op:'LDA',arg:5},{op:'ADD',arg:6},{op:'STA',arg:7},{op:'HLT',arg:null},0,a,b,0],a,b,
+    cycle:1,steps:[],stepIdx:0,timeLeft:CLOCK.secs,lives:3,score:0,wrongs:0,hits:0,bonus:0,
+    p:{x:340,y:500,vx:0,vy:0,r:16,speed:330,stun:0,slow:0,inv:0,moveTo:null,face:1,step:0},
+    cam:{x:340,y:500},ht:0,near:null,log:[],flash:0,shake:0,halted:false,ramFlash:null,banner:null,lastTick:99,prev:{}};
+  S.steps=buildFetch();
+}
+const curStep=()=>S&&S.steps[S.stepIdx];
+const stageCol=()=>{const s=curStep();return s?STAGECOL[s.stage]:'#22d3ee'};
+function tgtPos(st){if(st.zone==='RAM')return{x:2080,y:rowY(S.mar??0)+46};const z=ZONES[st.zone];return{x:z.x,y:z.y}}
+function zoneAt(x,y){for(const k in ZONES){if(k==='RAM'){if(x>RAMC.x-20&&x<RAMC.x+RAMC.w+20&&y>RAMC.y-20&&y<RAMC.y+RAMC.h+20)return k;continue}const z=ZONES[k];if(Math.abs(x-z.x)<ZW/2+25&&Math.abs(y-z.y)<ZH/2+25)return k}return null}
+const heatR=h=>h.r*(.75+.4*(.5+.5*Math.sin(S.ht*2.4+h.ph)));
+function laserState(l){if(l.t==='rot')return'on';const p=((S.ht+l.ph)%l.per+l.per)%l.per;if(p<l.on)return'on';if(p>l.per-.55)return'warn';return'off'}
+function laserSeg(l){if(l.t==='rot'){const a=S.ht*l.spd+l.ph,c=Math.cos(a)*l.len,s=Math.sin(a)*l.len;return[l.cx-c,l.cy-s,l.cx+c,l.cy+s]}return[l.x1,l.y1,l.x2,l.y2]}
+
+function burst(x,y,col,n=18,spd=220,size=3){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.3+Math.random()*.7);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6+Math.random()*.5,max:1.1,col,s:size*(.6+Math.random()*.8)})}}
+function toast(msg,cls='info'){const t=document.createElement('div');t.className='toast '+cls;t.textContent=msg;$('toasts').appendChild(t);while($('toasts').children.length>3)$('toasts').firstChild.remove();setTimeout(()=>t.classList.add('out'),2300);setTimeout(()=>t.remove(),2750)}
+function banner(text,sub){S.banner={text,sub,col:STAGECOL[text]||'#fff',t:1.8}}
+
+/* actions */
+function act(){
+  if(!running||paused||quizOpen)return;
+  const z=S.near,st=curStep();if(!st)return;
+  if(!z){toast(`Walk into a component first — next stop: ${st.zone}`,'info');return}
+  if(z!==st.zone){S.timeLeft=Math.max(.5,S.timeLeft-3);S.score=Math.max(0,S.score-25);S.wrongs++;S.flash=Math.max(S.flash,.25);
+    toast(`✖ Wrong order! The ${z} isn't next — go to the ${st.zone} (−3 s)`,'bad');sBad();return}
+  if(st.quiz){openQuiz();return}
+  completeStep();
+}
+function completeStep(){
+  const st=curStep();st.run();S.score+=100;
+  const tp=st.zone==='RAM'?tgtPos(st):ZONES[st.zone];burst(tp.x,tp.y,STAGECOL[st.stage],26,300);sOk();
+  S.log.unshift(st.rtl+'  ✓');S.log.length=Math.min(S.log.length,4);
+  S.stepIdx++;
+  if(S.halted){win();return}
+  if(S.stepIdx>=S.steps.length){cycleDone();return}
+  const nx=curStep();if(nx.stage!==st.stage)banner(nx.stage,nx.stage==='DECODE'?'Instruction fetched — now work out what it means':'Carry out the instruction');
+  updateHUD();
+}
+function cycleDone(){
+  const bonus=Math.round(S.timeLeft*10);S.score+=bonus;S.bonus+=bonus;
+  toast(`Cycle ${S.cycle} complete · +${bonus} time bonus`,'good');sCycle();
+  S.cycle++;S.steps=buildFetch();S.stepIdx=0;S.timeLeft=CLOCK.secs;S.lastTick=99;S.alu=null;S.cu=null;S.sig=null;
+  banner('FETCH',`Cycle ${S.cycle} — the PC now holds ${S.pc}`);updateHUD();
+}
+function timeout(){
+  S.lives--;S.flash=1;S.shake=14;sHit();
+  if(S.lives<=0){S.timeLeft=0;updateHUD();gameOver();return}
+  S.timeLeft=CLOCK.secs;S.lastTick=99;toast('⏱ Clock timeout! The cycle overran — you lost a life','bad');updateHUD();
+}
+function hit(kind,hx,hy){
+  const p=S.p;p.stun=.9;p.slow=2.2;p.inv=2.6;S.hits++;S.shake=12;S.flash=Math.max(S.flash,.55);
+  const dx=p.x-hx,dy=p.y-hy,d=Math.hypot(dx,dy)||1;p.vx=dx/d*520;p.vy=dy/d*520;p.moveTo=null;
+  burst(p.x,p.y,'#ff3b5c',30,320);burst(p.x,p.y,'#fbbf24',12,200);sHit();
+  toast(kind==='heat'?'🔥 Overheat! Stunned — cooling down…':'⚡ Firewall laser! Stunned and slowed','bad');
+}
+
+/* quiz */
+function openQuiz(){
+  quizOpen=true;const ins=S.cir,q=quizData(ins);
+  $('qIns').textContent=fmt(ins);$('qOp').textContent='?';$('qOpd').textContent='?';$('qFb').textContent='';$('qGo').classList.add('hidden');
+  const opts=shuffle([{t:q.ok,ok:true},...q.bad.map(t=>({t,ok:false}))]);
+  const box=$('qOpts');box.innerHTML='';
+  opts.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML=`<span>${i+1}</span>${esc(o.t)}`;b.onclick=()=>pick(b,o,q);box.appendChild(b)});
+  S.quiz={done:false};$('quiz').classList.remove('hidden');snd(440,.1,'triangle');snd(660,.1,'triangle',.04,0,.1);
+}
+function pick(b,o,q){
+  if(S.quiz.done||b.disabled)return;
+  if(o.ok){S.quiz.done=true;b.classList.add('right');[...$('qOpts').children].forEach(x=>x.disabled=true);
+    $('qOp').innerHTML=q.op;$('qOpd').innerHTML=q.opd;$('qFb').innerHTML='<span class="g">✓ Correct! The CU now sends control signals to carry it out. Press Enter or click Execute.</span>';
+    $('qGo').classList.remove('hidden');S.score+=50;sOk()}
+  else{b.classList.add('wrong');b.disabled=true;S.timeLeft=Math.max(1,S.timeLeft-5);S.score=Math.max(0,S.score-40);S.wrongs++;
+    $('qFb').innerHTML='<span class="r">✖ Not quite (−5 s). Think about what the opcode tells the CPU to do.</span>';sBad()}
+}
+function closeQuiz(){if(!S.quiz||!S.quiz.done)return;$('quiz').classList.add('hidden');quizOpen=false;completeStep()}
+$('qGo').onclick=closeQuiz;
+
+/* HUD */
+function setReg(id,val){const el=$(id),v=String(val);if(S.prev[id]!==v){el.textContent=v;if(S.prev[id]!==undefined){el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg')}S.prev[id]=v}}
+function updateHUD(){
+  const st=curStep();if(!st)return;
+  document.documentElement.style.setProperty('--stage',STAGECOL[st.stage]);
+  const order=['FETCH','DECODE','EXECUTE'],si=order.indexOf(st.stage);
+  ['sF','sD','sE'].forEach((id,i)=>{$(id).className='pill'+(i<si?' done':i===si?' on':'')});
+  const same=S.steps.filter(s=>s.stage===st.stage);
+  $('stageTag').textContent=st.stage+' stage';
+  $('stepNo').textContent=`Step ${same.indexOf(st)+1}/${same.length}`;
+  $('taskTitle').textContent=txt(st.title);
+  $('goZone').textContent=`${st.zone} — ${ZONES[st.zone].full}`;
+  $('rtl').textContent='RTL: '+st.rtl;
+  $('learn').textContent=txt(st.learn);
+  $('log').innerHTML=S.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>—</div>';
+  setReg('rPC',S.pc);setReg('rMAR',fmt(S.mar));setReg('rMDR',fmt(S.mdr));setReg('rCIR',fmt(S.cir));setReg('rACC',S.acc);
+  $('ramt').innerHTML=S.ram.map((v,i)=>{const tags=[S.pc===i?'<span class="tpc">PC</span>':'',S.mar===i?'<span class="tmar">MAR</span>':''].filter(Boolean).join(' ');
+    return`<tr class="${S.mar===i?'mar':''} ${S.ramFlash&&S.ramFlash.a===i&&S.ramFlash.t>.2?'fl':''}"><td>${i}</td><td>${esc(fmt(v))}</td><td>${tags}</td></tr>`}).join('');
+  $('lives').textContent='♥'.repeat(Math.max(0,S.lives))+'♡'.repeat(3-Math.max(0,S.lives));
+  $('score').textContent=S.score;$('cyc').textContent='Cycle '+S.cycle;
+}
+let lastPrompt='';
+function updatePrompt(){
+  const st=curStep();let html='',cls='';
+  if(running&&st&&!quizOpen){const z=S.near;
+    if(S.p.stun>0){html='⚡ Stunned!';cls='warn'}
+    else if(z===st.zone){html=`<kbd>SPACE</kbd>${esc(txt(st.title))}`;cls='ok'}
+    else if(z){html=`This is the <b>${z}</b> — the next step needs the <b>${st.zone}</b>`;cls='warn'}}
+  const key=cls+html;if(key!==lastPrompt){lastPrompt=key;const p=$('prompt');p.innerHTML=html;p.className=cls}
+}
+function layout(){const mw=Math.min(230,W*.3),mh=mw*WORLD.h/WORLD.w;$('ramp').style.top=(18+mh+40)+'px';$('ramp').style.width=(mw+12)+'px'}
+
+/* screens */
+function buildClocks(){
+  $('clocks').innerHTML=CLOCKS.map((c,i)=>`<button class="clk${c===CLOCK?' sel':''}" data-i="${i}" style="--c:${c.col}"><div class="g">${c.ghz}</div><div class="n">${c.name}</div><div class="d">${c.desc}</div></button>`).join('');
+  [...$('clocks').children].forEach(b=>b.onclick=()=>{CLOCK=CLOCKS[+b.dataset.i];buildClocks();snd(500+ +b.dataset.i*250,.08,'triangle')});
+}
+function startGame(){
+  newGame();running=true;ended=false;paused=false;quizOpen=false;
+  ['start','end','pauseO','quiz'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.remove('hidden');
+  $('clk').textContent=CLOCK.ghz+' · '+CLOCK.name;document.documentElement.style.setProperty('--blink',CLOCK.blink);
+  if(document.activeElement)document.activeElement.blur();
+  layout();updateHUD();banner('FETCH','Cycle 1 — head to the PC');sCycle();
+  setTimeout(()=>running&&toast('Follow the glowing beacon and the pin on your map','info'),900);
+}
+function toTitle(){running=false;ended=false;paused=false;quizOpen=false;['end','pauseO','quiz'].forEach(id=>$(id).classList.add('hidden'));$('hud').classList.add('hidden');$('start').classList.remove('hidden');buildClocks()}
+function rank(){const s=S.score;return s>3200?'Overclocked Legend':s>2600?'Silicon Specialist':s>1900?'Register Ranger':'Trainee Transistor'}
+function win(){
+  running=false;ended=true;quizOpen=false;const bonus=Math.round(S.timeLeft*10);S.score+=bonus;S.bonus+=bonus;updateHUD();sCycle();setTimeout(sCycle,450);
+  $('endCard').innerHTML=`<h1>PROGRAM HALTED</h1><div class="sub">4 Fetch–Decode–Execute cycles complete · rank: <b style="color:#fff">${rank()}</b></div>
+  <div class="story">Your program ran! It loaded <b>${S.a}</b>, added <b>${S.b}</b> using the ALU and stored the result in RAM: <b style="color:var(--green)">address 7 = ${S.ram[7]}</b>.</div>
+  <div class="stats"><div class="box"><div>Score</div><div>${S.score}</div></div><div class="box"><div>Clock</div><div>${CLOCK.ghz}</div></div><div class="box"><div>Wrong-order moves</div><div>${S.wrongs}</div></div><div class="box"><div>Hazard hits</div><div>${S.hits}</div></div></div>
+  <div class="sect">What you just did, every cycle</div>
+  <ol class="recap"><li><b>Fetch:</b> PC → MAR, PC incremented, address sent along the address bus, instruction returned on the data bus to the MDR, then copied to the CIR.</li>
+  <li><b>Decode:</b> the Control Unit split the instruction into opcode and operand.</li>
+  <li><b>Execute:</b> the CU carried it out — loading data into the ACC, adding in the ALU, or writing to RAM.</li></ol>
+  <button class="go" id="againBtn">PLAY AGAIN ▶</button><button class="go alt" id="clkBtn">Change clock speed</button>`;
+  $('end').classList.remove('hidden');$('againBtn').onclick=startGame;$('clkBtn').onclick=toTitle;
+}
+function gameOver(){
+  running=false;ended=true;quizOpen=false;$('quiz').classList.add('hidden');
+  const st=curStep();
+  $('endCard').innerHTML=`<h1 class="red">SYSTEM CRASH</h1><div class="sub">The clock ran out three times.</div>
+  <div class="story">You reached <b>cycle ${S.cycle}</b>, on the <b>${st.stage.toLowerCase()}</b> step "${esc(txt(st.title))}". Try a slower clock speed, or plan routes around the firewalls.</div>
+  <div class="stats"><div class="box"><div>Score</div><div>${S.score}</div></div><div class="box"><div>Clock</div><div>${CLOCK.ghz}</div></div><div class="box"><div>Wrong-order moves</div><div>${S.wrongs}</div></div><div class="box"><div>Hazard hits</div><div>${S.hits}</div></div></div>
+  <button class="go" id="againBtn">REBOOT ▶</button><button class="go alt" id="clkBtn">Change clock speed</button>`;
+  $('end').classList.remove('hidden');$('againBtn').onclick=startGame;$('clkBtn').onclick=toTitle;
+}
+function setPause(v){if(!running)return;paused=v;$('pauseO').classList.toggle('hidden',!v)}
+
+/* input */
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();keys[k]=true;
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&running)e.preventDefault();
+  if(!running){if(k==='enter'&&!$('start').classList.contains('hidden')){e.preventDefault();startGame()}return}
+  if(quizOpen){if(/^[1-4]$/.test(k)){const b=$('qOpts').children[+k-1];if(b)b.click()}if((k==='enter'||k===' ')&&S.quiz.done){e.preventDefault();closeQuiz()}return}
+  if(k==='p'||k==='escape')setPause(!paused);
+  if(k==='m')toggleMute();
+  if(!paused&&(k===' '||k==='e'||k==='enter')){e.preventDefault();act()}
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(running&&!quizOpen)setPause(true)});
+cvs.addEventListener('pointerdown',e=>{if(!running||paused||quizOpen)return;const c=S.cam;const wx=e.clientX-W/2+c.x,wy=e.clientY-H/2+c.y;S.p.moveTo={x:wx,y:wy};burst(wx,wy,stageCol(),8,90,2)});
+function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'✕':'♪'}
+$('muteBtn').onclick=toggleMute;$('pauseBtn').onclick=()=>setPause(!paused);$('actBtn').onclick=act;
+$('resumeBtn').onclick=()=>setPause(false);$('quitBtn').onclick=toTitle;$('bootBtn').onclick=startGame;
+
+/* update */
+function update(dt){
+  const p=S.p;
+  if(!quizOpen){S.timeLeft-=dt;const sec=Math.ceil(S.timeLeft);if(S.timeLeft<10&&sec!==S.lastTick){S.lastTick=sec;snd(1200,.04,'square',.03)}if(S.timeLeft<=0)timeout();if(!running)return}
+  let ix=0,iy=0;
+  if(!quizOpen&&p.stun<=0){
+    if(keys.arrowleft||keys.a)ix--;if(keys.arrowright||keys.d)ix++;if(keys.arrowup||keys.w)iy--;if(keys.arrowdown||keys.s)iy++;
+    if(ix||iy)p.moveTo=null;else if(p.moveTo){const dx=p.moveTo.x-p.x,dy=p.moveTo.y-p.y,d=Math.hypot(dx,dy);if(d>10){ix=dx/d;iy=dy/d}else p.moveTo=null}
+  }
+  const len=Math.hypot(ix,iy)||1;ix/=len;iy/=len;
+  const sp=p.speed*(p.slow>0?.45:1);
+  p.vx+=(ix*sp-p.vx)*Math.min(1,dt*(p.stun>0?3:10));p.vy+=(iy*sp-p.vy)*Math.min(1,dt*(p.stun>0?3:10));
+  p.x=Math.max(20,Math.min(WORLD.w-20,p.x+p.vx*dt));p.y=Math.max(20,Math.min(WORLD.h-20,p.y+p.vy*dt));
+  if(Math.abs(ix)>.2)p.face=Math.sign(ix);
+  const moving=Math.hypot(p.vx,p.vy)>40;if(moving){p.step+=dt*12;if(Math.random()<.5)parts.push({x:p.x+(Math.random()-.5)*10,y:p.y+14,vx:-p.vx*.1,vy:-p.vy*.1,life:.4,max:.4,col:stageCol(),s:2.5})}
+  p.stun-=dt;p.slow-=dt;p.inv-=dt;
+  if(p.inv<=0&&!quizOpen){
+    for(const h of HEAT)if(Math.hypot(p.x-h.x,p.y-h.y)<heatR(h)*.9+10){hit('heat',h.x,h.y);break}
+    if(p.inv<=0)for(const l of LASERS){if(laserState(l)!=='on')continue;const s=laserSeg(l);if(segDist(p.x,p.y,...s)<14){const t=l.t==='rot'?{x:l.cx,y:l.cy}:{x:(s[0]+s[2])/2,y:(s[1]+s[3])/2};const nx=l.t==='rot'?p.x-(p.x-t.x)*0:p.x;hit('laser',l.t==='tog'?(s[0]===s[2]?s[0]:p.x):t.x,l.t==='tog'?(s[1]===s[3]?s[1]:p.y):t.y);break}}
+  }
+  S.cam.x+=(p.x-S.cam.x)*Math.min(1,dt*5);S.cam.y+=(p.y-S.cam.y)*Math.min(1,dt*5);
+  S.near=zoneAt(p.x,p.y);
+  $('ramp').style.opacity=S.near==='RAM'?.18:1;
+  const tl=S.timeLeft/CLOCK.secs;$('tnum').textContent=Math.max(0,S.timeLeft).toFixed(1)+'s';$('tfill').style.width=Math.max(0,tl*100)+'%';$('tfill').classList.toggle('low',tl<.25);
+  if(S.ramFlash){S.ramFlash.t-=dt*.6;if(S.ramFlash.t<=0){S.ramFlash=null;updateHUD()}}
+}
+function clampCam(c){const m=280,n=160;c.x=W>=WORLD.w+2*m?WORLD.w/2:Math.max(W/2-m,Math.min(WORLD.w-W/2+m,c.x));c.y=H>=WORLD.h+2*n?WORLD.h/2:Math.max(H/2-n,Math.min(WORLD.h-H/2+n,c.y))}
+
+/* drawing */
+function drawBits(cam){ctx.textAlign='center';for(const b of BITS){if(Math.random()<.003)b.ch=b.ch==='0'?'1':'0';const x=((b.x-cam.x*.25)%W+W)%W,y=((b.y+T*b.sp-cam.y*.25)%H+H)%H;ctx.fillStyle=`rgba(34,211,238,${b.a})`;ctx.font=`${b.s}px "JetBrains Mono",monospace`;ctx.fillText(b.ch,x,y)}}
+function drawGrid(cam){
+  const x0=Math.floor((cam.x-W/2)/50)*50,x1=cam.x+W/2,y0=Math.floor((cam.y-H/2)/50)*50,y1=cam.y+H/2;
+  ctx.lineWidth=1;
+  for(let x=x0;x<=x1;x+=50){ctx.strokeStyle=x%250===0?'rgba(34,211,238,.09)':'rgba(34,211,238,.035)';line(x,y0,x,y1)}
+  for(let y=y0;y<=y1;y+=50){ctx.strokeStyle=y%250===0?'rgba(34,211,238,.09)':'rgba(34,211,238,.035)';line(x0,y,x1,y)}
+  ctx.strokeStyle='rgba(34,211,238,.25)';ctx.lineWidth=2;ctx.strokeRect(0,0,WORLD.w,WORLD.h);
+}
+function drawTraces(){
+  ctx.lineWidth=2;ctx.lineJoin='round';
+  for(const tr of TRACES){ctx.strokeStyle=`rgba(${tr.col},.13)`;path(tr.pts);ctx.stroke();const e=tr.pts[tr.pts.length-1];ctx.strokeStyle=`rgba(${tr.col},.3)`;circ(e[0],e[1],4);ctx.stroke();circ(tr.pts[0][0],tr.pts[0][1],3);ctx.stroke()
+    const d=(T*tr.sp+tr.off)%(tr.tot+400);if(d<tr.tot){const [x,y]=pointAt(tr,d);ctx.fillStyle=`rgba(${tr.col},.16)`;circ(x,y,9);ctx.fill();ctx.fillStyle=`rgba(${tr.col},.95)`;circ(x,y,2.6);ctx.fill()}}
+}
+function drawChip(c,col,label,sub){
+  ctx.fillStyle='rgba(250,204,21,.32)';
+  for(let x=c.x+30;x<c.x+c.w-20;x+=40){ctx.fillRect(x,c.y-16,14,12);ctx.fillRect(x,c.y+c.h+4,14,12)}
+  for(let y=c.y+30;y<c.y+c.h-20;y+=40){ctx.fillRect(c.x-16,y,12,14);ctx.fillRect(c.x+c.w+4,y,12,14)}
+  rr(c.x,c.y,c.w,c.h,22);ctx.fillStyle='rgba(5,16,34,.8)';ctx.fill();
+  ctx.lineWidth=12;ctx.strokeStyle=hexA(col,.1+.04*Math.sin(T*2));ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=hexA(col,.8);ctx.stroke();
+  ctx.lineWidth=1;ctx.strokeStyle=hexA(col,.22);rr(c.x+12,c.y+12,c.w-24,c.h-24,14);ctx.stroke();
+  ctx.fillStyle=hexA(col,.9);circ(c.x+36,c.y+36,7);ctx.fill();
+  ctx.textAlign='left';ctx.font='900 22px Orbitron,monospace';ctx.fillStyle=col;ctx.fillText(label,c.x+54,c.y+44);
+  ctx.font='12px "JetBrains Mono",monospace';ctx.fillStyle='rgba(226,243,255,.5)';ctx.fillText(sub,c.x+54,c.y+64);
+}
+function drawRAM(st){
+  drawChip(RAMC,'#c084fc','RAM · MAIN MEMORY','Program and data stored side by side');
+  ctx.strokeStyle='rgba(192,132,252,.35)';ctx.lineWidth=3;line(RAMC.x+30,rowY(0)+46,RAMC.x+30,rowY(7)+46);
+  for(let i=0;i<8;i++){
+    const y=rowY(i),x=RAMC.x+50,w=RAMC.w-100,isMar=S.mar===i,tgt=running&&st&&st.zone==='RAM'&&isMar;
+    ctx.strokeStyle='rgba(192,132,252,.35)';ctx.lineWidth=2;line(RAMC.x+30,y+46,x,y+46);
+    rr(x,y,w,92,12);ctx.fillStyle=isMar?'rgba(56,189,248,.12)':'rgba(10,8,30,.75)';ctx.fill();
+    if(S.ramFlash&&S.ramFlash.a===i){ctx.fillStyle=`rgba(244,114,182,${S.ramFlash.t*.5})`;ctx.fill()}
+    ctx.lineWidth=tgt?3.5:1.5;ctx.strokeStyle=tgt?stageCol():isMar?'#38bdf8':'rgba(192,132,252,.4)';ctx.stroke();
+    ctx.textAlign='left';ctx.fillStyle='rgba(226,243,255,.5)';ctx.font='12px "JetBrains Mono",monospace';ctx.fillText('ADDRESS',x+18,y+30);
+    ctx.font='900 30px Orbitron,monospace';ctx.fillStyle='#e9d5ff';ctx.fillText(i,x+18,y+70);
+    ctx.font='12px "JetBrains Mono",monospace';ctx.fillStyle='rgba(192,132,252,.6)';ctx.fillText(i.toString(2).padStart(3,'0'),x+58,y+70);
+    ctx.textAlign='right';ctx.font='800 26px "JetBrains Mono",monospace';ctx.fillStyle='#fff';ctx.fillText(fmt(S.ram[i]),x+w-20,y+60);
+    const tags=[];if(S.pc===i)tags.push(['PC','#22d3ee']);if(isMar)tags.push(['MAR','#38bdf8']);
+    ctx.font='800 12px "JetBrains Mono",monospace';tags.forEach((t,j)=>{ctx.fillStyle=t[1];ctx.fillText('◀ '+t[0],x+w-20-j*70,y+82)});
+  }
+}
+function drawBus(b,active){
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  path(b.pts);ctx.strokeStyle=hexA(b.col,active?.3:.1);ctx.lineWidth=active?28:18;ctx.stroke();
+  const passes=b.id==='data'?[[-6,1],[6,-1]]:[[0,1]];
+  for(const [off,dir] of passes){ctx.save();ctx.translate(0,off);ctx.setLineDash([14,18]);ctx.lineDashOffset=-T*(active?170:70)*dir;ctx.strokeStyle=hexA(b.col,active?1:.5);ctx.lineWidth=active?4:2.5;path(b.pts);ctx.stroke();ctx.restore()}
+  ctx.setLineDash([]);
+  const [a,c]=[b.pts[b.id==='ctrl'?1:0],b.pts[b.id==='ctrl'?2:1]];
+  ctx.font='800 13px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=hexA(b.col,active?1:.7);ctx.fillText(b.name+(b.id==='ctrl'&&S.sig?'  ·  '+S.sig:''),(a[0]+c[0])/2,a[1]-22);
+  ctx.restore();
+}
+function drawInternal(){ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(34,211,238,.1)';ctx.lineWidth=12;for(const s of INTBUS){path(s);ctx.stroke()}ctx.setLineDash([8,14]);ctx.lineDashOffset=-T*50;ctx.strokeStyle='rgba(34,211,238,.35)';ctx.lineWidth=2;for(const s of INTBUS){path(s);ctx.stroke()}ctx.setLineDash([]);ctx.font='12px "JetBrains Mono",monospace';ctx.fillStyle='rgba(34,211,238,.5)';ctx.textAlign='center';ctx.fillText('INTERNAL CPU BUS',775,548);ctx.restore()}
+function regVal(k){switch(k){case'PC':return S.pc;case'MAR':return fmt(S.mar);case'MDR':return fmt(S.mdr);case'CIR':return fmt(S.cir);case'ACC':return S.acc;case'CU':return S.cu?'DECODED: '+S.cu:'IDLE';case'ALU':return S.alu||'READY'}}
+function drawZones(st){
+  for(const k in ZONES){if(k==='RAM')continue;const z=ZONES[k],tgt=running&&st&&st.zone===k,near=running&&S.near===k,x=z.x-ZW/2,y=z.y-ZH/2;
+    ctx.save();rr(x,y,ZW,ZH,14);
+    if(tgt){ctx.shadowColor=stageCol();ctx.shadowBlur=26+10*Math.sin(T*6)}
+    ctx.fillStyle='rgba(4,14,30,.94)';ctx.fill();ctx.shadowBlur=0;
+    ctx.lineWidth=tgt?3.5:near?2.5:2;ctx.strokeStyle=tgt?stageCol():near?'#fff':hexA(z.col,.75);ctx.stroke();
+    ctx.fillStyle=hexA(z.col,.12);ctx.fillRect(x+3,y+38,ZW-6,1.5);
+    ctx.textAlign='left';ctx.fillStyle=z.col;ctx.font='900 22px Orbitron,monospace';ctx.fillText(k,x+14,y+29);
+    ctx.fillStyle=(Math.sin(T*4+z.x*.01)>0)?z.col:hexA(z.col,.25);circ(x+ZW-16,y+20,4.5);ctx.fill();
+    ctx.fillStyle='rgba(226,243,255,.55)';ctx.font='10.5px "JetBrains Mono",monospace';ctx.fillText(z.full.toUpperCase(),x+14,y+54);
+    rr(x+14,y+64,ZW-28,42,8);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fill();ctx.strokeStyle=hexA(z.col,.35);ctx.lineWidth=1;ctx.stroke();
+    const v=String(regVal(k));ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`800 ${v.length>10?15:20}px "JetBrains Mono",monospace`;ctx.fillText(v,z.x,y+92);
+    ctx.restore()}
+}
+function drawBeacon(st){
+  if(!running||!st)return;const tp=tgtPos(st),c=stageCol(),pulse=.5+.5*Math.sin(T*5);
+  const g=ctx.createLinearGradient(0,tp.y-420,0,tp.y);g.addColorStop(0,hexA(c,0));g.addColorStop(1,hexA(c,.22+.1*pulse));ctx.fillStyle=g;ctx.fillRect(tp.x-34,tp.y-420,68,420);
+  ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(T*.8);ctx.setLineDash([18,14]);ctx.strokeStyle=hexA(c,.8);ctx.lineWidth=3;circ(0,0,st.zone==='RAM'?250:135);ctx.stroke();ctx.restore();ctx.setLineDash([]);
+  const by=tp.y-(st.zone==='RAM'?70:90)-Math.abs(Math.sin(T*4))*12;
+  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(tp.x-14,by-16);ctx.lineTo(tp.x+14,by-16);ctx.lineTo(tp.x,by);ctx.closePath();ctx.fill();
+  ctx.font='800 13px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText(st.stage+' · GO HERE',tp.x,by-24);
+}
+function drawHazards(){
+  for(const h of HEAT){const r=heatR(h);
+    const g=ctx.createRadialGradient(h.x,h.y,0,h.x,h.y,r*1.6);g.addColorStop(0,'rgba(255,90,60,.55)');g.addColorStop(.55,'rgba(255,40,80,.22)');g.addColorStop(1,'rgba(255,40,80,0)');ctx.fillStyle=g;circ(h.x,h.y,r*1.6);ctx.fill();
+    ctx.strokeStyle=`rgba(255,59,92,${.6+.4*Math.sin(T*8+h.ph)})`;ctx.lineWidth=3;circ(h.x,h.y,r);ctx.stroke();
+    ctx.setLineDash([6,8]);ctx.lineDashOffset=T*30;ctx.strokeStyle='rgba(255,180,80,.7)';ctx.lineWidth=2;circ(h.x,h.y,r*.6);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,230,210,.95)';ctx.font='800 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('⚠ OVERHEAT',h.x,h.y+4)}
+  for(const l of LASERS){const st=laserState(l),[x1,y1,x2,y2]=laserSeg(l);ctx.lineCap='round';
+    if(st==='on'){ctx.strokeStyle='rgba(255,59,92,.22)';ctx.lineWidth=22;line(x1,y1,x2,y2);ctx.strokeStyle='rgba(255,59,92,.95)';ctx.lineWidth=5;line(x1,y1,x2,y2);ctx.strokeStyle='rgba(255,225,232,.95)';ctx.lineWidth=1.6;line(x1,y1,x2,y2)
+      if(Math.random()<.35){const f=Math.random();parts.push({x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.3,max:.3,col:'#ff6b81',s:2})}}
+    else if(st==='warn'){if(Math.floor(T*18)%2){ctx.setLineDash([6,8]);ctx.strokeStyle='rgba(255,59,92,.6)';ctx.lineWidth=2;line(x1,y1,x2,y2);ctx.setLineDash([])}}
+    else{ctx.setLineDash([2,10]);ctx.strokeStyle='rgba(255,59,92,.18)';ctx.lineWidth=2;line(x1,y1,x2,y2);ctx.setLineDash([])}
+    ctx.fillStyle='#1e1b2e';ctx.strokeStyle=st==='off'?'rgba(255,59,92,.4)':'#ff3b5c';ctx.lineWidth=2;
+    if(l.t==='tog'){for(const [ex,ey] of [[x1,y1],[x2,y2]]){ctx.fillRect(ex-9,ey-9,18,18);ctx.strokeRect(ex-9,ey-9,18,18)}ctx.fillStyle='rgba(255,59,92,.8)';ctx.font='800 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('FIREWALL',x1,y1-16)}
+    else{circ(l.cx,l.cy,13);ctx.fill();ctx.stroke();ctx.fillStyle='#ff3b5c';circ(l.cx,l.cy,5);ctx.fill()}}
+}
+function drawParticles(dt){for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;if(q.life<=0){parts.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.94;q.vy*=.94;ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.col;circ(q.x,q.y,q.s);ctx.fill()}ctx.globalAlpha=1}
+function drawPlayer(){
+  const p=S.p,moving=Math.hypot(p.vx,p.vy)>40,bob=Math.sin(T*(moving?12:3))*(moving?3:1.5),c=stageCol();
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(p.x,p.y+22,16,5,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(p.x,p.y+bob);if(p.inv>0&&Math.floor(T*16)%2)ctx.globalAlpha=.45;
+  const g=ctx.createRadialGradient(0,0,4,0,0,40);g.addColorStop(0,hexA(c,.45));g.addColorStop(1,hexA(c,0));ctx.fillStyle=g;circ(0,0,40);ctx.fill();
+  const f=Math.sin(p.step)*3;ctx.fillStyle='#64748b';ctx.fillRect(-10,13+(moving?f:0),7,6);ctx.fillRect(3,13-(moving?f:0),7,6);
+  ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;line(0,-14,0,-25);ctx.fillStyle=Math.floor(T*3)%2?c:'#fff';circ(0,-27,4);ctx.fill();
+  const bg=ctx.createLinearGradient(0,-15,0,15);bg.addColorStop(0,'#e0f2fe');bg.addColorStop(1,'#7dd3fc');rr(-16,-15,32,30,9);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  rr(-12,-9,24,12,5);ctx.fillStyle='#020617';ctx.fill();
+  const ex=p.face*2;
+  if(p.stun>0){ctx.strokeStyle='#ff3b5c';ctx.lineWidth=2;for(const sx of[-5,5]){line(sx-3+ex,-6,sx+3+ex,0);line(sx+3+ex,-6,sx-3+ex,0)}}
+  else{ctx.fillStyle=c;const bl=(T%3.2)<.12?1:6;ctx.fillRect(-7+ex,-6+(6-bl)/2,4,bl);ctx.fillRect(3+ex,-6+(6-bl)/2,4,bl)}
+  ctx.fillStyle=hexA(c,.8);ctx.fillRect(-6,7,12,3);
+  ctx.restore();
+  if(p.stun>0){for(let i=0;i<3;i++){const a=T*6+i*2.1;ctx.fillStyle='#fde047';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('✦',p.x+Math.cos(a)*22,p.y-34+Math.sin(a)*6)}}
+  if(S.carry){const lab=S.carry.label;ctx.font='800 14px "JetBrains Mono",monospace';const w=ctx.measureText(lab).width+26,y=p.y-62+bob;
+    ctx.strokeStyle=hexA(c,.6);ctx.lineWidth=1.5;line(p.x,p.y-30+bob,p.x,y+26);
+    rr(p.x-w/2,y,w,26,7);ctx.fillStyle='rgba(4,12,28,.95)';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(lab,p.x,y+18)}
+}
+function drawArrow(cam,st){
+  if(!running||!st)return;const tp=tgtPos(st),sx=tp.x-cam.x+W/2,sy=tp.y-cam.y+H/2,m=60;
+  if(sx>m&&sx<W-m&&sy>m&&sy<H-m)return;
+  const a=Math.atan2(sy-H/2,sx-W/2),c=Math.cos(a),s=Math.sin(a),t=Math.min((W/2-m)/Math.abs(c||1e-6),(H/2-m)/Math.abs(s||1e-6)),px=W/2+c*t,py=H/2+s*t,col=stageCol();
+  ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-13);ctx.lineTo(-4,0);ctx.lineTo(-10,13);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.font='800 13px "JetBrains Mono",monospace';ctx.fillStyle=col;ctx.textAlign='center';ctx.fillText(st.zone,px-c*30,py-s*30+4);
+}
+function drawMinimap(st){
+  const mw=Math.min(230,W*.3),mh=mw*WORLD.h/WORLD.w,mx=W-mw-18,my=18,s=mw/WORLD.w,c=stageCol();
+  ctx.save();rr(mx-6,my-6,mw+12,mh+36,10);ctx.fillStyle='rgba(3,10,24,.88)';ctx.fill();ctx.strokeStyle='rgba(34,211,238,.4)';ctx.lineWidth=1;ctx.stroke();
+  ctx.translate(mx,my);
+  ctx.strokeStyle='rgba(34,211,238,.55)';ctx.strokeRect(CPU.x*s,CPU.y*s,CPU.w*s,CPU.h*s);ctx.strokeStyle='rgba(192,132,252,.6)';ctx.strokeRect(RAMC.x*s,RAMC.y*s,RAMC.w*s,RAMC.h*s);
+  for(const b of BUSES){ctx.strokeStyle=hexA(b.col,.5);ctx.lineWidth=1.5;ctx.beginPath();b.pts.forEach((pt,i)=>i?ctx.lineTo(pt[0]*s,pt[1]*s):ctx.moveTo(pt[0]*s,pt[1]*s));ctx.stroke()}
+  if(S){for(const h of HEAT){ctx.fillStyle='rgba(255,59,92,.5)';circ(h.x*s,h.y*s,Math.max(2,heatR(h)*s));ctx.fill()}
+    for(const l of LASERS){if(laserState(l)!=='on')continue;const g=laserSeg(l);ctx.strokeStyle='#ff3b5c';ctx.lineWidth=1.5;line(g[0]*s,g[1]*s,g[2]*s,g[3]*s)}}
+  ctx.font=`700 ${Math.max(7,Math.round(mw/28))}px "JetBrains Mono",monospace`;ctx.textAlign='center';
+  for(const k in ZONES){const z=ZONES[k],tgt=running&&st&&st.zone===k;if(k==='RAM'){ctx.fillStyle=tgt?c:'rgba(192,132,252,.8)';ctx.fillText('RAM',z.x*s,(RAMC.y+90)*s);continue}
+    ctx.fillStyle=tgt?hexA(c,.5):hexA(z.col,.25);ctx.fillRect((z.x-ZW/2)*s,(z.y-ZH/2)*s,ZW*s,ZH*s);ctx.fillStyle=tgt?'#fff':z.col;ctx.fillText(k,z.x*s,z.y*s+3)}
+  if(running&&st){const tp=tgtPos(st),tx=tp.x*s,ty=tp.y*s,b=Math.abs(Math.sin(T*4))*4;
+    ctx.strokeStyle=hexA(c,1-(T%1));ctx.lineWidth=1.5;circ(tx,ty,4+(T%1)*14);ctx.stroke();
+    ctx.fillStyle=c;ctx.beginPath();ctx.arc(tx,ty-14-b,6,Math.PI,0);ctx.lineTo(tx,ty-b);ctx.closePath();ctx.fill();ctx.fillStyle='#020617';circ(tx,ty-14-b,2.4);ctx.fill()}
+  if(S&&(running||ended)){const p=S.p;ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=8;circ(p.x*s,p.y*s,3.6);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.4)';circ(p.x*s,p.y*s,7);ctx.stroke()}
+  ctx.restore();
+  ctx.font='800 11px "JetBrains Mono",monospace';ctx.textAlign='left';ctx.fillStyle='rgba(226,243,255,.6)';ctx.fillText('SYSTEM MAP',mx,my+mh+20);
+  if(running&&st){ctx.textAlign='right';ctx.fillStyle=c;ctx.fillText(`${st.stage} → ${st.zone}`,mx+mw,my+mh+20)}
+}
+function render(dt){
+  const st=curStep();
+  const cam=running||ended?S.cam:attract;
+  if(!running&&!ended){attract.x=1250+Math.sin(T*.12)*800;attract.y=750+Math.sin(T*.09)*450}
+  clampCam(cam);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#020617');g.addColorStop(1,'#071630');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  drawBits(cam);
+  ctx.save();const sh=S.shake;ctx.translate(Math.round(-cam.x+W/2+(Math.random()-.5)*sh),Math.round(-cam.y+H/2+(Math.random()-.5)*sh));
+  drawGrid(cam);drawTraces();
+  drawChip(CPU,'#22d3ee','CPU · CENTRAL PROCESSING UNIT','Registers, Control Unit and ALU live here');
+  drawInternal();
+  for(const b of BUSES)drawBus(b,running&&((S.carry&&S.carry.bus===b.id)||(b.id==='ctrl'&&st&&st.zone==='RAM')));
+  drawRAM(st);drawZones(st);drawHazards();drawBeacon(st);drawParticles(dt);
+  if(running||ended)drawPlayer();
+  ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+  if(S.flash>0){ctx.fillStyle=`rgba(255,40,70,${S.flash*.35})`;ctx.fillRect(0,0,W,H)}
+  if(running)drawArrow(cam,st);
+  drawMinimap(st);
+  if(S.banner&&S.banner.t>0&&running){const b=S.banner,a=Math.min(1,b.t/.5)*Math.min(1,(1.8-b.t)/.2+.001);ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.textAlign='center';ctx.font=`900 ${Math.min(72,W/9)}px Orbitron,monospace`;ctx.fillStyle=b.col;ctx.shadowColor=b.col;ctx.shadowBlur=30;ctx.fillText(b.text,W/2,H*.42);ctx.shadowBlur=0;ctx.font='700 16px "JetBrains Mono",monospace';ctx.fillStyle='#fff';ctx.fillText(b.sub,W/2,H*.42+36);ctx.restore()}
+}
+
+/* loop */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused){T+=dt;S.ht+=dt*CLOCK.haz;if(running)update(dt);S.shake=Math.max(0,S.shake-dt*30);S.flash=Math.max(0,S.flash-dt*1.4);if(S.banner)S.banner.t-=dt}
+  render(paused?0:dt);updatePrompt();
+  requestAnimationFrame(loop);
+}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cvs.width=W*DPR;cvs.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);layout()}
+addEventListener('resize',resize);
+newGame();resize();buildClocks();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
