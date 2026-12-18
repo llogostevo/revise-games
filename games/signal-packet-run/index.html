@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signal: the packet run</title>
-<meta name="description" content="A browser puzzle game for A level Computer Science about networks. The player is an electrical signal routing data packets across five routers that get harder (routing tables, link failure, congestion, reassembly, checksums), then breaks five timed boss encasings themed on the TCP/IP stack, DNS, LAN and WAN, and packet versus circuit switching. Circuit-board green and copper look with a glowing signal.">
+<meta name="description" content="A browser puzzle game for A level Computer Science about networks. The player is an electrical signal routing data packets across five routers that get harder (routing tables, link failure, congestion, reassembly, checksums), then breaks four timed boss encasings, one per layer of the TCP/IP stack. Circuit-board green and copper look with a glowing signal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
@@ -23,6 +23,7 @@ button.go{background:var(--cu);border-color:var(--cu);color:#1b0f05;font-weight:
 <body>
 <style>
 .top{position:sticky;top:0;z-index:5;background:#082119ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+@media(max-width:600px){.top{position:static}}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
 .top .back{color:var(--mut);font-size:14px;text-decoration:none}.top .back:hover{color:var(--ink)}
 .top h1{font-size:22px;color:var(--sig);margin-right:auto}
@@ -129,6 +130,13 @@ svg .x{fill:var(--bad);font:700 20px "Chakra Petch";text-anchor:middle}
 .slots li{counter-increment:s;background:#29502c;border-radius:8px;padding:8px 10px}
 .slots li::before{content:counter(s) ". ";font-family:"Chakra Petch";color:var(--ok)}
 @media(max-width:860px){.boss{grid-template-columns:minmax(0,1fr)}}
+.barena{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,300px);gap:14px;align-items:start}
+.barena .cv{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0c3024}
+.barena canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.barena h2{font-size:26px;color:var(--sig)}.barena .hp{justify-content:flex-start;flex-wrap:wrap}.barena .hp i{width:24px}
+.barena .row{margin-top:10px}.barena .msg{margin-top:10px}
+.tgt{font-family:"Chakra Petch";font-size:22px;margin:10px 0 4px;letter-spacing:.04em}.tgt span{color:var(--mut)}.tgt span.on{color:var(--ok)}
+@media(max-width:860px){.barena{grid-template-columns:minmax(0,1fr)}}
 /* notes */
 .ov{position:fixed;inset:0;background:#000a;z-index:9;display:none;padding:16px;overflow:auto}
 .ov.on{display:block}
@@ -178,86 +186,63 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SRC='192.168.1.20',DST='203.0.113.10';
 const ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const G=(nodes,edges)=>({nodes:Object.fromEntries(nodes.map(([id,x,y,kind,ip])=>[id,{id,x,y,kind:kind||'r',ip}])),edges:edges.split(' ').map(e=>e.split('-'))});
-const A=['A',60,200,'src',SRC];
+const NA=['A',60,200,'src',SRC];
 
 /* ---------- Router levels ---------- */
 const LEVELS=[
 {name:'Router 1: the gateway',goal:'B',ttl:5,cap:0,payloads:['GET /index.html'],
  brief:'You are the signal. Read the destination IP in the header, then hop router to router until the packet reaches host B. Glowing routers are the ones you can reach next.',
- graph:G([A,['R1',220,100],['R2',220,300],['R3',400,200],['R4',580,100],['R5',580,300],['B',740,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-B R5-B'),
+ graph:G([NA,['R1',220,100],['R2',220,300],['R3',400,200],['R4',580,100],['R5',580,300],['B',740,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-B R5-B'),
  fact:'Every packet header carries the destination IP. Each router reads it and forwards the packet one hop closer. No single router plans the whole route.',
- quiz:{q:'What does a router read to decide where to send a packet next?',o:['The destination IP address in the header','The payload','The checksum in the trailer','The sender\'s MAC address'],why:'Routers use the destination IP address to route packets between networks.'}},
+ quiz:{q:'What does a router read to decide where to send a packet next?',o:['The destination IP address in the header','The payload','The checksum in the trailer','The sender\'s MAC address'],why:'Routers use the destination IP address to route packets between networks.'},quiz2:{q:'Your school\'s network links to a school 50 miles away over lines rented from a telecoms company. What kind of network is that link part of?',o:['A WAN','A LAN','A circuit-switched phone call','The link layer'],why:'A WAN covers a large geographical area and connects LANs using third-party infrastructure. A LAN covers a small area, such as one building, on hardware the organisation owns.'}},
 {name:'Router 2: routing tables',goal:'B',ttl:5,cap:0,tables:true,payloads:['GET /news','HTTP/1.1'],
  brief:'Three hosts now sit on the far side. Only one has the IP in your header. Each router shows its routing table: destination network, then next hop. Deliver two packets.',
- graph:G([A,['R1',190,90],['R2',190,310],['R3',350,200],['R4',510,80],['R5',510,320],['R6',650,200],['H1',750,60,'h','198.51.100.7'],['B',750,200,'h',DST],['H3',750,340,'h','172.16.0.4']],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R3-R6 R4-H1 R6-B R5-H3'),
+ graph:G([NA,['R1',190,90],['R2',190,310],['R3',350,200],['R4',510,80],['R5',510,320],['R6',650,200],['H1',750,60,'h','198.51.100.7'],['B',750,200,'h',DST],['H3',750,340,'h','172.16.0.4']],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R3-R6 R4-H1 R6-B R5-H3'),
  fact:'A routing table maps destination networks to the next hop. Only the host whose IP address matches the destination keeps the packet. Any other host discards it.',
- quiz:{q:'Which part of a packet holds the destination IP address?',o:['The header','The payload','The trailer','The sequence number'],why:'The header holds the source and destination addresses and the sequence number. The payload is the data and the trailer holds the checksum.'}},
+ quiz:{q:'Which part of a packet holds the destination IP address?',o:['The header','The payload','The trailer','The sequence number'],why:'The header holds the source and destination addresses and the sequence number. The payload is the data and the trailer holds the checksum.'},quiz2:{q:'In protocol layering, each layer interacts with…',o:['Only the layers directly above and below it','Every other layer','Only the application layer','Only the hardware'],why:'Each layer handles one part of the task with its own protocols and only talks to its neighbours above and below.'}},
 {name:'Router 3: link down',goal:'B',ttl:6,cap:0,fail:true,payloads:['Host:','www.ocr.org.uk'],
  brief:'Somewhere ahead, a link is about to fail. With packet switching, that is not the end: find another way. Deliver two packets.',
- graph:G([A,['R1',190,100],['R2',190,300],['R3',330,200],['R4',470,90],['R5',470,310],['R6',610,200],['B',750,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R4-B R5-B R6-B'),
+ graph:G([NA,['R1',190,100],['R2',190,300],['R3',330,200],['R4',470,90],['R5',470,310],['R6',610,200],['B',750,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R4-B R5-B R6-B'),
  fact:'Packet switching is resilient: when a link fails, packets are routed around it. With circuit switching the reserved path is gone, so the connection is lost.',
  quiz:{q:'The same link fails during a circuit-switched phone call. What happens?',o:['The connection is lost','The call reroutes packet by packet','Nothing: circuits share links','DNS finds a new number'],why:'Circuit switching reserves one dedicated path for the whole communication. If part of it fails, the connection is lost.'}},
 {name:'Router 4: rush hour',goal:'B',ttl:6,cap:1,payloads:['PACKETS ','TAKE ','DIFFERENT ROUTES'],
  brief:'Three packets, and the network is busy: once a packet uses a link, that link is full for the rest of this router. Plan three routes that share no links, then reassemble the message at B.',
- graph:G([A,['R1',200,70],['R2',200,200],['R3',200,330],['R4',400,70],['R5',400,200],['R6',400,330],['R7',600,80],['R8',600,200],['R9',600,320],['B',750,200,'h',DST]],'A-R1 A-R2 A-R3 R1-R4 R1-R5 R2-R4 R2-R5 R2-R6 R3-R6 R3-R5 R4-R7 R4-R8 R5-R8 R6-R8 R6-R9 R7-B R8-B R9-B'),
+ graph:G([NA,['R1',200,70],['R2',200,200],['R3',200,330],['R4',400,70],['R5',400,200],['R6',400,330],['R7',600,80],['R8',600,200],['R9',600,320],['B',750,200,'h',DST]],'A-R1 A-R2 A-R3 R1-R4 R1-R5 R2-R4 R2-R5 R2-R6 R3-R6 R3-R5 R4-R7 R4-R8 R5-R8 R6-R8 R6-R9 R7-B R8-B R9-B'),
  fact:'Packets from one message can take different routes and arrive out of order. TCP uses each packet\'s sequence number to put them back together.',
- quiz:{q:'Packets arrived at B out of order. How does the receiver rebuild the data?',o:['It uses the sequence numbers in the headers','It waits for them to arrive in order','It asks the routers which went first','It reads the checksums'],why:'Each header carries a sequence number, so the receiver can reassemble the packets in order whatever route each took.'}},
+ quiz:{q:'Packets arrived at B out of order. How does the receiver rebuild the data?',o:['It uses the sequence numbers in the headers','It waits for them to arrive in order','It asks the routers which went first','It reads the checksums'],why:'Each header carries a sequence number, so the receiver can reassemble the packets in order whatever route each took.'},quiz2:{q:'A manufacturer upgrades its Wi-Fi hardware and no web browser needs changing. Which benefit of layering is this?',o:['Self-contained: one layer can change without affecting the others','Simpler: the problem is split into parts','It makes packets travel faster','It removes the need for headers'],why:'Layers are self-contained. The other benefits: simpler (manageable parts), standards (products from different makers work together) and specialise (developers focus on one layer).'}},
 {name:'Router 5: the core router',goal:'B',ttl:6,cap:2,fail:true,failOn:1,timer:150,checksum:true,payloads:[0,0,0,0],
  brief:'Four packets against the clock. Each link carries at most two packets, and a link will fail mid-run. At B, check every checksum, request retransmission of corrupted packets, then reassemble the key.',
- graph:G([A,['R1',180,90],['R2',180,310],['R3',320,200],['R4',450,80],['R5',450,320],['R6',580,200],['R7',690,80],['R8',690,320],['B',770,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R4-R7 R5-R8 R6-R7 R6-R8 R6-B R7-B R8-B'),
+ graph:G([NA,['R1',180,90],['R2',180,310],['R3',320,200],['R4',450,80],['R5',450,320],['R6',580,200],['R7',690,80],['R8',690,320],['B',770,200,'h',DST]],'A-R1 A-R2 R1-R3 R2-R3 R1-R4 R3-R4 R3-R5 R2-R5 R4-R6 R5-R6 R4-R7 R5-R8 R6-R7 R6-R8 R6-B R7-B R8-B'),
  fact:'The trailer\'s checksum lets the receiver detect corrupted packets. TCP requests retransmission of bad or missing packets before reassembling the data.',
- quiz:{q:'What is the checksum in a packet\'s trailer for?',o:['Detecting errors in the packet','Choosing the route','Numbering the packets','Encrypting the payload'],why:'The checksum is calculated from the data. If the receiver\'s calculation doesn\'t match, the packet was corrupted and must be resent.'}}
+ quiz:{q:'What is the checksum in a packet\'s trailer for?',o:['Detecting errors in the packet','Choosing the route','Numbering the packets','Encrypting the payload'],why:'The checksum is calculated from the data. If the receiver\'s calculation doesn\'t match, the packet was corrupted and must be resent.'},quiz2:{q:'Which suits a live video call where a steady connection matters most?',o:['Circuit switching','Packet switching','DNS','FTP'],why:'Circuit switching gives a dedicated path, so data arrives in order at a steady rate. Packet switching is better for web pages, email and file transfer.'}}
 ];
 
 /* ---------- Bosses ---------- */
 const BOSSES=[
-{name:'The Frame Warden',layer:'Link layer',ring:'var(--lnk)',time:120,
- intro:'The outer casing is the frame the link layer wrapped round the packet: MAC addresses at the front, an error check at the back. At the receiver, the link layer strips this first.',
- ch:[
- {t:'sort',q:'Each value belongs in one header. Put it where the stack adds it.',bins:['Frame header (link)','IP header (internet)','TCP header (transport)'],items:[['3C:22:FB:9A:10:7E',0],['192.168.1.20',1],['port 443',2],['00:1A:2B:3C:4D:5E',0],['203.0.113.10',1],['seq no. 1',2]],why:'MAC addresses identify devices on the local network and go in the frame. IP addresses route between networks. Port numbers and sequence numbers are TCP\'s job.'},
- {t:'mcq',q:'What does the link layer convert the frame into?',o:['Electrical, light or radio signals','IP addresses','Numbered packets','Encrypted HTTPS data'],why:'The link layer handles physical transmission across the local network: electrical signals in copper, light in fibre, radio waves for Wi-Fi.'},
- {t:'sort',q:'LAN or WAN?',bins:['LAN','WAN'],items:[['A network inside one school building',0],['Hardware owned by the organisation',0],['Connects LANs across countries',1],['Uses third-party infrastructure',1],['Small geographical area',0],['The Internet is the largest example',1]],why:'A LAN covers a small area on hardware the organisation owns. A WAN connects LANs over a large area using infrastructure owned by others.'},
- {t:'mcq',q:'The frame ends with a trailer. What does it contain?',o:['An error check (checksum)','The destination IP address','The port number','The DNS server\'s address'],why:'The trailer carries an error check so the receiver can detect data corrupted in transit.'}]},
-{name:'The IP Sentinel',layer:'Internet layer',ring:'var(--int)',time:120,
- intro:'Next casing: the IP header, holding source and destination IP addresses. The Sentinel tests how packets find their way, and how names become addresses.',
- ch:[
- {t:'mcq',q:'The header reads: from 192.168.1.20 to 203.0.113.10. Which address do routers use to forward it?',o:['203.0.113.10, the destination IP','192.168.1.20, the source IP','The sender\'s MAC address','Port 443'],why:'Routers use the destination IP to choose the next hop. The source IP tells the receiver where to reply.'},
- {t:'order',q:'A user types www.ocr.org.uk. Put the DNS lookup in order.',items:['The browser asks a DNS server for the IP address of www.ocr.org.uk','That server does not know it, so the query is passed to another DNS server','A DNS server that knows the domain returns its IP address','The IP address is passed back to the browser','The browser sends packets to that IP address'],why:'DNS is a hierarchy of servers. If one cannot resolve the name, the query is passed on until a server returns the IP address.'},
- {t:'mcq',q:'Which layer adds the source and destination IP addresses?',o:['Internet (network) layer','Transport layer','Application layer','Link layer'],why:'IP works at the internet layer, adding source and destination IP addresses that routers use.'},
- {t:'mcq',q:'Why is DNS needed?',o:['People use domain names, but packets are routed by IP address','It encrypts web traffic','It splits data into packets','It assigns MAC addresses'],why:'DNS converts memorable domain names into the IP addresses that the internet layer and routers actually use.'}]},
-{name:'The TCP Hydra',layer:'Transport layer',ring:'var(--tra)',time:120,
- intro:'The TCP header: port numbers and sequence numbers. Cut a packet out of order and the Hydra grows another head. Reassemble, check and request what is missing.',
- ch:[
- {t:'order',q:'These packets arrived out of order. Reassemble them by sequence number.',items:['seq 1: "Data is"','seq 2: "split into"','seq 3: "packets and"','seq 4: "put back"','seq 5: "in order"'],why:'TCP numbers every packet so the receiver can rebuild the data in order, whatever route each packet took.'},
- {t:'mcq',q:'The receiver holds packets 1, 2, 4 and 5. What does TCP do?',o:['Requests retransmission of packet 3','Delivers the data without packet 3','Asks DNS for a new IP address','Switches to circuit switching'],why:'TCP checks that every packet has arrived and requests retransmission of any that are missing.'},
- {t:'sort',q:'Which jobs belong to the transport layer?',bins:['Transport layer (TCP)','Another layer'],items:[['Splits data into packets',0],['Numbers the packets',0],['Adds port numbers',0],['Adds source and destination IP addresses',1],['Adds MAC addresses',1],['Checks packets arrived and requests missing ones',0]],why:'TCP splits, numbers, adds ports and checks delivery. IP addresses belong to the internet layer, MAC addresses to the link layer.'},
- {t:'mcq',q:'The TCP header says port 443. Which protocol is the data for?',o:['HTTPS','FTP','SMTP','DNS'],why:'Port numbers tell the receiving computer which application the data is for. Port 443 is HTTPS.'}]},
-{name:'The Application Oracle',layer:'Application layer',ring:'var(--app)',time:120,
- intro:'The data itself is still encrypted. The Oracle guards the application layer: which protocol, and what happens to the data on the way in and out.',
- ch:[
- {t:'sort',q:'Match each task to the protocol the application layer would pick.',bins:['HTTP','HTTPS','FTP','SMTP'],items:[['Loading a public web page',0],['Logging in to online banking',1],['Uploading files to a server',2],['Sending an email',3],['Paying at an online checkout',1],['Downloading a large file from a file server',2]],why:'HTTP serves web pages, HTTPS is the encrypted version for anything sensitive, FTP transfers files and SMTP sends email.'},
- {t:'order',q:'SENDING: order what the application layer does.',items:['Picks the protocol that suits the application, e.g. HTTPS','Encrypts the outgoing data','Passes the data down to the transport layer'],why:'On the way out, the application layer chooses the protocol, encrypts the data and hands it to the transport layer.'},
- {t:'order',q:'RECEIVING: order what the application layer does.',items:['Receives the data from the transport layer','Decrypts the data','Removes the headers','Presents the data to the user'],why:'On the way in, the application layer decrypts the data, removes headers and presents it to the user.'},
- {t:'mcq',q:'What does the application layer provide?',o:['Network services to applications, using protocols such as HTTP, FTP and SMTP','Physical transmission across the local network','Routing between networks','Numbering packets'],why:'The application layer is where applications meet the network, through protocols like HTTP, FTP and SMTP.'}]},
-{name:'The Core',layer:'The whole stack',ring:'var(--sig)',time:150,
- intro:'The final lock. The Core tests the whole journey: the stack, layering, and why the internet uses packet switching.',
- ch:[
- {t:'order',q:'SENDING: order the layers the data passes down through.',items:['Application layer','Transport layer','Internet layer','Link layer'],why:'Data goes down the stack when sending (application, transport, internet, link), with each layer adding its own header.'},
- {t:'order',q:'RECEIVING: order the unwrapping.',items:['Link layer strips the frame header and trailer','Internet layer strips the IP header','Transport layer strips the TCP header and reorders packets','Application layer presents the data'],why:'At the receiver, data goes back up the stack and each layer strips off only its own header.'},
- {t:'sort',q:'Packet switching or circuit switching?',bins:['Packet switching','Circuit switching'],items:[['Links are shared, so no capacity sits idle',0],['A dedicated path is reserved for the whole call',1],['Packets may arrive out of order',0],['If a link fails, the connection is lost',1],['Routes around a failed link',0],['Steady rate: suits live voice',1],['Used for web pages and email',0],['Traditional telephone call',1]],why:'Packet switching is efficient and resilient but packets can arrive out of order. Circuit switching gives a steady, in-order stream but wastes capacity and fails if the path breaks.'},
- {t:'mcq',q:'In protocol layering, each layer interacts with…',o:['Only the layers directly above and below it','Every other layer','Only the application layer','Only the hardware'],why:'Each layer handles one part of the task and only talks to its neighbours above and below.'},
- {t:'mcq',q:'A manufacturer upgrades Wi-Fi hardware and no web browser needs changing. Which benefit of layering is this?',o:['Self-contained: one layer can change without affecting the others','Simpler: the problem is split into parts','It makes packets travel faster','It removes the need for headers'],why:'Layers are self-contained. The others: simpler (manageable parts), standards (products from different makers work together), specialise (developers focus on one layer).'}]}
+{name:'The Frame Warden',layer:'Link layer',ring:'#cfd8d4',time:100,hp:6,spark:2.3,
+ intro:'The outer casing is the frame, locked by the destination MAC address: six pairs of hex digits. Find the right pairs on the board and carry each one into the Warden to slot it in. Not everything lying around is part of a MAC address.',
+ learn:'The link layer adds MAC addresses in the frame header. A MAC address is 48 bits, written as six pairs of hex digits, and identifies a device on the local network.'},
+{name:'The IP Sentinel',layer:'Internet layer',ring:'#f3c27a',time:110,hp:4,spark:1.9,
+ intro:'The Sentinel only answers to an IP address, and all you have is the name www.ocr.org.uk. Find the DNS server to resolve it, then pick up the four parts of the destination IP and throw them at the Sentinel. Careful: parts of the source IP are lying around too.',
+ learn:'DNS turned the domain name into an IP address. The internet layer adds the source and destination IP addresses, and routers forward packets using the destination.'},
+{name:'The TCP Hydra',layer:'Transport layer',ring:'#7fe0b0',time:110,hp:4,spark:1.5,
+ intro:'The Hydra has cut the data off from its applications. Pick up a cable at a port number on the left and run it to the matching protocol on the right. Connect all four ports to bring it down.',
+ learn:'TCP adds port numbers so the receiving computer knows which application the data is for: 80 for HTTP, 443 for HTTPS, 21 for FTP and 25 for SMTP. TCP also numbers packets and requests missing ones.'},
+{name:'The Application Oracle',layer:'Application layer',ring:'#b9a7ff',time:110,hp:8,spark:1.3,
+ intro:'Overwhelm the Oracle with traffic. Grab a protocol from a station on the left, then run into a request that needs it (a web page, a bank login, a file, an email) to send it. Send eight and its systems crash. The wrong protocol gets rejected.',
+ learn:'The application layer picks the protocol that suits the application: HTTP for web pages, HTTPS for anything that must be encrypted, FTP for transferring files and SMTP for sending email.'}
 ];
+const NB=BOSSES.length;
 
 /* ---------- Save ---------- */
 let save={unlocked:1,best:{},misses:[]};
-const persist=()=>{try{localStorage.setItem('signal-run-v1',JSON.stringify(save))}catch(e){}};
+const persist=()=>{try{localStorage.setItem('signal-run-v2',JSON.stringify(save))}catch(e){}};
 const total=()=>Object.values(save.best).reduce((a,b)=>a+b,0);
 const showScore=()=>{$('#score').textContent=total()+' pts'};
 const addMiss=(where,q,why)=>{if(!save.misses.some(m=>m.q===q)){save.misses.push({where,q,why});persist()}};
 const complete=(stage,pts)=>{save.best[stage]=Math.max(save.best[stage]||0,Math.max(0,Math.round(pts)));save.unlocked=Math.max(save.unlocked,stage+2);persist();showScore()};
-let L=null,B=null,tid=0;
-const stop=()=>{clearInterval(tid);tid=0};
+let L=null,tid=0;
+const stop=()=>{clearInterval(tid);tid=0;if(raf){cancelAnimationFrame(raf);raf=0}A=null};
 
 /* ---------- Title & journey ---------- */
 const heroSVG=()=>`<svg viewBox="0 0 420 320" aria-hidden="true">
@@ -265,7 +250,7 @@ const heroSVG=()=>`<svg viewBox="0 0 420 320" aria-hidden="true">
 <g stroke="#e39a5c" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85">
 <path d="M10 260 H90 L130 220 H180"/><path d="M10 60 H70 L110 100 H160 L200 140"/><path d="M40 300 H150 L190 260"/><path d="M60 20 V50 L90 80"/></g>
 <g fill="#123d2f" stroke="#5a9a82" stroke-width="3"><circle cx="90" cy="260" r="12"/><circle cx="160" cy="100" r="12"/><circle cx="150" cy="300" r="10"/><circle cx="70" cy="60" r="10"/></g>
-${[['var(--lnk)',128],['var(--int)',108],['var(--tra)',88],['var(--app)',68],['var(--sig)',48]].map(([c,r])=>`<circle cx="290" cy="160" r="${r}" fill="none" stroke="${c}" stroke-width="12" opacity=".9"/>`).join('')}
+${[['var(--lnk)',128],['var(--int)',108],['var(--tra)',88],['var(--app)',68]].map(([c,r])=>`<circle cx="290" cy="160" r="${r}" fill="none" stroke="${c}" stroke-width="12" opacity=".9"/>`).join('')}
 <circle cx="290" cy="160" r="26" fill="#eef7f1"/><text x="290" y="166" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="15" fill="#0a271d">DATA</text>
 <circle cx="180" cy="220" r="9" fill="#a6f4ff" filter="url(#hg)"/><circle cx="200" cy="140" r="7" fill="#a6f4ff" filter="url(#hg)" opacity=".7"/></svg>`;
 
@@ -274,14 +259,14 @@ function title(){
  const started=Object.keys(save.best).length>0;
  app.innerHTML=`<section class="hero"><div>
  <h2>You are the <span>signal</span>. Get the packet home.</h2>
- <p>Carry a data packet through five routers that get harder each time. At the destination, the packet is sealed inside five encasings, one for each part of the network stack. Dive in and break them against the clock.</p>
+ <p>Carry a data packet through five routers that get harder each time. At the final router, the packet is sealed inside four encasings, one for each layer of the TCP/IP stack. Break each one against the clock.</p>
  <div class="row"><button class="go" data-act="journey">${started?'Continue':'Start the run'}</button><button data-act="notes">Read the notes first</button></div>
  <p class="tiny">A level Computer Science: TCP/IP stack, protocol layering, DNS, LAN and WAN, packet and circuit switching.</p>
  </div>${heroSVG()}</section>
  <div class="steps">
  <div class="card"><h3>Routers 1 to 5</h3><p>Hop across the network by tapping glowing routers. Read headers, follow routing tables, survive link failures, plan around congestion and check checksums.</p></div>
- <div class="card"><h3>Five encasings</h3><p>Each boss is a layer of the packet: frame, IP header, TCP header, application data and the core. Sort, order and answer to drain its health.</p></div>
- <div class="card"><h3>Mind the clock</h3><p>Bosses are timed. Every wrong answer costs 10 seconds. Run out and the encasing reseals, so you try again.</p></div>
+ <div class="card"><h3>Four encasings</h3><p>Slot a MAC address into the link layer, throw IP address parts at the internet layer, wire up ports at the transport layer and flood the application layer with protocols.</p></div>
+ <div class="card"><h3>Mind the clock</h3><p>Bosses are timed and fire sparks at you (5 seconds each). Mistakes cost 10 seconds. Run out and the encasing reseals.</p></div>
  </div>`;
 }
 
@@ -291,8 +276,8 @@ function journey(){
   return `<div class="stop${boss?' boss':''}${lock?' lock':''}${done?' done':''}"><div class="n">${boss?'E'+(i-4):'R'+(i+1)}</div><div><h3>${esc(name)}</h3><p>${esc(desc)}${done?` · best ${save.best[i]} pts`:''}</p></div><button ${lock?'disabled':''} class="${!lock&&!done?'go':''}" data-act="play" data-v="${i}">${lock?'Locked':done?'Replay':'Play'}</button></div>`};
  app.innerHTML=`<div class="lh"><h2>The journey</h2><span class="stat">Total <b>${total()} pts</b></span></div>
  <div class="jr">${LEVELS.map((l,i)=>stop1(i,l.name,l.brief.split('.')[0]+'.')).join('')}</div>
- <p class="sep">Destination 203.0.113.10: the packet's encasings</p>
- <div class="jr">${BOSSES.map((b,j)=>stop1(j+5,b.name,b.layer+(j===4?': final lock':' encasing'),true)).join('')}</div>
+ <p class="sep">The final router: four encasings around the data</p>
+ <div class="jr">${BOSSES.map((b,j)=>stop1(j+5,b.name,b.layer+' encasing'+(j===NB-1?' (final boss)':''),true)).join('')}</div>
  <div class="row"><button class="link" data-act="unlock">Teacher: unlock every stage</button>${save.misses.length?'<button class="link" data-act="review">Review mistakes</button>':''}<button class="link" data-act="reset">Reset progress</button></div>`;
 }
 
@@ -319,7 +304,7 @@ function makePackets(d){
 const pktHTML=p=>`<div class="pkt"><div class="ph"><b>Header</b><span>source ${SRC} · destination ${DST}</span><span>sequence number ${p.seq} of ${p.n}</span></div><div class="pp"><b>Payload</b><span>${p.dg?(L&&L.phase==='route'?'3 digits of the access key':p.dg.join(' · ')):esc(p.payload)}</span></div><div class="pt"><b>Trailer</b><span>checksum ${p.ck}</span></div></div>`;
 
 function startLevel(i){
- stop();B=null;
+ stop();
  const d=LEVELS[i];
  L={i,d,pk:makePackets(d),k:0,pos:'A',hops:0,path:['A'],used:{},failed:new Set(),deliv:[],score:0,phase:'route',msg:d.brief,tone:'',busy:false,failDone:false,t:d.timer||0};
  if(d.timer)tid=setInterval(()=>{if(L.phase!=='route'&&L.phase!=='dropped')return;L.t--;const e=$('#tm');if(e){e.textContent=fmt(L.t);e.className=L.t<=30?'warn':''}if(L.t<=0){L.phase='timeout';stop();renderLevel()}},1000);
@@ -405,7 +390,8 @@ function deliver(){
  if(L.phase==='quiz')prepQuiz();
  renderLevel();
 }
-function prepQuiz(){L.qo=shuffle(L.d.quiz.o.map((t,i)=>({t,ok:i===0})));L.qa=null}
+const cq=()=>L.qn?L.d.quiz2:L.d.quiz;
+function prepQuiz(){L.qo=shuffle(cq().o.map((t,i)=>({t,ok:i===0})));L.qa=null}
 
 function stageHTML(){
  const d=L.d;
@@ -419,61 +405,268 @@ function stageHTML(){
  <div class="cards">${L.arr.map((p,i)=>`<button class="pc${L.prog.includes(p)?' placed':''}" data-act="reo" data-v="${i}" ${L.prog.includes(p)||done?'disabled':''}><span class="s">seq ${p.seq} of ${p.n}</span><span class="d">${p.dg?p.dg.join(' '):esc(p.payload)}</span><span class="c">arrived ${i+1}${['st','nd','rd'][i]||'th'}</span></button>`).join('')}</div>
  <div class="out" aria-live="polite">${esc(txt)}</div><div class="msg ${L.tone}">${L.msg||'Sequence number 1 first.'}</div>
  ${done?'<div class="row"><button class="go" data-act="toquiz">Continue</button></div>':''}`;}
- if(L.phase==='quiz'){const q=d.quiz,a=L.qa;
-  return `<h3>Router check: ${esc(q.q)}</h3><div class="opts">${L.qo.map((o,i)=>`<button data-act="qa" data-v="${i}" ${a!=null?'disabled':''} class="${a!=null&&o.ok?'right':a===i?'wrong':''}">${esc(o.t)}</button>`).join('')}</div>
+ if(L.phase==='quiz'){const q=cq(),a=L.qa;
+  return `<p class="tiny">Router check ${(L.qn||0)+1} of ${d.quiz2?2:1}</p><h3>${esc(q.q)}</h3><div class="opts">${L.qo.map((o,i)=>`<button data-act="qa" data-v="${i}" ${a!=null?'disabled':''} class="${a!=null&&o.ok?'right':a===i?'wrong':''}">${esc(o.t)}</button>`).join('')}</div>
  ${a!=null?`<div class="msg ${L.qo[a].ok?'good':'bad'}">${L.qo[a].ok?'Correct. +30':'Not quite.'} ${esc(q.why)}</div><div class="row"><button class="go" data-act="finish">Continue</button></div>`:''}`;}
  if(L.phase==='done'){const nx=L.i+1;return `<h3 class="big">Router cleared</h3><p class="stat">Score this router <b>${Math.max(0,L.score)} pts</b></p><div class="msg good">${esc(d.fact)}</div>
- <div class="row"><button class="go" data-act="play" data-v="${nx}">${nx<5?'Next router':'Reach the destination'}</button><button data-act="restart">Replay</button><button data-act="journey">Journey</button></div>`}
+ <div class="row"><button class="go" data-act="play" data-v="${nx}">${nx<5?'Next router':'Face the boss'}</button><button data-act="restart">Replay</button><button data-act="journey">Journey</button></div>`}
  return '';
 }
 
-/* ---------- Boss engine ---------- */
+/* ---------- Boss engine (arena) ---------- */
+const W=800,H=500;
+let A=null,raf=0;
+const dst2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const HEX='0123456789ABCDEF',hex2=()=>HEX[Math.random()*16|0]+HEX[Math.random()*16|0];
+const COL={mac:'#cfd8d4',ip:'#f3c27a',port:'#7fe0b0',dns:'#a6f4ff',proto:'#b9a7ff',req:'#eef7f1',svc:'#b9a7ff'};
+const REQ=[['Web page','HTTP'],['News article','HTTP'],['Bank login','HTTPS'],['Checkout payment','HTTPS'],['File upload','FTP'],['Large download','FTP'],['Email','SMTP'],['Email reply','SMTP']];
+const PORTS=[['Port 80','HTTP'],['Port 443','HTTPS'],['Port 21','FTP'],['Port 25','SMTP']];
+
+function place(n,avoid){
+ const out=[];
+ for(let k=0;k<n;k++){let p,tries=0;
+  do{p={x:60+Math.random()*(W-120),y:50+Math.random()*(H-100)};tries++}
+  while(tries<300&&([...avoid,...out].some(q=>dst2(p,q)<(q.r||74))));
+  out.push(p)}
+ return out;
+}
+const item=(label,kind,x,y,extra)=>({label,kind,x,y,hx:x,hy:y,col:COL[kind],...extra});
+
 function startBoss(j){
  stop();L=null;
- B={j,d:BOSSES[j],ci:0,t:BOSSES[j].time,phase:'intro',score:0};
- tid=setInterval(()=>{if(!B||B.phase!=='fight')return;B.t--;tick();if(B.t<=0){B.phase='lost';renderBoss()}},1000);
- renderBoss();
+ const d=BOSSES[j];
+ A={j,d,t:d.time,phase:'intro',score:0,p:{x:110,y:250},tgt:null,keys:{},carry:null,items:[],shots:[],sparks:[],pops:[],links:[],
+  boss:{x:j===2?400:610,y:250,r:j===2?62:54,hp:d.hp,max:d.hp,flash:0,in:false},sparkT:2,clock:0,msg:'',tone:'',winT:0};
+ const avoid=[{x:A.boss.x,y:A.boss.y,r:130},{x:A.p.x,y:A.p.y,r:80}];
+ if(j===0){
+  const mac=[];while(mac.length<6){const h=hex2();if(!mac.includes(h))mac.push(h)}
+  const fake=[];while(fake.length<2){const h=hex2();if(!mac.includes(h)&&!fake.includes(h))fake.push(h)}
+  A.mac=mac;A.slots=mac.map(()=>null);
+  const list=[...mac.map(h=>['mac',h,true,'']),
+   ['ip','203',false,'203 is part of an IP address. The frame header needs the MAC address: six pairs of hex digits.'],
+   ['ip','113',false,'113 is part of an IP address, added by the internet layer, not the link layer.'],
+   ['port','443',false,'443 is a port number, added by TCP at the transport layer.'],
+   ...fake.map(h=>['mac',h,false,`${h} looks like hex, but it isn't one of the six pairs in this MAC address.`])];
+  const pos=place(list.length,avoid);
+  A.items=list.map(([k,l,ok,why],i)=>item(l,k,pos[i].x,pos[i].y,{ok,why}));
+ }
+ if(j===1){
+  A.resolved=false;A.got=new Set();A.ipParts=['203','0','113','10'];
+  const src='This is part of the SOURCE IP, 192.168.1.20. Routers forward packets using the destination IP.';
+  const list=[['dns','DNS server',true,''],...A.ipParts.map(o=>['ip',o,true,'']),
+   ['ip','192',false,src],['ip','168',false,src],['ip','1',false,src],['ip','20',false,src],
+   ['mac','9A:10',false,'9A:10 is part of a MAC address, used by the link layer on the local network.'],
+   ['port','443',false,'443 is a port number from the TCP header, not part of an IP address.']];
+  const pos=place(list.length,avoid);
+  A.items=list.map(([k,l,ok,why],i)=>item(l,k,pos[i].x,pos[i].y,{ok,why}));
+ }
+ if(j===2){
+  A.p={x:170,y:250};
+  const ys=shuffle([80,190,310,420]),ys2=shuffle([80,190,310,420]);
+  A.items=[...PORTS.map(([l,p],i)=>item(l,'port',70,ys[i],{p,fixed:true})),...PORTS.map(([l,p],i)=>item(p,'svc',730,ys2[i],{p,fixed:true}))];
+ }
+ if(j===3){
+  A.p={x:150,y:250};A.boss.x=640;
+  A.items=[['HTTP',70,70],['HTTPS',70,430],['FTP',230,60],['SMTP',230,440]].map(([l,x,y])=>item(l,'proto',x,y,{fixed:true}));
+  A.sent=0;A.spawnT=0;for(let k=0;k<3;k++)spawnReq();
+ }
+ renderArena();
 }
-function prepCh(){const c=B.d.ch[B.ci];B.sel=null;B.placed={};B.prog=0;B.err=0;B.msg='';B.wrongO=new Set();
- B.pool=shuffle(c.t==='mcq'?c.o.map((_,i)=>i):c.items.map((_,i)=>i))}
-function tick(){const e=$('#btm');if(e){e.textContent=fmt(B.t);$('#bbar').style.width=(100*B.t/B.d.time)+'%'}}
-function penalty(c){B.t=Math.max(0,B.t-10);B.err++;addMiss(B.d.name,c.q,c.why);tick();if(B.t<=0){B.phase='lost';renderBoss();return true}}
-function ringsSVG(){
- return `<svg viewBox="0 0 300 300" aria-hidden="true">${BOSSES.map((b,i)=>{const r=130-i*22,gone=i<B.j||(i===B.j&&B.phase==='won');
-  return `<circle class="ring${gone?' gone':i===B.j?' cur':''}" cx="150" cy="150" r="${r}" stroke="${b.ring}"/>`}).join('')}
- <circle cx="150" cy="150" r="30" fill="#eef7f1"/><text x="150" y="156" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="16" fill="#0a271d">DATA</text></svg>`;
+function spawnReq(){
+ const live=A.items.filter(i=>i.kind==='req').map(i=>i.label);
+ const opts=REQ.filter(r=>!live.includes(r[0]));const r=opts[Math.random()*opts.length|0];
+ const [p]=place(1,[...A.items.map(i=>({x:i.x,y:i.y,r:90})),{x:A.boss.x,y:A.boss.y,r:150},{x:A.p.x,y:A.p.y,r:70},{x:640,y:250,r:200}]);
+ A.items.push(item(r[0],'req',p.x,p.y,{p:r[1]}));
 }
-function renderBoss(){
- const d=B.d,n=d.ch.length,left=n-B.ci-(B.phase==='hit'?1:0);
- app.innerHTML=`<section class="boss"><div class="arena">${ringsSVG()}
- <h2>${esc(d.name)}</h2><p class="tiny" style="margin:4px 0">Encasing ${B.j+1} of 5 · ${esc(d.layer)}</p>
- <div class="hp" aria-label="Boss health ${left} of ${n}">${d.ch.map((_,i)=>`<i class="${i>=left?'gone':''}"></i>`).join('')}</div>
- <div class="tm" id="btm">${fmt(B.t)}</div><div class="tbar"><div id="bbar" style="width:${100*B.t/d.time}%"></div></div></div>
- <div class="card chal">${chalHTML()}</div></section>`;
+
+function pop(text,x,y,col){A.pops.push({text,x,y,col,t:1})}
+function say(msg,tone){A.msg=msg;A.tone=tone||'';panel()}
+function penalty(why,q){A.t=Math.max(0,A.t-10);A.score-=10;pop('-10s',A.p.x,A.p.y-30,'#ff7d6b');addMiss(A.d.name,q,why);say(why+' -10 seconds.','bad')}
+function damage(n){const b=A.boss;b.hp=Math.max(0,b.hp-(n||1));b.flash=.35;A.score+=25;pop('HIT',b.x,b.y-b.r-16,A.d.ring);if(b.hp<=0)A.winT=.7}
+function returnCarry(){const c=A.carry;if(c&&!c.fixed){c.hidden=false;c.x=c.hx;c.y=c.hy;c.in=true}A.carry=null}
+
+function touch(it){
+ const j=A.j;
+ if(j===0||j===1){
+  if(it.kind==='dns'){it.hidden=true;A.resolved=true;pop('RESOLVED',it.x,it.y-20,'#a6f4ff');return say('The DNS server looked up www.ocr.org.uk and returned 203.0.113.10. Now find those four parts.','good')}
+  if(A.carry===it)return;
+  returnCarry();A.carry=it;it.hidden=true;
+  return say(j===0?`Carrying ${it.label}. Take it to the Warden to slot it in.`:`Carrying ${it.label}. Throw it at the Sentinel.`);
+ }
+ if(j===2){
+  if(it.kind==='port'){if(A.links.some(l=>l.a===it))return say(`${it.label} is already connected.`);A.carry=it;return say(`Cable from ${it.label} picked up. Run it to the right protocol.`)}
+  if(!A.carry)return say('Pick up a cable from a port number on the left first.');
+  if(A.links.some(l=>l.b===it))return say(`${it.label} already has a connection.`);
+  if(A.carry.p===it.p){A.links.push({a:A.carry,b:it});say(`${A.carry.label} connected to ${it.label}.`,'good');A.carry=null;damage()}
+  else{const c=A.carry;A.carry=null;penalty(`${c.label} is for ${c.p}, not ${it.label}. The cable snapped.`,'Which port number goes with which protocol?')}
+  return;
+ }
+ if(j===3){
+  if(it.kind==='proto'){A.carry=it;return say(`Holding ${it.label}. Run into a request that needs it.`)}
+  if(!A.carry)return say('Grab a protocol from a station on the left first.');
+  if(A.carry.label===it.p){it.hidden=true;it.dead=true;A.shots.push({x:it.x,y:it.y,label:it.label,homing:true});A.spawnT=1.2;say(`${it.label} sent with ${it.p}.`,'good')}
+  else penalty(`${it.label} needs ${it.p}, not ${A.carry.label}.`,`Which protocol does "${it.label}" need?`);
+ }
 }
-function chalHTML(){
- const d=B.d;
- if(B.phase==='intro')return `<h3>${esc(d.layer)} encasing</h3><p>${esc(d.intro)}</p><p class="tiny">${d.ch.length} challenges, ${d.time} seconds. Each wrong move costs 10 seconds.</p><div class="row"><button class="go" data-act="fight">Dive in</button><button data-act="journey">Journey</button></div>`;
- if(B.phase==='lost')return `<h3 style="color:var(--bad)">The encasing resealed</h3><p>Time ran out. Open the notes if you need a refresher, then dive back in.</p><div class="row"><button class="go" data-act="play" data-v="${B.j+5}">Try again</button><button data-act="notes">Notes</button><button data-act="journey">Journey</button></div>`;
- if(B.phase==='won'){const last=B.j===4;return `<h3 class="big">${last?'Packet unwrapped!':'Encasing broken'}</h3><p class="stat">Score <b>${B.score} pts</b> (includes ${B.t*2} time bonus)</p>
- <p>${last?'Every layer has stripped its header. The application layer decrypts the data and the browser shows the page. The signal\'s job is done.':'The '+esc(d.layer.toLowerCase())+' has stripped its part. One layer closer to the data.'}</p>
- <div class="row">${last?'<button class="go" data-act="end">See your results</button>':`<button class="go" data-act="play" data-v="${B.j+6}">Next encasing</button>`}<button data-act="journey">Journey</button></div>`}
- const c=d.ch[B.ci],head=`<p class="tiny">Challenge ${B.ci+1} of ${d.ch.length}</p><h3>${esc(c.q)}</h3>`;
- if(B.phase==='hit')return `${head}<div class="msg good">${B.err?'Done.':'Clean hit!'} ${esc(c.why)}</div><div class="row"><button class="go" data-act="next">${B.ci+1<d.ch.length?'Next challenge':'Final blow'}</button></div>`;
- if(c.t==='mcq')return `${head}<div class="opts">${B.pool.map(i=>`<button data-act="opt" data-v="${i}" class="${B.wrongO.has(i)?'wrong':''}" ${B.wrongO.has(i)?'disabled':''}>${esc(c.o[i])}</button>`).join('')}</div>`;
- if(c.t==='sort')return `${head}<p class="tiny">Tap an item, then tap where it belongs.</p>
- <div class="bins">${c.bins.map((b,bi)=>`<button class="bin" data-act="bin" data-v="${bi}"><b>${esc(b)}</b>${c.items.map((it,ii)=>B.placed[ii]&&it[1]===bi?`<span>${esc(it[0])}</span>`:'').join('')}</button>`).join('')}</div>
- <div class="pool">${B.pool.filter(i=>!B.placed[i]).map(i=>`<button class="chip${B.sel===i?' sel':''}" data-act="chip" data-v="${i}" aria-pressed="${B.sel===i}">${esc(c.items[i][0])}</button>`).join('')}</div><div aria-live="polite" class="tiny">${B.msg}</div>`;
- return `${head}<p class="tiny">Tap the items in the right order.</p><ol class="slots">${c.items.slice(0,B.prog).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
- <div class="pool">${B.pool.filter(i=>i>=B.prog).map(i=>`<button class="chip" data-act="ord" data-v="${i}">${esc(c.items[i])}</button>`).join('')}</div><div aria-live="polite" class="tiny">${B.msg}</div>`;
+function touchBoss(){
+ if(A.j!==0||!A.carry)return;
+ const c=A.carry;A.carry=null;c.dead=true;
+ if(c.ok){A.slots[A.mac.indexOf(c.label)]=c.label;say(`${c.label} slotted into the MAC address.`,'good');damage()}
+ else penalty(c.why,'Which values make up a MAC address?');
 }
-function hit(){B.score+=B.err?30:50;B.phase='hit';renderBoss()}
-function shakeBtn(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function throwIt(){
+ if(!A||A.phase!=='fight'||A.j!==1||!A.carry)return;
+ if(!A.resolved)return say('The Sentinel ignores you: you don\'t know which IP address it is yet. Find the DNS server first.','bad');
+ const c=A.carry,b=A.boss,dx=b.x-A.p.x,dy=b.y-A.p.y,m=Math.hypot(dx,dy)||1;
+ A.carry=null;A.shots.push({x:A.p.x,y:A.p.y,vx:dx/m*430,vy:dy/m*430,label:c.label,it:c});panel();
+}
+
+function update(dt){
+ const p=A.p,b=A.boss,k=A.keys;
+ A.clock+=dt;A.t-=dt;
+ if(A.t<=0){A.t=0;A.phase='lost';cancelAnimationFrame(raf);raf=0;panel();draw();return}
+ // move
+ let kx=(k.ArrowRight||k.d?1:0)-(k.ArrowLeft||k.a?1:0),ky=(k.ArrowDown||k.s?1:0)-(k.ArrowUp||k.w?1:0),sp=240;
+ if(kx||ky){A.tgt=null;const m=Math.hypot(kx,ky);p.x+=kx/m*sp*dt;p.y+=ky/m*sp*dt}
+ else if(A.tgt){const dx=A.tgt.x-p.x,dy=A.tgt.y-p.y,m=Math.hypot(dx,dy);if(m<4)A.tgt=null;else{const s=Math.min(m,sp*dt);p.x+=dx/m*s;p.y+=dy/m*s}}
+ p.x=Math.max(16,Math.min(W-16,p.x));p.y=Math.max(16,Math.min(H-16,p.y));
+ // boss motion
+ if(A.j===1)b.y=250+Math.sin(A.clock*1.1)*150;
+ if(A.j===3){b.x=640+Math.sin(A.clock*.7)*70;b.y=250+Math.sin(A.clock*1.3)*140}
+ if(A.j===0)b.y=250+Math.sin(A.clock*.8)*40;
+ // solid boss
+ const bd=dst2(p,b),solid=b.r+14;
+ if(bd<solid){const m=bd||1;p.x=b.x+(p.x-b.x)/m*solid;p.y=b.y+(p.y-b.y)/m*solid}
+ if(dst2(p,b)<solid+10){if(!b.in){b.in=true;touchBoss()}}else b.in=false;
+ // items
+ for(const it of A.items){if(it.hidden||it.dead)continue;const d=dst2(p,it);
+  if(d<30){if(!it.in){it.in=true;touch(it)}}else if(d>38)it.in=false}
+ A.items=A.items.filter(i=>!(i.dead&&i.kind==='req'));
+ if(A.j===3&&A.spawnT>0){A.spawnT-=dt;if(A.spawnT<=0&&A.sent+A.items.filter(i=>i.kind==='req').length<b.max+2)spawnReq()}
+ // shots
+ for(const s of A.shots){
+  if(s.homing){const dx=b.x-s.x,dy=b.y-s.y,m=Math.hypot(dx,dy)||1;s.x+=dx/m*380*dt;s.y+=dy/m*380*dt;if(m<b.r){s.done=true;A.sent++;damage()}}
+  else{{const dx=b.x-s.x,dy=b.y-s.y,m=Math.hypot(dx,dy)||1;let vx=s.vx/430+dx/m*dt*3,vy=s.vy/430+dy/m*dt*3;const n=Math.hypot(vx,vy)||1;s.vx=vx/n*430;s.vy=vy/n*430}s.x+=s.vx*dt;s.y+=s.vy*dt;
+   if(dst2(s,b)<b.r+8){s.done=true;const it=s.it;it.dead=true;
+    if(it.ok&&!A.got.has(it.label)){A.got.add(it.label);say(`${it.label} hit. That part of 203.0.113.10 is locked in.`,'good');damage()}
+    else penalty(it.why,'Which address do routers use, and what does it look like?')}
+   else if(s.x<-20||s.x>W+20||s.y<-20||s.y>H+20){s.done=true;const it=s.it;it.hidden=false;it.x=it.hx;it.y=it.hy;say(`Missed. ${it.label} dropped back where you found it.`)}}}
+ A.shots=A.shots.filter(s=>!s.done);
+ // sparks
+ if(A.winT<=0){A.sparkT-=dt;if(A.sparkT<=0){A.sparkT=A.d.spark*(.8+Math.random()*.4);const dx=p.x-b.x,dy=p.y-b.y,m=Math.hypot(dx,dy)||1;A.sparks.push({x:b.x+dx/m*b.r,y:b.y+dy/m*b.r,vx:dx/m*155,vy:dy/m*155})}}
+ for(const s of A.sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;if(dst2(s,p)<17){s.done=true;A.t=Math.max(0,A.t-5);pop('-5s',p.x,p.y-30,'#ff7d6b')}if(s.x<-20||s.x>W+20||s.y<-20||s.y>H+20)s.done=true}
+ A.sparks=A.sparks.filter(s=>!s.done);
+ for(const q of A.pops){q.t-=dt;q.y-=30*dt}A.pops=A.pops.filter(q=>q.t>0);
+ if(b.flash>0)b.flash-=dt;
+ if(A.winT>0){A.winT-=dt;if(A.winT<=0)win()}
+}
+function win(){
+ A.phase='won';A.score=Math.max(0,A.score)+100+Math.round(A.t)*2;cancelAnimationFrame(raf);raf=0;
+ complete(A.j+5,A.score);panel();draw();
+}
+
+/* drawing */
+let ctx,bgc;
+function bg(){
+ if(bgc)return bgc;bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;const g=bgc.getContext('2d');
+ g.fillStyle='#0c3024';g.fillRect(0,0,W,H);g.strokeStyle='#ffffff0a';g.lineWidth=1;
+ for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,H);g.stroke()}
+ for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y+.5);g.lineTo(W,y+.5);g.stroke()}
+ g.strokeStyle='#e39a5c33';g.lineWidth=3;let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+ for(let i=0;i<14;i++){let x=r()*W,y=r()*H;g.beginPath();g.moveTo(x,y);for(let k=0;k<3;k++){r()<.5?x+=(r()-.5)*260:y+=(r()-.5)*200;g.lineTo(x,y)}g.stroke();g.fillStyle='#e39a5c44';g.beginPath();g.arc(x,y,5,0,7);g.fill()}
+ return bgc;
+}
+function chip(x,y,label,col,dark){
+ ctx.font='600 15px "Chakra Petch",system-ui,sans-serif';const w=ctx.measureText(label).width+22,h=30;
+ ctx.fillStyle=dark?'#12382b':col;ctx.strokeStyle=col;ctx.lineWidth=2;
+ ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-h/2,w,h,8):ctx.rect(x-w/2,y-h/2,w,h);ctx.fill();ctx.stroke();
+ ctx.fillStyle=dark?col:'#10231b';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+1);
+}
+function draw(){
+ if(!ctx||!A)return;const b=A.boss,p=A.p,t=A.clock;
+ ctx.drawImage(bg(),0,0);
+ // cables
+ ctx.lineWidth=5;ctx.lineCap='round';
+ for(const l of A.links){ctx.strokeStyle='#7fe0b0';ctx.beginPath();ctx.moveTo(l.a.x+40,l.a.y);ctx.bezierCurveTo(400,l.a.y,400,l.b.y,l.b.x-30,l.b.y);ctx.stroke()}
+ if(A.j===2&&A.carry){ctx.strokeStyle='#e39a5c';ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(A.carry.x+40,A.carry.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([])}
+ // items
+ for(const it of A.items){if(it.hidden||it.dead)continue;
+  const linked=A.links.some(l=>l.a===it||l.b===it);
+  chip(it.x,it.y,it.label,linked?'#5a9a82':it.col,it.kind==='req'||it.kind==='svc'||it.kind==='port'&&!linked);
+  if(it.kind==='req'){ctx.font='12px "Atkinson Hyperlegible",sans-serif';ctx.fillStyle='#a7c8b8';ctx.fillText('request',it.x,it.y+24)}
+  if(it.kind==='proto'||it.kind==='svc'||it.kind==='port'){ctx.font='12px "Atkinson Hyperlegible",sans-serif';ctx.fillStyle='#a7c8b8';ctx.fillText(it.kind==='proto'?'station':it.kind==='port'?'transport':'application',it.x,it.y+24)}}
+ // boss
+ const hpf=b.hp/b.max;
+ ctx.save();ctx.translate(b.x,b.y);
+ ctx.fillStyle='#071c15';ctx.beginPath();const sp=10;for(let i=0;i<sp*2;i++){const a=i/(sp*2)*Math.PI*2+t*.6,r=i%2?b.r-4:b.r+10;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+ ctx.lineWidth=9;ctx.strokeStyle='#ffffff22';ctx.beginPath();ctx.arc(0,0,b.r+18,0,7);ctx.stroke();
+ ctx.strokeStyle=A.d.ring;ctx.beginPath();ctx.arc(0,0,b.r+18,-Math.PI/2,-Math.PI/2+hpf*Math.PI*2);ctx.stroke();
+ ctx.lineWidth=4;ctx.strokeStyle=A.d.ring;ctx.beginPath();ctx.arc(0,0,b.r-12,0,7);ctx.stroke();
+ const ex=Math.max(-10,Math.min(10,(p.x-b.x)/25)),ey=Math.max(-8,Math.min(8,(p.y-b.y)/25));
+ ctx.fillStyle='#eef7f1';ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.fill();ctx.fillStyle='#0a271d';ctx.beginPath();ctx.arc(ex,ey,8,0,7);ctx.fill();
+ if(b.flash>0){ctx.fillStyle=`rgba(255,255,255,${b.flash*2})`;ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill()}
+ ctx.restore();
+ ctx.font='700 16px "Chakra Petch",sans-serif';ctx.fillStyle=A.d.ring;ctx.textAlign='center';ctx.fillText(A.d.name,b.x,b.y-b.r-34);
+ if(A.j===0){ctx.font='600 14px "Chakra Petch",sans-serif';ctx.fillStyle='#eef7f1';ctx.fillText(A.slots.map(s=>s||'__').join(':'),b.x,b.y+b.r+40)}
+ if(A.j===1){ctx.font='600 14px "Chakra Petch",sans-serif';ctx.fillStyle='#eef7f1';ctx.fillText(A.resolved?A.ipParts.map(o=>A.got.has(o)?o:'?').join('.'):'www.ocr.org.uk',b.x,b.y+b.r+40)}
+ // shots
+ for(const s of A.shots)chip(s.x,s.y,s.label,'#a6f4ff');
+ // sparks
+ for(const s of A.sparks){ctx.strokeStyle='#fff6a8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+2,s.y-1);ctx.lineTo(s.x-2,s.y+1);ctx.lineTo(s.x+6,s.y+6);ctx.stroke()}
+ // player
+ const gl=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,30);gl.addColorStop(0,'#a6f4ffcc');gl.addColorStop(1,'#a6f4ff00');
+ ctx.fillStyle=gl;ctx.beginPath();ctx.arc(p.x,p.y,30,0,7);ctx.fill();
+ ctx.strokeStyle='#a6f4ff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.stroke();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();
+ if(A.carry&&A.j!==2)chip(p.x,p.y-34,A.carry.label,A.carry.col);
+ if(A.tgt){ctx.strokeStyle='#a6f4ff66';ctx.lineWidth=2;ctx.beginPath();ctx.arc(A.tgt.x,A.tgt.y,8,0,7);ctx.stroke()}
+ for(const q of A.pops){ctx.globalAlpha=Math.max(0,q.t);ctx.font='700 18px "Chakra Petch",sans-serif';ctx.fillStyle=q.col;ctx.fillText(q.text,q.x,q.y);ctx.globalAlpha=1}
+ if(A.phase!=='fight'){ctx.fillStyle='#06140fb3';ctx.fillRect(0,0,W,H);ctx.fillStyle='#eef7f1';ctx.font='700 30px "Chakra Petch",sans-serif';
+  ctx.fillText(A.phase==='intro'?'Press Start':A.phase==='won'?'Encasing broken':'The encasing resealed',W/2,H/2)}
+}
+function loop(now){
+ if(!A||A.phase!=='fight'){raf=0;return}
+ const dt=Math.min(.05,(now-(A.last||now))/1000);A.last=now;
+ if(!$('#notes').classList.contains('on')&&!document.hidden){update(dt);if(A&&A.phase==='fight'){draw();const e=$('#btm');if(e){const s=fmt(Math.ceil(A.t));if(e.textContent!==s){e.textContent=s;$('#bbar').style.width=(100*A.t/A.d.time)+'%'}}}}
+ if(A&&A.phase==='fight')raf=requestAnimationFrame(loop);
+}
+function target(){
+ const j=A.j;
+ if(j===0)return `<p class="tgt">${A.slots.map(s=>`<span class="${s?'on':''}">${s||'__'}</span>`).join(':')}</p><p class="tiny">Destination MAC: <b>${A.mac.join(':')}</b></p>`;
+ if(j===1)return `<p class="tiny">Destination: <b>www.ocr.org.uk</b></p><p class="tgt">${A.resolved?A.ipParts.map(o=>`<span class="${A.got.has(o)?'on':''}">${o}</span>`).join('.'):'<span>not resolved yet</span>'}</p>`;
+ if(j===2)return `<p class="tgt">${PORTS.map(([l,p])=>`<span class="${A.links.some(k=>k.a.label===l)?'on':''}">${l.replace('Port ','')}</span>`).join(' ')}</p><p class="tiny">${A.links.length} of 4 ports connected</p>`;
+ return `<p class="tgt"><span class="on">${A.sent}</span> / ${A.boss.max} requests sent</p>`;
+}
+function panel(){
+ const el=$('#apanel');if(!el||!A)return;const d=A.d,b=A.boss;
+ const hp=`<div class="hp" aria-label="Boss health ${b.hp} of ${b.max}">${Array.from({length:b.max},(_,i)=>`<i class="${i>=b.hp?'gone':''}"></i>`).join('')}</div>`;
+ const head=`<h2>${esc(d.name)}</h2><p class="tiny" style="margin:2px 0 0">Encasing ${A.j+1} of ${NB} · ${esc(d.layer)}</p>${hp}<div class="tm" id="btm">${fmt(Math.ceil(A.t))}</div><div class="tbar"><div id="bbar" style="width:${100*A.t/d.time}%"></div></div>`;
+ let body;
+ if(A.phase==='intro')body=`<p>${esc(d.intro)}</p><p class="tiny">Move with the arrow keys or WASD, or tap where you want to go. ${A.j===1?'Throw with Space, the Throw button, or by tapping the Sentinel. ':''}Sparks from the boss cost 5 seconds; mistakes cost 10.</p><div class="row"><button class="go" data-act="fight">Start</button><button data-act="journey">Journey</button></div>`;
+ else if(A.phase==='lost')body=`<p class="msg bad">Time ran out and the encasing resealed.</p><div class="row"><button class="go" data-act="play" data-v="${A.j+5}">Try again</button><button data-act="notes">Notes</button><button data-act="journey">Journey</button></div>`;
+ else if(A.phase==='won'){const last=A.j===NB-1;body=`<p class="stat">Score <b>${A.score} pts</b></p><div class="msg good">${esc(d.learn)}</div>${last?'<p>Every layer has been stripped. The application layer decrypts the data and the browser shows the page.</p>':''}<div class="row">${last?'<button class="go" data-act="end">See your results</button>':`<button class="go" data-act="play" data-v="${A.j+6}">Next encasing</button>`}<button data-act="journey">Journey</button></div>`}
+ else body=`${target()}<p class="tiny">Carrying: <b>${A.carry?esc(A.carry.label):'nothing'}</b></p>${A.j===1?`<button class="go" data-act="throw" ${A.carry?'':'disabled'}>Throw ${A.carry?esc(A.carry.label):''}</button>`:''}<div class="msg ${A.tone}" aria-live="polite">${esc(A.msg||'Go!')}</div><div class="row"><button data-act="play" data-v="${A.j+5}">Restart</button><button data-act="journey">Journey</button></div>`;
+ el.innerHTML=head+body;
+}
+function renderArena(){
+ app.innerHTML=`<section class="barena"><div class="cv"><canvas id="cv" width="${W*2}" height="${H*2}" aria-label="Boss arena: ${esc(A.d.name)}"></canvas></div><div class="card" id="apanel"></div></section>`;
+ const cv=$('#cv');ctx=cv.getContext('2d');ctx.setTransform(2,0,0,2,0,0);
+ const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+ let down=false;
+ cv.addEventListener('pointerdown',e=>{if(!A||A.phase!=='fight')return;e.preventDefault();const q=pt(e);
+  if(A.j===1&&A.carry&&dst2(q,A.boss)<A.boss.r+40)return throwIt();down=true;A.tgt=q;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(down&&A)A.tgt=pt(e)});
+ cv.addEventListener('pointerup',()=>down=false);cv.addEventListener('pointercancel',()=>down=false);
+ panel();draw();
+}
+addEventListener('keydown',e=>{if(!A||A.phase!=='fight')return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d',' '].includes(k)){if(e.target.closest&&e.target.closest('button')&&k===' ')return;e.preventDefault();if(k===' ')throwIt();else A.keys[k]=true}});
+addEventListener('keyup',e=>{if(!A)return;const k=e.key.length===1?e.key.toLowerCase():e.key;A.keys[k]=false});
+addEventListener('blur',()=>{if(A)A.keys={}});
 
 /* ---------- End ---------- */
 function end(){
  stop();
- app.innerHTML=`<div class="hero"><div><h2>Delivered. <span>${total()} pts</span></h2><p>You carried the packet through five routers and broke all five encasings: link, internet, transport, application and the core.</p>
+ app.innerHTML=`<div class="hero"><div><h2>Delivered. <span>${total()} pts</span></h2><p>You carried the packet through five routers and broke all four encasings: link, internet, transport and application.</p>
  <div class="row"><button class="go" data-act="journey">Journey</button><button data-act="notes">Notes</button><button data-act="title">Title screen</button></div></div>${heroSVG()}</div>
  <h3 style="margin:26px 0 10px;font-size:24px">${save.misses.length?'Worth revising: questions you got wrong at least once':'No mistakes recorded. Impressive.'}</h3>${missHTML()}`;
 }
@@ -483,8 +676,8 @@ const missHTML=()=>`<div class="miss">${save.misses.map(m=>`<div><b>${esc(m.wher
 const act={
  journey:journey,title:title,end:end,
  notes:()=>{$('#notes').classList.add('on');$('#closeNotes').focus()},
- play:v=>{const i=+v;i<5?startLevel(i):i<10?startBoss(i-5):end()},
- unlock:()=>{save.unlocked=10;persist();journey()},
+ play:v=>{const i=+v;i<5?startLevel(i):i<5+NB?startBoss(i-5):end()},
+ unlock:()=>{save.unlocked=5+NB;persist();journey()},
  reset:(v,el)=>{if(el.dataset.sure){save={unlocked:1,best:{},misses:[]};persist();showScore();journey()}else{el.dataset.sure=1;el.textContent='Tap again to confirm reset'}},
  review:()=>{app.innerHTML=`<div class="lh"><h2>Review mistakes</h2></div><p class="tiny">Every question you answered wrong at least once, with the explanation.</p>${missHTML()}<div class="row"><button data-act="journey">Journey</button></div>`},
  hop:hop,resend:resend,restart:()=>startLevel(L.i),
@@ -495,17 +688,10 @@ const act={
   L.arr.forEach(p=>{if(p.bad){p.dg=p.orig;p.bad=false}});L.score+=40;L.tone='good';L.msg='Correct. TCP requested retransmission and fresh copies arrived. Now reassemble.';L.phase='order';renderLevel()},
  reo:(v,el)=>{const p=L.arr[+v];if(p.seq===L.prog.length+1){L.prog.push(p);L.tone='good';L.msg=L.prog.length===L.arr.length?'Data reassembled in order.':'Good. Next sequence number.';renderLevel()}else{L.score-=5;L.tone='bad';L.msg=`That is sequence number ${p.seq}. You need ${L.prog.length+1} next.`;renderLevel()}},
  toquiz:()=>{L.phase='quiz';L.msg='';prepQuiz();renderLevel()},
- qa:v=>{L.qa=+v;if(L.qo[L.qa].ok)L.score+=30;else addMiss(L.d.name,L.d.quiz.q,L.d.quiz.why);renderLevel()},
- finish:()=>{complete(L.i,L.score);L.phase='done';renderLevel()},
- fight:()=>{B.phase='fight';prepCh();renderBoss()},
- next:()=>{B.ci++;if(B.ci>=B.d.ch.length){B.score+=100+B.t*2;B.phase='won';complete(B.j+5,B.score)}else{B.phase='fight';prepCh()}renderBoss()},
- opt:(v,el)=>{const c=B.d.ch[B.ci],i=+v;if(i===0)return hit();B.wrongO.add(i);if(!penalty(c))renderBoss()},
- chip:v=>{B.sel=+v;renderBoss()},
- bin:(v,el)=>{const c=B.d.ch[B.ci];if(B.sel==null){B.msg='Pick an item first.';return renderBoss()}
-  if(c.items[B.sel][1]===+v){B.placed[B.sel]=1;B.sel=null;B.msg='';if(Object.keys(B.placed).length===c.items.length)return hit();renderBoss()}
-  else{B.msg=`"${c.items[B.sel][0]}" doesn't belong there. -10 seconds.`;if(!penalty(c)){renderBoss();shakeBtn(document.querySelector(`[data-act=bin][data-v="${v}"]`))}}},
- ord:(v,el)=>{const c=B.d.ch[B.ci],i=+v;if(i===B.prog){B.prog++;B.msg='';if(B.prog===c.items.length)return hit();renderBoss()}
-  else{B.msg='Not next. -10 seconds.';if(!penalty(c)){renderBoss();shakeBtn(document.querySelector(`[data-act=ord][data-v="${v}"]`))}}}
+ qa:v=>{L.qa=+v;if(L.qo[L.qa].ok)L.score+=30;else addMiss(L.d.name,cq().q,cq().why);renderLevel()},
+ finish:()=>{if(L.d.quiz2&&!L.qn){L.qn=1;prepQuiz();return renderLevel()}complete(L.i,L.score);L.phase='done';renderLevel()},
+ fight:()=>{A.phase='fight';A.msg='Go!';A.last=0;panel();raf=requestAnimationFrame(loop)},
+ throw:()=>throwIt(),
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;act[b.dataset.act]?.(b.dataset.v,b)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#notes').classList.remove('on');
@@ -516,7 +702,7 @@ $('#closeNotes').onclick=()=>$('#notes').classList.remove('on');
 $('#notes').addEventListener('click',e=>{if(e.target.id==='notes')e.target.classList.remove('on')});
 
 const boot=data=>{
- if(data&&data.save)save=data.save;else{try{const s=JSON.parse(localStorage.getItem('signal-run-v1'));if(s&&s.best)save=s}catch(e){}}
+ if(data&&data.save)save=data.save;else{try{const s=JSON.parse(localStorage.getItem('signal-run-v2'));if(s&&s.best)save=s}catch(e){}}
  showScore();title();
 };
 boot({});

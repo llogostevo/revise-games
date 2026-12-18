@@ -3,9 +3,9 @@
     "slug": "signal-packet-run",
     "title": "Signal: the packet run",
     "by": "",
-    "description": "Play as an electrical signal carrying a packet through five routers, using routing tables, rerouting round failed links, planning around busy links and checking checksums. At the destination, break five timed encasings on the TCP/IP stack, DNS, LAN and WAN, and packet and circuit switching.",
-    "genre": "Puzzle",
-    "controls": "Mouse or touch",
+    "description": "Play as an electrical signal carrying a packet through five routers: follow routing tables, reroute round failed links, plan around busy links and check checksums. Then beat four timed bosses, one for each layer of the TCP/IP stack: slot in a MAC address, throw IP address parts, wire up ports and flood the application layer with protocols.",
+    "genre": "Puzzle action",
+    "controls": "Keyboard, mouse or touch",
     "added": "2026-12-18",
     "thumbnail": "thumb.jpg"
   },
