@@ -1,5 +1,15 @@
 [
   {
+    "slug": "cpu-maze",
+    "title": "CPU Maze",
+    "by": "",
+    "description": "Help Bit the robot escape the computer by fetching, decoding and executing an instruction. Collect coins and dodge the bugs.",
+    "genre": "Maze",
+    "controls": "Keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "run-x",
     "title": "Run X",
     "by": "",
