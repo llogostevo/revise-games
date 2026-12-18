@@ -1,5 +1,15 @@
 [
   {
+    "slug": "packet-courier",
+    "title": "Packet Courier",
+    "by": "",
+    "description": "Play a router carrying Alice's data across a motherboard to Dawg while an eavesdropper tries to read it. Six levels cover plaintext, symmetric, asymmetric and hybrid encryption, hashing and digital signatures, each ending with an exam-style quiz.",
+    "genre": "Arcade",
+    "controls": "Keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "logic-lane-motors",
     "title": "Logic Lane Motors",
     "by": "",

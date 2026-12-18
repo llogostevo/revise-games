@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packet Courier</title>
+<meta name="description" content="A top-down arcade game for teaching A level Computer Science encryption. You play a router sprite carrying keys, padlocks and data boxes across a circuit-board map while dodging an eavesdropper, with levels for plaintext, symmetric, asymmetric and hybrid encryption, hashing and digital signatures. Each level ends with a short exam-style quiz. Similar to a maze courier game with a cyber-security theme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1216;--panel:#121d23;--line:#22333c;--ink:#e8f1ee;--mut:#9fb3ad;--cu:#e39a45;--sig:#4fd8e8;--bad:#ff5a5f;--ok:#5be38f;--vio:#a98bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 16px "Chakra Petch",Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--cu);background:var(--cu);color:#1b0f02;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:22px 16px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px);color:var(--cu)}
+header p{margin:0;color:var(--mut);max-width:62ch}
+</style>
+<header>
+  <a href="/" style="flex-basis:100%;color:var(--mut);font-size:14px;text-decoration:none">← Student Games</a>
+  <h1>Packet Courier</h1>
+  <p>Carry Alice's data to Dawg across the motherboard without Nosy Nathan understanding it. Six levels on encryption, hashing and digital signatures.</p>
+</header>
+
+<style>
+#rig{max-width:1240px;margin:0 auto;padding:0 16px}
+#hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;padding:10px 14px;font-size:15px}
+#hud b{font-family:"Chakra Petch",sans-serif;font-size:17px}
+#lvname{color:var(--cu);margin-right:auto}
+.chip{padding:3px 10px;border-radius:99px;background:#0b1216;border:1px solid var(--line);white-space:nowrap}
+.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--ok);color:var(--ok)}
+#tbar{flex:1 1 140px;height:10px;background:#0b1216;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+#tfill{height:100%;width:100%;background:var(--sig)}
+#stage{position:relative;border:1px solid var(--line);background:#06251a}
+#cv{display:block;width:100%;aspect-ratio:960/600;touch-action:none}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,12,15,.82);padding:14px;overflow:auto}
+#ov[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:720px;width:100%;max-height:100%;overflow:auto}
+.card h2{font-size:clamp(26px,4vw,38px);color:var(--cu);margin-bottom:6px}
+.card h3{font-size:19px;margin:16px 0 6px;color:var(--sig)}
+.card p,.card li{color:var(--ink)}.card ul{padding-left:20px;margin:6px 0}
+.card .sub{color:var(--mut);margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.lvls button{background:#0b1216;color:var(--ink);border-color:var(--line);text-align:left;padding:8px 12px;height:auto;line-height:1.25}
+.lvls button small{display:block;color:var(--mut);font:13px Inter,sans-serif}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.q p{font-weight:600;margin:0 0 8px}
+.opts{display:grid;gap:6px}
+.opts button{background:#0b1216;color:var(--ink);border-color:var(--line);text-align:left;font:15px/1.35 Inter,sans-serif;padding:10px 12px;height:auto}
+.opts button.right{border-color:var(--ok);background:#0f2a1c}.opts button.wrong{border-color:var(--bad);background:#2c1214}
+.why{margin:8px 0 0;color:var(--mut);font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;background:var(--panel)}
+#obj,#log{padding:10px 14px;font-size:15px}
+#obj b{color:var(--cu);font-family:"Chakra Petch",sans-serif}
+#log{border-left:1px solid var(--line);color:var(--mut);min-height:84px}
+#log div{margin:1px 0}#log .bad{color:var(--bad)}#log .ok{color:var(--ok)}#log .info{color:var(--sig)}
+#pad{display:none;justify-content:center;gap:10px;padding:12px 0}
+#pad button{width:64px;height:56px;padding:0;background:var(--panel);color:var(--ink);border-color:var(--line);font-size:22px;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){#pad{display:flex}}
+@media (max-width:700px){#ov{position:fixed;z-index:10}#below{grid-template-columns:1fr}#log{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<section id="rig">
+  <div id="hud">
+    <b id="lvname">Packet Courier</b>
+    <span class="chip" id="hdel">Delivered 0/0</span>
+    <span class="chip" id="hkey">Key: none</span>
+    <span class="chip" id="hcar">Carrying: nothing</span>
+    <span class="chip" id="htime">60s</span>
+    <div id="tbar"><div id="tfill"></div></div>
+    <button class="ghost" id="bpause" style="min-height:36px;padding:0 12px">Pause</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv" width="960" height="600" aria-label="Game map"></canvas>
+    <div id="ov"></div>
+  </div>
+  <div id="below">
+    <div id="obj"><b>Objective</b><div id="objt">Press Start.</div></div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div id="pad">
+    <button data-k="left" aria-label="Left">&#9664;</button>
+    <button data-k="up" aria-label="Up">&#9650;</button>
+    <button data-k="down" aria-label="Down">&#9660;</button>
+    <button data-k="right" aria-label="Right">&#9654;</button>
+  </div>
+</section>
+
+<style>
+#notes{max-width:1240px;margin:0 auto;padding:34px 16px 60px}
+#notes h2{font-size:clamp(28px,4vw,40px);color:var(--cu);margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+.cols h3{font-size:20px;color:var(--sig);margin:0 0 8px}
+.map div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.map b{font-family:"Chakra Petch",sans-serif;color:var(--cu)}
+.tips li{margin-bottom:8px}
+dl dt{font-weight:600;color:var(--ink)}dl dd{margin:0 0 10px;color:var(--mut)}
+</style>
+<section id="notes">
+  <h2>For the classroom</h2>
+  <div class="cols">
+    <div class="map">
+      <h3>Game mechanic → concept</h3>
+      <div><b>Plaintext file</b><span>Anyone who intercepts it can read it. Shows the need for encryption.</span></div>
+      <div><b>Key K run</b><span>Symmetric: the same key encrypts and decrypts, so it must reach Dawg first. Intercept it and every later box can be opened.</span></div>
+      <div><b>Fast boxes</b><span>Symmetric encryption is fast, so it suits large amounts of data.</span></div>
+      <div><b>Open padlocks</b><span>Dawg's public key: anyone may take one; it can only lock. His private key never leaves his base.</span></div>
+      <div><b>Heavy box</b><span>Asymmetric encryption is much slower, so it is not used for bulk data.</span></div>
+      <div><b>Tiny key box</b><span>Hybrid (as in HTTPS): asymmetric sends the session key, then symmetric carries the data.</span></div>
+      <div><b>Firewall bump</b><span>Hashing: Dawg compares hashes, so a single changed bit is detected.</span></div>
+      <div><b>Stamp pad</b><span>Digital signature: a hash encrypted with Alice's private key, checked with Alice's public key.</span></div>
+    </div>
+    <div>
+      <h3>Key terms</h3>
+      <dl>
+        <dt>Encryption</dt><dd>Converting plaintext into ciphertext using an algorithm and a key, so that only someone with the correct key can convert it back.</dd>
+        <dt>Symmetric encryption</dt><dd>The same key encrypts and decrypts. Both sender and receiver must already hold it; it is never sent with the ciphertext.</dd>
+        <dt>Asymmetric encryption</dt><dd>A mathematically linked key pair. Data encrypted with the recipient's public key can only be decrypted with their matching private key.</dd>
+        <dt>Digital signature</dt><dd>The sender encrypts a hash of the message with their private key; anyone verifies it with the sender's public key.</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Exam technique</h3>
+      <ul class="tips">
+        <li>Say whose key does what: "encrypted with the receiver's public key, decrypted with the receiver's private key".</li>
+        <li>Symmetric suits data a system stores for itself (backups); asymmetric suits messages between parties, or sharing a symmetric key.</li>
+        <li>In "which type?" questions give a benefit and a drawback of each, then conclude with the hybrid approach.</li>
+        <li>For impact questions, cover society: online banking and privacy, but also harder lawful interception.</li>
+        <li>Common mistake: encryption does not stop interception. It stops intercepted data being understood.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const W=960,H=600;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const ov=$('ov');
+
+/* ---------- map ---------- */
+const ALICE={x:24,y:220,w:120,h:160},DAWG={x:816,y:220,w:120,h:160},PAD={x:162,y:262,w:52,h:76};
+const WALLS=[
+ {x:300,y:0,w:16,h:170},{x:300,y:260,w:16,h:80},{x:300,y:430,w:16,h:170},
+ {x:472,y:80,w:16,h:170},{x:472,y:350,w:16,h:170},
+ {x:644,y:0,w:16,h:170},{x:644,y:260,w:16,h:80},{x:644,y:430,w:16,h:170}];
+const CRACKS=[{x:350,y:268,w:80,h:66},{x:520,y:16,w:96,h:54},{x:520,y:530,w:96,h:54},{x:700,y:268,w:70,h:66}];
+const FIREWALLS=[{x:360,y:170,w:20,h:76},{x:360,y:356,w:20,h:76},{x:540,y:258,w:20,h:86},{x:712,y:150,w:20,h:80},{x:712,y:372,w:20,h:80}];
+const SPARKS=[{x:400,a:30,b:570,sp:130},{x:575,a:80,b:520,sp:150},{x:740,a:30,b:570,sp:120},{x:230,a:20,b:200,sp:90}];
+const NPATH=[[400,110],[560,300],[400,490],[740,490],[560,300],[740,110]];
+const MPATH=[[230,110],[400,300],[230,490],[560,300]];
+
+/* ---------- items ---------- */
+const ITEMS={
+ plain:{label:'Plaintext file',sp:1},
+ key:{label:'Symmetric key K',sp:1},
+ sym:{label:'Ciphertext (locked with K)',sp:1},
+ pad:{label:"Dawg's public padlock",sp:1},
+ asym:{label:"Ciphertext (Dawg's public key)",sp:.38},
+ kbox:{label:'Key K inside public-padlock box',sp:.88}};
+
+/* ---------- levels ---------- */
+const LEVELS=[
+{id:'plain',name:'Plaintext',tag:'Why encrypt?',time:60,goal:3,nath:1,sparks:1,
+ brief:"No encryption yet. Alice's files travel across the network as plaintext.",
+ how:["Walk into Alice's base (left) to collect a file.","Walk into Dawg's base (right) to deliver it.","Copper traces block you, cracks slow you down, sparks stun you."],
+ risk:"If Nosy Nathan touches you, he reads the file. It is lost and you go back for another.",
+ learn:g=>[g.leaked?`Nathan read ${g.leaked} file${g.leaked>1?'s':''} this run. He did not need to break anything: intercepted plaintext is understood straight away.`:"You dodged Nathan, but any interception would have exposed the data immediately.","Encryption would not have stopped Nathan touching the packet. It stops intercepted data being understood."],
+ quiz:[
+ {q:"Nathan intercepted a plaintext packet. Why was that a problem?",a:"He could understand it, because it was not encrypted",o:["Encryption would have stopped him intercepting it","The packet was too large to protect","Plaintext travels more slowly"],why:"Data sent over a network can be intercepted. Without encryption, whatever is intercepted can be read."},
+ {q:"What does encryption actually prevent?",a:"Intercepted data being understood",o:["Data being intercepted","Data being deleted in transit","Data being copied"],why:"A frequent exam error is to say encryption stops interception. It stops intercepted data making sense."}]},
+{id:'sym',name:'Symmetric',tag:'The heavy padlock',time:75,goal:4,nath:1,sparks:2,
+ brief:"Alice and Dawg will use ONE key, K, to lock and unlock every box. First Dawg needs his own copy.",
+ how:["Collect key K from Alice and carry it to Dawg.","Then shuttle locked boxes from Alice to Dawg. They are light: full speed, great for big files."],
+ risk:"While you carry K, Nathan can copy it. If he does, he can open every box he touches for the rest of the level.",
+ learn:g=>[g.keyComp?"Nathan copied K during the key exchange, so every box he caught afterwards was opened. That is the key exchange problem.":"K reached Dawg safely, so every box afterwards was useless to Nathan.","Symmetric encryption is fast, so it suits large amounts of data. The weak point is sharing the key securely."],
+ quiz:[
+ {q:"In symmetric encryption, which key decrypts the data?",a:"The same key that encrypted it",o:["The receiver's private key","The sender's public key","A new key generated by the receiver"],why:"Symmetric means one shared key for both encrypting and decrypting."},
+ {q:"A company encrypts its own backups and will decrypt them itself later. Which type suits this best?",a:"Symmetric, because the key never has to be sent to anyone",o:["Asymmetric, because it is faster","Asymmetric, because backups need a public key","Neither: stored data cannot be encrypted"],why:"When the same system encrypts and decrypts, the key exchange problem disappears, and symmetric is fast."}]},
+{id:'asym',name:'Asymmetric',tag:'Colour-coded mailboxes',time:85,goal:3,nath:1,sparks:2,
+ brief:"Dawg leaves a pile of open padlocks (his PUBLIC key) outside his base. Only his PRIVATE key, bolted to his floor, can open them.",
+ how:["Go to Dawg's base and grab an open padlock.","Take it to Alice: her data is snapped shut inside.","Haul the heavy box back to Dawg."],
+ risk:"Asymmetric boxes are heavy, so you crawl. Nathan will catch you, but he cannot open the box. His jamming costs you time.",
+ learn:g=>["No secret key ever crossed the map. Nathan can take public padlocks too: they only lock.",`Your speed dropped to a crawl with every box${g.hits?` and Nathan caught you ${g.hits} time${g.hits>1?'s':''}`:''}. Asymmetric encryption is much slower, so it is not used for large amounts of data.`],
+ quiz:[
+ {q:"Alice sends Dawg a message using asymmetric encryption. Which key encrypts it?",a:"Dawg's public key",o:["Dawg's private key","Alice's private key","Alice's public key"],why:"Encrypt with the receiver's public key, so only the receiver's private key can decrypt."},
+ {q:"Why is asymmetric encryption not used for the whole of a large file transfer?",a:"It is much slower than symmetric encryption",o:["The public key would be intercepted","It cannot encrypt files","The private key must be sent with the file"],why:"Asymmetric solves key exchange but is slow, so it is used for small items such as a session key."}]},
+{id:'hyb',name:'Hybrid',tag:'Endgame boss',time:85,goal:6,nath:2,sparks:3,
+ brief:"Massive files, two Nathans. Use asymmetric to send a tiny key, then symmetric for the bulk.",
+ how:["Grab Dawg's public padlock (fast: no file yet).","At Alice, lock the small symmetric key K in a box with that padlock.","Deliver the small box. Dawg opens it with his private key.","Now sprint big files across at full speed, locked with K."],
+ risk:"Two eavesdroppers. They can touch anything, but K never travels in the open.",
+ learn:g=>["Asymmetric encryption moved the key safely; symmetric encryption moved the data quickly.","This is what HTTPS does: share a session key with asymmetric, then encrypt the rest of the session with symmetric."],
+ quiz:[
+ {q:"In HTTPS, what is asymmetric encryption used for?",a:"Sending the symmetric session key securely",o:["Encrypting every web page in full","Compressing the web page","Storing the user's password"],why:"The slow asymmetric step happens once, for the key. Fast symmetric encryption handles the rest."},
+ {q:"Why does the hybrid approach beat either type on its own?",a:"Asymmetric solves key exchange and symmetric is fast for bulk data",o:["It uses two keys so it is twice as secure","It removes the need for any private key","It stops data being intercepted"],why:"A strong conclusion in a 'which type?' answer combines both, as HTTPS does."}]},
+{id:'hash',name:'Hashing',tag:'Integrity',time:75,goal:4,nath:1,sparks:2,fire:true,
+ brief:"The session key is already shared. Now red firewalls guard the network.",
+ how:["Carry files from Alice to Dawg as before.","Dawg recalculates each file's hash and compares it with Alice's."],
+ risk:"Bump a red firewall and a bit flips. The hashes won't match and Dawg rejects the file. Return to Alice for a fresh copy.",
+ learn:g=>[g.rejected?`Dawg rejected ${g.rejected} damaged file${g.rejected>1?'s':''}: one flipped bit changed the hash completely.`:"Every file matched its hash, so Dawg could trust nothing had changed.","A hash comparison checks integrity. It does not hide the data: that is encryption's job."],
+ quiz:[
+ {q:"How did Dawg detect a damaged packet?",a:"The hash of what arrived did not match the hash of the original",o:["Decrypting it with his private key failed","It arrived after the time limit","Its file size was larger"],why:"The receiver recalculates the hash and compares it with the sender's. Any difference means the data changed."},
+ {q:"Only one bit of a file changes. What happens to its hash?",a:"It changes, so even a tiny change is detected",o:["It stays the same","It changes by one bit too","It can no longer be calculated"],why:"A small change in the input gives a very different hash."}]},
+{id:'sig',name:'Signatures',tag:'Authentication',time:95,goal:4,nath:0,mal:true,sparks:2,fire:true,
+ brief:"Mallory, a mimic, hands you forged files claiming to be from Alice. Dawg must be able to prove who sent each one.",
+ how:["Collect a file from Alice.","Cross the green stamp pad next to her base: it signs the file (a hash encrypted with Alice's PRIVATE key).","Deliver to Dawg, who checks the signature with Alice's PUBLIC key."],
+ risk:"Miss the pad and the file is unsigned. Let Mallory touch you and she swaps in a forgery. Firewalls still flip bits. Back at Alice you can swap a bad file for a good one.",
+ learn:g=>[g.rejected?`Dawg rejected ${g.rejected} file${g.rejected>1?'s':''} that failed the checks.`:"Every file passed: signed by Alice and unchanged.","A valid signature proves who sent the file and that it was not changed. It needs the sender's key pair, the other way round from encryption."],
+ quiz:[
+ {q:"How does Alice create a digital signature?",a:"She encrypts a hash of the message with her private key",o:["She encrypts the message with Dawg's public key","She encrypts a hash with her public key","She sends her private key with the message"],why:"Signatures reverse the encryption process: the sender's private key signs."},
+ {q:"Which key does Dawg use to verify Alice's signature?",a:"Alice's public key",o:["Alice's private key","Dawg's private key","Dawg's public key"],why:"Anyone can verify using the sender's public key, but only Alice could have made it."},
+ {q:"What does a valid digital signature prove?",a:"Who sent the message and that it was not changed",o:["That nobody intercepted it","That it was encrypted","That the receiver read it"],why:"Authentication plus integrity. It does not keep the message secret."}]}];
+
+/* ---------- state ---------- */
+let G=null,LV=0,running=false,last=0,total=0,quizScore=0;
+const keys={};
+const hex=()=>Math.floor(Math.random()*0xffffffff).toString(16).padStart(8,'0');
+
+function load(i){
+  LV=i;const L=LEVELS[i];
+  G={t:L.time,delivered:0,leaked:0,rejected:0,hits:0,carry:null,keyAt:(L.id==='hash'||L.id==='sig')?'dawg':'alice',keyComp:false,
+    p:{x:84,y:300,r:15,stun:0,inv:0,face:0},enemies:[],sparks:SPARKS.slice(0,L.sparks).map((s,k)=>({...s,y:s.a+(s.b-s.a)*(k*.37%1),d:1})),
+    inZ:{},float:[],fwCool:0,sparkCool:0,score:0};
+  for(let n=0;n<L.nath;n++)G.enemies.push(mkEnemy('nathan',n?NPATH.slice().reverse():NPATH,n?140:150,n));
+  if(L.mal)G.enemies.push(mkEnemy('mallory',MPATH,155,0));
+  $('log').innerHTML='';hud();objective();
+}
+function mkEnemy(kind,path,sp,off){const s=path[(off*2)%path.length];return{kind,path,wp:(off*2+1)%path.length,x:s[0],y:s[1],r:16,sp,cool:1.5,look:0}}
+
+/* ---------- messages ---------- */
+function log(msg,cls='info'){const d=document.createElement('div');d.className=cls;d.textContent=msg;const l=$('log');l.prepend(d);while(l.children.length>4)l.lastChild.remove()}
+function pop(txt,col){G.float.push({x:G.p.x,y:G.p.y-34,t:1.6,txt,col})}
+
+/* ---------- geometry ---------- */
+const inR=(r,x,y)=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h;
+function push(o,r){
+  const nx=Math.max(r.x,Math.min(o.x,r.x+r.w)),ny=Math.max(r.y,Math.min(o.y,r.y+r.h));
+  let dx=o.x-nx,dy=o.y-ny,d=Math.hypot(dx,dy);
+  if(d>=o.r)return false;
+  if(d===0){const l=o.x-r.x,ri=r.x+r.w-o.x,t=o.y-r.y,b=r.y+r.h-o.y,m=Math.min(l,ri,t,b);
+    if(m===l)o.x=r.x-o.r;else if(m===ri)o.x=r.x+r.w+o.r;else if(m===t)o.y=r.y-o.r;else o.y=r.y+r.h+o.r;return true}
+  o.x=nx+dx/d*o.r;o.y=ny+dy/d*o.r;return true;
+}
+
+/* ---------- zone logic ---------- */
+function newFile(){return{type:'sym',hash:hex(),signed:false,damaged:false,fake:false}}
+function atAlice(enter){
+  const id=LEVELS[LV].id,c=G.carry;
+  if(id==='plain'&&!c){G.carry={type:'plain'};pop('Plaintext file','#fff')}
+  if(id==='sym'&&!c){
+    if(G.keyAt==='alice'){G.carry={type:'key'};G.keyAt='transit';pop('Key K','#ffd34d');log('Picked up key K. Dawg needs this same key to unlock anything.')}
+    else if(G.keyAt==='dawg'){G.carry={type:'sym'};pop('Locked with K','#e39a45')}
+    else if(enter)log('Key K is still on its way to Dawg.')}
+  if(id==='asym'){
+    if(c&&c.type==='pad'){G.carry={type:'asym'};pop('Locked: HEAVY','#a98bff');log("Alice's data locked with Dawg's public key. Only Dawg's private key opens it.")}
+    else if(!c&&enter)log("Fetch an open padlock (Dawg's public key) from Dawg's base first.",'bad')}
+  if(id==='hyb'){
+    if(G.keyAt!=='dawg'){
+      if(c&&c.type==='pad'){G.carry={type:'kbox'};G.keyAt='transit';pop('Tiny key box','#a98bff');log("Key K locked in a small box with Dawg's public padlock. Small and light.")}
+      else if(!c&&enter)log("Grab Dawg's public padlock first, so key K can travel locked.",'bad')}
+    else if(!c){G.carry={type:'sym'};pop('Big file, locked with K','#e39a45')}}
+  if(id==='hash'||id==='sig'){
+    if(!c||c.fake||c.damaged){if(c&&enter)log(c.fake?'Binned the forgery. Fresh file from Alice.':'Resent: fresh undamaged copy from Alice.','info');if(!c||enter){G.carry=newFile();pop('Hash '+G.carry.hash.slice(0,4)+'…','#4fd8e8')}}}
+}
+function atDawg(){
+  const id=LEVELS[LV].id,c=G.carry;
+  if(id==='plain'&&c)deliver('Plaintext delivered. Readable by anyone who grabbed it.');
+  if(id==='sym'&&c){
+    if(c.type==='key'){G.keyAt='dawg';G.carry=null;log(G.keyComp?'Dawg has K now… but so does Nathan.':'Dawg has K. Both ends now share the same key.',G.keyComp?'bad':'ok');pop('Key shared','#5be38f')}
+    else deliver('Dawg unlocked the box with his copy of K.')}
+  if(id==='asym'){
+    if(!c){G.carry={type:'pad'};pop("Public padlock",'#a98bff')}
+    else if(c.type==='asym')deliver("Dawg opened it with his PRIVATE key.")}
+  if(id==='hyb'){
+    if(!c&&G.keyAt==='alice'){G.carry={type:'pad'};pop('Public padlock','#a98bff')}
+    else if(c&&c.type==='kbox'){G.keyAt='dawg';G.carry=null;log("Dawg opened the small box with his PRIVATE key. Both now share session key K.",'ok');pop('Session key shared','#5be38f')}
+    else if(c&&c.type==='sym')deliver('Big file unlocked with K. Fast!')}
+  if((id==='hash'||id==='sig')&&c){
+    if(id==='sig'&&c.fake)return reject("Signature check with Alice's PUBLIC key FAILED. Forgery from Mallory: rejected.");
+    if(id==='sig'&&!c.signed)return reject("No signature: Dawg can't prove it came from Alice. Rejected.");
+    if(c.damaged)return reject(`Hash mismatch: expected ${c.hash}, got ${c.bad}. Rejected.`);
+    deliver(id==='sig'?`Signature verified with Alice's public key and hash ${c.hash} matches.`:`Hash ${c.hash} matches. Integrity confirmed.`)}
+}
+function atPad(){const c=G.carry;if(c&&!c.signed&&!c.fake){c.signed=true;pop('Signed by Alice','#5be38f');log("Signed: a hash of the file encrypted with Alice's PRIVATE key.",'ok')}}
+function deliver(msg){G.carry=null;G.delivered++;log(msg,'ok');pop('+1 delivered','#5be38f');if(G.delivered>=LEVELS[LV].goal)win()}
+function reject(msg){G.carry=null;G.rejected++;log(msg,'bad');pop('REJECTED','#ff5a5f')}
+function leak(msg){G.carry=null;G.leaked++;G.p.stun=.8;log(msg,'bad');pop('Data exposed!','#ff5a5f')}
+
+function touched(e){
+  const c=G.carry,id=LEVELS[LV].id;if(c)G.hits++;
+  if(e.kind==='mallory'){
+    if(c&&!c.fake){G.carry={type:'sym',fake:true,signed:false,damaged:false,hash:hex()};G.p.stun=.3;log('Mallory swapped your file for a forgery "from Alice"!','bad');pop('Swapped?','#ff8a3d')}
+    return}
+  if(!c)return;
+  if(c.type==='plain')return leak('Nathan read it: "Meet at 3pm". Plaintext is understood the moment it is intercepted.');
+  if(c.type==='key'){if(!G.keyComp){G.keyComp=true;log('Nathan COPIED key K! He can now unlock any box he touches.','bad');pop('Key copied!','#ff5a5f')}G.p.stun=.4;return}
+  if(c.type==='sym'){
+    if(id==='sym'&&G.keyComp)return leak('Nathan opened the box with his stolen copy of K.');
+    G.p.stun=.5;log('Nathan grabbed ciphertext "x7#Qp!2vL9". Useless without the key.');pop('Unreadable','#4fd8e8');return}
+  if(c.type==='pad'){log("Nathan has a public padlock too. Harmless: it can only lock, never unlock.");return}
+  if(c.type==='asym'){G.p.stun=1;log("Nathan jammed you, but can't open it without Dawg's PRIVATE key.");pop('Can\'t open it','#4fd8e8');return}
+  if(c.type==='kbox'){G.p.stun=.5;log("Nathan can't open the key box. Only Dawg's private key can.");pop('Locked tight','#4fd8e8')}
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  const L=LEVELS[LV],p=G.p;
+  G.t-=dt;if(G.t<=0){G.t=0;return lose()}
+  p.stun=Math.max(0,p.stun-dt);p.inv=Math.max(0,p.inv-dt);G.fwCool-=dt;G.sparkCool-=dt;
+  let vx=(keys.right?1:0)-(keys.left?1:0),vy=(keys.down?1:0)-(keys.up?1:0);
+  if(vx&&vy){vx*=.7071;vy*=.7071}
+  let sp=220*(G.carry?ITEMS[G.carry.type].sp:1);
+  if(CRACKS.some(r=>inR(r,p.x,p.y)))sp*=.5;
+  if(p.stun>0)sp=0;
+  if(vx)p.face=vx;
+  p.x+=vx*sp*dt;p.y+=vy*sp*dt;
+  for(const w of WALLS)push(p,w);
+  if(L.fire)for(const f of FIREWALLS)if(push(p,f)&&G.carry&&G.carry.type==='sym'&&!G.carry.damaged&&!G.carry.fake&&G.fwCool<=0){
+    G.carry.damaged=true;G.carry.bad=hex();G.fwCool=.5;log('Firewall bump! A bit flipped from 1 to 0.','bad');pop('Bit flipped','#ff5a5f')}
+  p.x=Math.max(p.r,Math.min(W-p.r,p.x));p.y=Math.max(p.r,Math.min(H-p.r,p.y));
+  // zones
+  const z={a:inR(ALICE,p.x,p.y),d:inR(DAWG,p.x,p.y),s:L.id==='sig'&&inR(PAD,p.x,p.y)};
+  if(z.a)atAlice(!G.inZ.a);if(z.d&&running)atDawg(!G.inZ.d);if(z.s)atPad();
+  G.inZ=z;if(!running)return;
+  // sparks
+  for(const s of G.sparks){s.y+=s.d*s.sp*dt;if(s.y>s.b){s.y=s.b;s.d=-1}if(s.y<s.a){s.y=s.a;s.d=1}
+    if(Math.hypot(s.x-p.x,s.y-p.y)<p.r+9&&G.sparkCool<=0){p.stun=.5;G.sparkCool=1;const dx=p.x-s.x||1;p.x+=Math.sign(dx)*22;for(const w of WALLS)push(p,w);pop('Zap!','#ffe14d')}}
+  // enemies
+  for(const e of G.enemies){
+    e.cool-=dt;
+    const dP=Math.hypot(p.x-e.x,p.y-e.y);
+    const wants=G.carry&&e.cool<=0&&dP<200&&!(e.kind==='mallory'&&G.carry.fake);
+    let tx,ty;if(wants){tx=p.x;ty=p.y}else{[tx,ty]=e.path[e.wp];if(Math.hypot(tx-e.x,ty-e.y)<8)e.wp=(e.wp+1)%e.path.length}
+    const d=Math.hypot(tx-e.x,ty-e.y)||1,s=e.sp*(e.cool>0?.6:1)*dt;
+    e.x+=(tx-e.x)/d*Math.min(s,d);e.y+=(ty-e.y)/d*Math.min(s,d);e.look=Math.atan2(p.y-e.y,p.x-e.x);
+    if(inR(ALICE,e.x,e.y)||inR(DAWG,e.x,e.y)){e.x-=(tx-e.x)/d*s*1.2}
+    if(dP<p.r+e.r&&e.cool<=0&&p.inv<=0){e.cool=2.2;p.inv=1;touched(e)}}
+  for(const f of G.float){f.t-=dt;f.y-=18*dt}G.float=G.float.filter(f=>f.t>0);
+  hud();objective();
+}
+
+/* ---------- hud ---------- */
+function hud(){
+  const L=LEVELS[LV];
+  $('lvname').textContent=`Level ${LV+1}: ${L.name}`;
+  $('hdel').textContent=`Delivered ${G.delivered}/${L.goal}`;
+  $('htime').textContent=Math.ceil(G.t)+'s';
+  $('tfill').style.width=(G.t/L.time*100)+'%';$('tfill').style.background=G.t<15?'var(--bad)':'var(--sig)';
+  const c=G.carry;let cl='Carrying: '+(c?ITEMS[c.type].label:'nothing');
+  if(c&&c.fake)cl='Carrying: file "from Alice" (?)';else if(c&&c.signed)cl+=' · signed';if(c&&c.damaged)cl+=' · damaged';
+  $('hcar').textContent=cl;
+  const hk=$('hkey');let kt,kc='';
+  if(L.id==='plain'){kt='Key: none, plaintext';kc='bad'}
+  else if(L.id==='asym'){kt="Keys: Dawg's private key never moves";kc='ok'}
+  else{kt={alice:'Key K: at Alice',transit:'Key K: in transit',dawg:'Key K: shared'}[G.keyAt];if(G.keyAt==='dawg')kc='ok';if(G.keyComp){kt='Key K: COPIED by Nathan';kc='bad'}}
+  hk.textContent=kt;hk.className='chip '+kc;
+}
+function objective(){
+  const id=LEVELS[LV].id,c=G.carry;let o;
+  if(id==='plain')o=c?'Deliver the file to Dawg. Avoid Nosy Nathan.':'Collect a file from Alice.';
+  if(id==='sym')o=G.keyAt!=='dawg'?(c?'Carry key K to Dawg. If Nathan touches you, he copies it.':'Collect key K from Alice.'):(c?'Rush the locked box to Dawg.':'Collect the next locked box from Alice.');
+  if(id==='asym')o=!c?"Grab an open padlock (Dawg's public key) from Dawg's base.":c.type==='pad'?"Take the padlock to Alice and lock her data.":'Haul the heavy box to Dawg.';
+  if(id==='hyb')o=G.keyAt!=='dawg'?(!c?"Grab Dawg's public padlock.":c.type==='pad'?'Go to Alice: lock the small key K in a box.':'Deliver the small key box to Dawg.'):(c?'Sprint the big file to Dawg.':'Collect a big file from Alice.');
+  if(id==='hash')o=c?(c.damaged?'Damaged! Dawg will reject it. Go back to Alice for a fresh copy.':'Deliver to Dawg without touching red firewalls.'):'Collect a file from Alice.';
+  if(id==='sig')o=!c?'Collect a file from Alice.':c.fake?'Mallory swapped your file. Dawg will reject it: return to Alice.':!c.signed?'Cross the green stamp pad to sign with Alice\'s private key.':c.damaged?'Damaged! Return to Alice for a fresh copy.':'Deliver to Dawg. Avoid Mallory and the firewalls.';
+  $('objt').textContent=o;
+}
+
+/* ---------- drawing ---------- */
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+(function(){const b=bg.getContext('2d');b.fillStyle='#0a3a28';b.fillRect(0,0,W,H);
+  b.strokeStyle='rgba(120,220,160,.07)';b.lineWidth=1;for(let x=0;x<W;x+=24){b.beginPath();b.moveTo(x,0);b.lineTo(x,H);b.stroke()}for(let y=0;y<H;y+=24){b.beginPath();b.moveTo(0,y);b.lineTo(W,y);b.stroke()}
+  b.strokeStyle='rgba(150,240,180,.16)';b.lineWidth=3;let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let i=0;i<26;i++){let x=Math.floor(r()*40)*24,y=Math.floor(r()*25)*24;b.beginPath();b.moveTo(x,y);for(let k=0;k<3;k++){if(r()<.5)x+=(r()<.5?-1:1)*72;else y+=(r()<.5?-1:1)*72;b.lineTo(x,y)}b.stroke();b.fillStyle='rgba(200,230,180,.25)';b.beginPath();b.arc(x,y,4,0,7);b.fill()}
+  [[190,40],[190,520],[820,40],[820,520]].forEach(([x,y])=>{b.fillStyle='#14181a';b.fillRect(x,y,70,40);b.fillStyle='#8f9a9e';for(let i=0;i<6;i++){b.fillRect(x+6+i*11,y-5,5,5);b.fillRect(x+6+i*11,y+40,5,5)}})})();
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function padlock(x,y,s,open,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,open?-9:-5,6,Math.PI,0);ctx.lineTo(6,open?-9:-1);ctx.stroke();ctx.fillStyle=col;rr(-9,-2,18,14,3);ctx.fill();ctx.fillStyle='#1b1030';ctx.fillRect(-1.5,3,3,5);ctx.restore()}
+function keyIcon(x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(-7,0,5,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(11,0);ctx.moveTo(8,0);ctx.lineTo(8,5);ctx.moveTo(11,0);ctx.lineTo(11,4);ctx.stroke();ctx.restore()}
+function box(x,y,w,h,col){ctx.fillStyle=col;rr(x-w/2,y-h/2,w,h,3);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-w/2,y-h/2+5);ctx.lineTo(x+w/2,y-h/2+5);ctx.stroke()}
+function drawItem(c,x,y){
+  const t=c.type;
+  if(t==='plain'){ctx.fillStyle='#f4f4ee';ctx.fillRect(x-9,y-12,18,22);ctx.fillStyle='#777';for(let i=0;i<4;i++)ctx.fillRect(x-6,y-8+i*5,12,1.5)}
+  if(t==='key')keyIcon(x,y,1.3,'#ffd34d');
+  if(t==='sym'){box(x,y,24,18,c.fake?'#c86a2c':'#9b6a3a');keyIcon(x,y+2,.55,'#ffd34d')}
+  if(t==='pad')padlock(x,y,1.1,true,'#a98bff');
+  if(t==='asym'){box(x,y+2,34,26,'#5c6670');padlock(x,y+2,1.05,false,'#a98bff')}
+  if(t==='kbox'){box(x,y,16,13,'#9b6a3a');padlock(x,y-1,.55,false,'#a98bff')}
+  if(c.signed){ctx.fillStyle='#5be38f';ctx.beginPath();ctx.arc(x+13,y-9,6,0,7);ctx.fill();ctx.fillStyle='#062';ctx.font='bold 9px Inter';ctx.textAlign='center';ctx.fillText('A',x+13,y-6)}
+  if(c.damaged){ctx.strokeStyle='#ff5a5f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,y-8);ctx.lineTo(x-2,y);ctx.lineTo(x-6,y+3);ctx.lineTo(x+6,y+9);ctx.stroke()}
+}
+function label(txt,x,y,col,size=12){ctx.font=`600 ${size}px "Chakra Petch",Inter,sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y)}
+function base(r,name,col){
+  ctx.fillStyle=col+'33';rr(r.x,r.y,r.w,r.h,12);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([8,6]);rr(r.x,r.y,r.w,r.h,12);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#16222a';rr(r.x+30,r.y+40,60,80,6);ctx.fill();for(let i=0;i<4;i++){ctx.fillStyle='#2c3e48';ctx.fillRect(r.x+36,r.y+48+i*18,48,12);ctx.fillStyle=(Math.floor(performance.now()/300)+i)%3?col:'#ffffff';ctx.fillRect(r.x+74,r.y+52+i*18,5,4)}
+  label(name,r.x+r.w/2,r.y-10,col,16)}
+function draw(){
+  const L=LEVELS[LV],now=performance.now()/1000;
+  ctx.drawImage(bg,0,0);
+  for(const c of CRACKS){ctx.fillStyle='rgba(0,0,0,.35)';rr(c.x,c.y,c.w,c.h,8);ctx.fill();ctx.strokeStyle='#071a12';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(c.x+6,c.y+c.h/2);for(let i=1;i<=6;i++)ctx.lineTo(c.x+i*c.w/6.5,c.y+c.h/2+((i%2)?-1:1)*c.h*.3);ctx.stroke();label('crack: slow',c.x+c.w/2,c.y+c.h+12,'#8fb3a0',11)}
+  for(const w of WALLS){ctx.fillStyle='#b8752f';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#f0b46a';ctx.fillRect(w.x+w.w/2-2,w.y,4,w.h)}
+  if(L.fire)for(const f of FIREWALLS){ctx.fillStyle='#b9262b';ctx.fillRect(f.x,f.y,f.w,f.h);ctx.strokeStyle='#ff8a80';ctx.lineWidth=1;for(let y=f.y;y<f.y+f.h;y+=10){ctx.beginPath();ctx.moveTo(f.x,y);ctx.lineTo(f.x+f.w,y);ctx.stroke()}}
+  base(ALICE,'ALICE','#4fd8e8');base(DAWG,'DAWG','#a98bff');
+  if(L.id==='asym'||(L.id==='hyb'&&G.keyAt!=='dawg')){for(let i=0;i<5;i++)padlock(DAWG.x+18+(i%3)*14,DAWG.y+DAWG.h-14-Math.floor(i/3)*14,.7,true,'#a98bff');label('public padlocks',DAWG.x+DAWG.w/2,DAWG.y+DAWG.h+16,'#a98bff',11)}
+  if(L.id==='asym'||L.id==='hyb'){keyIcon(DAWG.x+96,DAWG.y+20,.9,'#ff5a5f');label('private key',DAWG.x+DAWG.w/2,DAWG.y+24,'#ffb3b5',10)}
+  if(L.id==='sig'){ctx.fillStyle='rgba(91,227,143,.25)';rr(PAD.x,PAD.y,PAD.w,PAD.h,8);ctx.fill();ctx.strokeStyle='#5be38f';ctx.lineWidth=2;rr(PAD.x,PAD.y,PAD.w,PAD.h,8);ctx.stroke();label('SIGN',PAD.x+PAD.w/2,PAD.y+PAD.h/2+5,'#5be38f',15);label("Alice's private key",PAD.x+PAD.w/2,PAD.y+PAD.h+14,'#5be38f',10)}
+  if(L.id==='sym'&&G.keyAt==='alice')keyIcon(ALICE.x+60,ALICE.y+140,1,'#ffd34d');
+  if((L.id==='sym'||L.id==='hyb')&&G.keyAt==='dawg')keyIcon(DAWG.x+60,DAWG.y+140,1,'#ffd34d');
+  for(const s of G.sparks){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(now*6);ctx.strokeStyle=Math.sin(now*30)>0?'#fff6a0':'#ffd000';ctx.lineWidth=2.5;for(let i=0;i<4;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.stroke()}ctx.restore()}
+  for(const e of G.enemies)drawEnemy(e,now);
+  drawPlayer(now);
+  for(const f of G.float){ctx.globalAlpha=Math.min(1,f.t);label(f.txt,f.x,f.y,f.col,14);ctx.globalAlpha=1}
+}
+function drawEnemy(e,now){
+  const bob=Math.sin(now*4+e.x*.01)*2;ctx.save();ctx.translate(e.x,e.y+bob);ctx.globalAlpha=e.cool>0?.55:1;
+  if(e.kind==='nathan'){
+    ctx.fillStyle='#6b3fd1';ctx.beginPath();ctx.arc(0,-2,16,Math.PI,0);ctx.lineTo(16,14);for(let i=0;i<4;i++)ctx.lineTo(12-i*8,i%2?14:8);ctx.lineTo(-16,14);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-3,9,8,0,0,7);ctx.fill();ctx.fillStyle='#160a2e';ctx.beginPath();ctx.arc(Math.cos(e.look)*4,-3+Math.sin(e.look)*3,4,0,7);ctx.fill();
+    ctx.strokeStyle='#cbb8ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-4,19,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.fillStyle='#cbb8ff';ctx.fillRect(-21,-6,6,10);ctx.fillRect(15,-6,6,10);
+    ctx.restore();label('Nosy Nathan',e.x,e.y-28,'#cbb8ff',11)}
+  else{ctx.fillStyle='#ff8a3d';ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.fillStyle='#2a1406';ctx.fillRect(-12,-7,24,8);ctx.fillStyle='#fff';ctx.fillRect(-8,-5,5,4);ctx.fillRect(3,-5,5,4);ctx.strokeStyle='#2a1406';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,5,6,.2,Math.PI-.2);ctx.stroke();
+    ctx.restore();label('Mallory',e.x,e.y-26,'#ffb27a',11)}
+}
+function drawPlayer(now){
+  const p=G.p;ctx.save();ctx.translate(p.x,p.y);
+  if(p.stun>0&&Math.floor(now*20)%2)ctx.globalAlpha=.4;
+  ctx.strokeStyle='#cfe';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-12);ctx.lineTo(-11,-22);ctx.moveTo(8,-12);ctx.lineTo(11,-22);ctx.stroke();
+  ctx.fillStyle='#e8f1ee';rr(-16,-12,32,24,6);ctx.fill();ctx.fillStyle='#22333c';rr(-12,-8,24,16,4);ctx.fill();
+  for(let i=0;i<4;i++){ctx.fillStyle=(Math.floor(now*8)+i)%3?'#5be38f':'#0d3';ctx.fillRect(-9+i*5.5,-2,3,3)}
+  ctx.restore();
+  if(G.carry)drawItem(G.carry,p.x,p.y-30);
+}
+
+/* ---------- screens ---------- */
+function screen(html){ov.innerHTML=`<div class="card">${html}</div>`;ov.hidden=false;running=false;const b=ov.querySelector('button');b&&b.focus({preventScroll:true})}
+function title(){
+  screen(`<h2>Packet Courier</h2><p class="sub">You are a router sprite on a busy motherboard.</p>
+  <p>Collect data from <b style="color:#4fd8e8">Alice</b> and deliver it to <b style="color:#a98bff">Dawg</b> before the connection times out. <b style="color:#cbb8ff">Nosy Nathan</b> is eavesdropping. Dodge sparks, copper traces and cracks.</p>
+  <p class="sub">Move with arrow keys or WASD (on-screen buttons on touch screens). P pauses.</p>
+  <div class="row"><button data-go="0">Start level 1</button></div>
+  <h3>Or jump to a level</h3>
+  <div class="lvls">${LEVELS.map((l,i)=>`<button data-go="${i}">${i+1}. ${l.name}<small>${l.tag}</small></button>`).join('')}</div>`);
+}
+function brief(i){
+  load(i);const L=LEVELS[i];
+  screen(`<p class="sub">Level ${i+1} of ${LEVELS.length} · ${L.tag}</p><h2>${L.name}</h2><p>${L.brief}</p>
+  <h3>How to play</h3><ul>${L.how.map(h=>`<li>${h}</li>`).join('')}</ul>
+  <h3>Watch out</h3><p>${L.risk}</p>
+  <p class="sub">Goal: deliver ${L.goal} in ${L.time} seconds.</p>
+  <div class="row"><button id="go">Start</button><button class="ghost" data-menu>Level menu</button></div>`);
+  $('go').onclick=()=>{ov.hidden=true;running=true;last=performance.now();log('Level started. '+LEVELS[LV].how[0])};
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function win(){
+  running=false;const L=LEVELS[LV];const sc=G.delivered*100+Math.floor(G.t)*5-G.leaked*75-G.rejected*25;total+=Math.max(0,sc);
+  setTimeout(()=>{
+  screen(`<p class="sub">Level ${LV+1} complete</p><h2>${L.name}: delivered</h2>
+  <div class="stats"><span class="chip ok">${G.delivered} delivered</span><span class="chip">${Math.ceil(G.t)}s left</span>${G.leaked?`<span class="chip bad">${G.leaked} exposed</span>`:''}${G.rejected?`<span class="chip bad">${G.rejected} rejected</span>`:''}<span class="chip">Score ${Math.max(0,sc)}</span></div>
+  <h3>What that showed</h3><ul>${L.learn(G).map(t=>`<li>${t}</li>`).join('')}</ul>
+  <h3>Exam check</h3>
+  ${L.quiz.map((q,k)=>`<div class="q" data-q="${k}"><p>${q.q}</p><div class="opts">${shuffle([q.a,...q.o]).map(o=>`<button data-opt="${o.replace(/"/g,'&quot;')}">${o}</button>`).join('')}</div></div>`).join('')}
+  <div class="row">${LV<LEVELS.length-1?`<button id="next">Next: ${LEVELS[LV+1].name}</button>`:`<button id="next">Finish</button>`}<button class="ghost" id="again">Replay level</button></div>`);
+  $('next').onclick=()=>LV<LEVELS.length-1?brief(LV+1):finale();
+  $('again').onclick=()=>brief(LV);
+  ov.querySelectorAll('.q').forEach(qd=>{const q=L.quiz[+qd.dataset.q];qd.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{
+    if(qd.dataset.done)return;qd.dataset.done=1;const ok=b.dataset.opt===q.a;if(ok){quizScore++;total+=50}
+    qd.querySelectorAll('[data-opt]').forEach(x=>{if(x.dataset.opt===q.a)x.classList.add('right')});if(!ok)b.classList.add('wrong');
+    qd.insertAdjacentHTML('beforeend',`<p class="why"><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'Correct.':'Not quite.'}</b> ${q.why}</p>`)})});
+  },500);
+}
+function lose(){
+  running=false;const L=LEVELS[LV];
+  screen(`<p class="sub">Connection timed out</p><h2>${L.name}: ${G.delivered}/${L.goal} delivered</h2>
+  <p>${L.id==='asym'?'Heavy asymmetric boxes are slow. That is the point of this level: plan your route and keep moving.':L.id==='sym'&&G.keyComp?'Nathan copied key K, so your boxes kept getting opened. Protect the key on its first trip.':'Try a different route through the gaps, and steer clear of the eavesdroppers.'}</p>
+  <div class="row"><button id="again">Retry</button><button class="ghost" data-menu>Level menu</button></div>`);
+  $('again').onclick=()=>brief(LV);
+}
+function finale(){
+  const nq=LEVELS.reduce((s,l)=>s+l.quiz.length,0);
+  screen(`<p class="sub">All six levels</p><h2>Network secured</h2>
+  <div class="stats"><span class="chip ok">Total score ${total}</span><span class="chip">Quiz ${quizScore}/${nq}</span></div>
+  <h3>Remember</h3><ul>
+  <li>Symmetric: one shared key, fast, but the key must be exchanged securely.</li>
+  <li>Asymmetric: encrypt with the receiver's public key, decrypt with the receiver's private key. Solves key exchange, much slower.</li>
+  <li>Hybrid (HTTPS): asymmetric shares the session key, symmetric encrypts the rest.</li>
+  <li>Hashing checks integrity. A signature (hash encrypted with the sender's private key) proves who sent it.</li>
+  <li>Encryption stops intercepted data being understood, not intercepted.</li></ul>
+  <div class="row"><button data-menu>Play again</button></div>`);
+  total=0;quizScore=0;
+}
+ov.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)brief(+g.dataset.go);if(e.target.closest('[data-menu]'))title()});
+
+function pause(){
+  if(ov.hidden&&running){running=false;screen(`<h2>Paused</h2><p>${$('objt').textContent}</p><div class="row"><button id="res">Resume</button><button class="ghost" id="rst">Restart level</button><button class="ghost" data-menu>Level menu</button></div>`);
+    $('res').onclick=()=>{ov.hidden=true;running=true;last=performance.now()};$('rst').onclick=()=>brief(LV)}}
+$('bpause').onclick=pause;
+
+/* ---------- input ---------- */
+const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down'};
+addEventListener('keydown',e=>{if(KM[e.key]&&running){keys[KM[e.key]]=true;e.preventDefault()}if((e.key==='p'||e.key==='P'||e.key==='Escape')&&running)pause()});
+addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys[k]=false)});
+// drag-to-steer on the canvas
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(!running)return;drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;keys.left=dx<-12;keys.right=dx>12;keys.up=dy<-12;keys.down=dy>12});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;keys.left=keys.right=keys.up=keys.down=false});
+
+/* ---------- loop ---------- */
+function fit(){const r=Math.min(devicePixelRatio||1,2);cv.width=W*r;cv.height=H*r;ctx.setTransform(r,0,0,r,0,0)}
+fit();addEventListener('resize',fit);
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(running)update(dt);draw();requestAnimationFrame(frame)}
+function start(d){load(d&&LEVELS[d.lv]?d.lv:0);total=d?.total|0;quizScore=d?.quiz|0;title();last=performance.now();requestAnimationFrame(frame)}
+start({});
+}
+</script>
+</body>
+</html>
