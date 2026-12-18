@@ -13,8 +13,8 @@
     "slug": "cycle-runner",
     "title": "Cycle Runner",
     "by": "",
-    "description": "Play as BIT, a robot living inside a computer, and run a short program by visiting the PC, MAR, RAM, MDR, CIR, Control Unit, ALU and Accumulator in the correct Fetch–Decode–Execute order. Pick a clock speed to set the timer, and dodge overheating zones and firewall lasers on the way.",
-    "genre": "Arcade",
+    "description": "Five levels inside a processor. Carry addresses, data and instructions between the registers using the right buses to run the fetch–decode–execute cycle, then check cache levels, fill in pipeline tables, share work across cores and compare Von Neumann with Harvard architecture.",
+    "genre": "Arcade puzzle",
     "controls": "Keyboard, mouse or touch",
     "added": "2026-12-18",
     "thumbnail": "thumb.jpg"
