@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Case Quest</title>
+<meta name="claude:search" content="A top-down browser game for learning recursion. The player walks down through lines of code in an editor-style world, answers questions on recursion, base case, recursive case and stack overflow, fights sword battles against clones of themselves, and picks the next value in each recursive call until reaching the base case. Wrong values summon a stack overflow swarm. Four worlds: countdown, sum, factorial and power.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1017;--panel:#151a24;--ink:#e6edf6;--dim:#7d8799;--acc:#38e1c5;--hot:#ff4f8b;--amber:#ffbf3c;--red:#ff5a4f;--ok:#4ade80}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;cursor:crosshair}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a id="back" href="/" style="position:fixed;left:10px;bottom:10px;z-index:6;font-size:13px;color:#7d8799;text-decoration:none;background:#151a24cc;padding:6px 10px;border-radius:8px">← Student Games</a>
+<canvas id="c"></canvas>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:linear-gradient(#0d1017f2,#0d101700);pointer-events:none;z-index:2}
+#hud b{color:var(--acc)}
+#hud .file{color:var(--dim);font-size:13px}
+#hearts{color:var(--hot);font-size:20px;letter-spacing:2px}
+#expr{font-size:14px;color:var(--amber)}
+#stack{position:fixed;right:12px;top:64px;width:210px;background:#151a24e6;border:1px solid #2a3242;border-radius:10px;padding:10px;z-index:2;pointer-events:none;font-size:12.5px}
+#stack h4{margin:0 0 6px;font:700 13px "Space Grotesk";color:var(--dim)}
+#stack .f{padding:4px 8px;margin:3px 0;border-radius:6px;background:#1f2633;border-left:3px solid var(--acc)}
+#stack .f.top{background:#163a36}
+#stack .f.bad{border-color:var(--red);background:#3a1a1c;color:#ffb3ad}
+#stack .f.ret{border-color:var(--ok);background:#173222}
+#banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 clamp(22px,4vw,40px) "JetBrains Mono";color:var(--red);text-shadow:0 0 18px #ff5a4f99;pointer-events:none;z-index:3;opacity:0;transition:opacity .25s;text-align:center}
+#banner small{display:block;font-size:14px;color:#ffb3ad;font-weight:400}
+#hint{position:fixed;bottom:10px;right:12px;max-width:calc(100% - 180px);font-size:13px;color:var(--dim);background:#151a24cc;padding:6px 12px;border-radius:8px;z-index:2;pointer-events:none;text-align:center}
+@media(max-width:760px){#stack{width:150px;font-size:11px}}
+</style>
+<div id="hud" hidden>
+  <div><b id="wname">World 1</b> <span class="file mono" id="wfile"></span></div>
+  <div id="hearts"></div>
+  <div class="mono">n = <b id="nval">3</b></div>
+  <div id="expr" class="mono"></div>
+</div>
+<div id="stack" hidden><h4>Call stack</h4><div id="frames"></div></div>
+<div id="banner"></div>
+<div id="hint" hidden></div>
+
+<style>
+.screen{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 20%,#1b2a3a,#0d1017 60%);overflow:auto}
+.card{width:min(760px,100%);background:var(--panel);border:1px solid #2a3242;border-radius:16px;padding:clamp(20px,4vw,36px);box-shadow:0 20px 60px #0008}
+.card h1{font:800 clamp(34px,6vw,52px)/1.05 "JetBrains Mono";margin:0 0 6px;color:var(--acc)}
+.card h2{font:700 clamp(24px,4vw,32px)/1.1 "Space Grotesk";margin:0 0 10px}
+.card p{margin:8px 0;color:#c9d3e0}
+.card .def{border-left:4px solid var(--acc);background:#0f141c;padding:10px 14px;border-radius:6px;margin:12px 0}
+.card pre{background:#0b0e14;border:1px solid #232b3a;border-radius:10px;padding:14px;font-size:14px;overflow-x:auto;line-height:1.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:10px;padding:12px 20px;min-height:44px;font-weight:700;background:var(--acc);color:#04211c}
+.btn.alt{background:#232b3a;color:var(--ink)}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.kw{color:#c792ea}.fn{color:#82aaff}.num{color:#f78c6c}.str{color:#c3e88d}.com{color:#6b7689;font-style:italic}
+.hl{background:#38e1c522;display:inline-block;width:100%;border-radius:3px}
+.hl2{background:#ff4f8b22;display:inline-block;width:100%;border-radius:3px}
+.steps{padding-left:20px;color:#c9d3e0}.steps li{margin:4px 0}
+.tag{display:inline-block;font:700 12px "JetBrains Mono";color:var(--amber);margin-bottom:6px}
+.minstack{display:flex;flex-direction:column-reverse;gap:3px;margin:10px 0}
+.minstack span{font:12px "JetBrains Mono";background:#3a1a1c;border-left:3px solid var(--red);padding:2px 8px;border-radius:4px;animation:pop .4s both}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;border:1px solid #2f3a4d;background:#1b2230;color:var(--ink);padding:12px 14px;border-radius:10px;min-height:44px}
+.opt:hover{border-color:var(--acc)}
+.opt.right{background:#173222;border-color:var(--ok)}
+.opt.wrong{background:#3a1a1c;border-color:var(--red)}
+.opt kbd{font:700 12px "JetBrains Mono";color:var(--dim);margin-right:8px}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;display:none}
+.fb.good{display:block;background:#173222;border:1px solid var(--ok)}
+.fb.bad{display:block;background:#3a1a1c;border:1px solid var(--red)}
+.unwind div{font:14px "JetBrains Mono";padding:4px 0;animation:pop .4s both}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.stats div{background:#0f141c;border-radius:10px;padding:12px}
+.stats b{display:block;font:800 28px "JetBrains Mono";color:var(--acc)}
+</style>
+<div id="overlay" class="screen"></div>
+<div id="modal" class="screen" hidden style="background:#0d1017cc"></div>
+
+<script>
+{
+// ---------- content ----------
+const DEFS={
+  'Recursion':'A recursive subroutine calls itself, working on a smaller version of the problem each time until it reaches a base case.',
+  'Base case':'A stopping condition that returns a value without a recursive call.',
+  'Recursive case':'The branch of a recursive subroutine that calls itself with a modified, smaller, or simpler input so it moves closer to the base case.',
+  'Stack overflow':'A stack overflow means the stack has either intruded into the data segment, or it has reached its maximum allowed size.'
+};
+const TERMS=Object.keys(DEFS);
+const DEF_QS=[
+  {q:'Which term means: a subroutine that calls itself, working on a smaller version of the problem each time until it reaches a stopping point?',opts:TERMS,a:'Recursion',t:'Recursion'},
+  {q:'Which term means: a stopping condition that returns a value without making a recursive call?',opts:TERMS,a:'Base case',t:'Base case'},
+  {q:'Which term means: the branch that calls itself with a smaller or simpler input so it moves closer to the stopping condition?',opts:TERMS,a:'Recursive case',t:'Recursive case'},
+  {q:'Which term means: the stack has intruded into the data segment, or reached its maximum allowed size?',opts:TERMS,a:'Stack overflow',t:'Stack overflow'},
+  {q:'What is a base case?',opts:TERMS.map(t=>DEFS[t]),a:DEFS['Base case'],t:'Base case'},
+  {q:'What is a recursive case?',opts:TERMS.map(t=>DEFS[t]),a:DEFS['Recursive case'],t:'Recursive case'},
+  {q:'What is a stack overflow?',opts:TERMS.map(t=>DEFS[t]),a:DEFS['Stack overflow'],t:'Stack overflow'},
+  {q:'What is recursion?',opts:TERMS.map(t=>DEFS[t]),a:DEFS['Recursion'],t:'Recursion'},
+  {q:'A recursive function has no base case. What happens when it runs?',opts:['It keeps calling itself until the stack overflows','It returns 0 automatically','It runs once and then stops','It is rejected as a syntax error before running'],a:'It keeps calling itself until the stack overflows',t:'Stack overflow'},
+  {q:'In the code  if n == 0: return 1  — which part of the recursive function is this?',opts:TERMS,a:'Base case',t:'Base case'},
+  {q:'In the code  return n * factorial(n - 1)  — which part of the recursive function is this?',opts:TERMS,a:'Recursive case',t:'Recursive case'},
+  {q:'Why does the recursive case call itself with n - 1 rather than n?',opts:['So each call moves closer to the base case','So the function runs faster','So the stack stays the same size','So the base case is skipped'],a:'So each call moves closer to the base case',t:'Recursive case'},
+  {q:'Each recursive call adds a new frame to the call stack. What happens if too many frames are added?',opts:['A stack overflow occurs','The base case runs early','The oldest frame is deleted','The program speeds up'],a:'A stack overflow occurs',t:'Stack overflow'},
+  {q:'Which of these must every working recursive subroutine have?',opts:['A base case and a recursive case','Only a loop','A global variable','Two return statements in the recursive case'],a:'A base case and a recursive case',t:'Recursion'},
+  {q:'What does a base case NOT do?',opts:['Make a recursive call','Return a value','Stop the recursion','Get checked on every call'],a:'Make a recursive call',t:'Base case'}
+];
+
+const LEVELS=[
+  {title:'World 1 · Countdown',file:'world1/countdown.py',fn:'countdown',v:'n',startN:3,
+   lines:['def countdown(n):','    if n == 0:','        print("Liftoff!")','        return','    print(n)','    countdown(n - 1)'],
+   check:1,baseFrom:2,baseTo:3,rec:5,kinds:['call','print'],speed:70,op:null},
+  {title:'World 2 · Sum',file:'world2/sum_to.py',fn:'sum_to',v:'n',startN:4,
+   lines:['def sum_to(n):','    if n == 0:','        return 0','    return n + sum_to(n - 1)'],
+   check:1,baseFrom:2,baseTo:2,rec:3,kinds:['call','expr','call','result'],speed:85,op:'+',term:n=>n,base:0},
+  {title:'World 3 · Factorial',file:'world3/factorial.py',fn:'factorial',v:'n',startN:5,
+   lines:['def factorial(n):','    if n == 0:','        return 1','    return n * factorial(n - 1)'],
+   check:1,baseFrom:2,baseTo:2,rec:3,kinds:['expr','depth','call','expr','result'],speed:100,op:'×',term:n=>n,base:1},
+  {title:'World 4 · Power',file:'world4/power.py',fn:'power',v:'e',startN:6,
+   lines:['def power(b, e):','    if e == 0:','        return 1','    return b * power(b, e - 1)'],
+   check:1,baseFrom:2,baseTo:2,rec:3,kinds:['expr','depth','call','expr','depth','result'],speed:118,op:'×',term:()=>2,base:1}
+];
+const call=(L,n)=>L.fn==='power'?`power(2, ${n})`:`${L.fn}(${n})`;
+function valueOf(L,n){if(L.fn==='countdown')return null;let r=L.base;for(let i=1;i<=n;i++)r=L.fn==='sum_to'?i+r:L.fn==='factorial'?i*r:2*r;return r}
+function exprAt(L,k,extra=0,argShift=0){ // expression for f(start) expanded down to frame k
+  const terms=[];for(let i=L.startN;i>k-extra;i--)terms.push(L.term(i));
+  return terms.length?terms.join(` ${L.op} `)+` ${L.op} `+call(L,k+argShift):call(L,k+argShift)}
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const uniq=a=>[...new Set(a.map(String))];
+function hlCode(src,marks={}){
+  return src.split('\n').map((ln,i)=>{
+    let h=esc(ln).replace(/(#.*$)|(&quot;.*?&quot;)|\b(def|if|return|print|else)\b|\b(\d+)\b|([A-Za-z_]\w*)(?=\()/g,(m,c,s,k,n,f)=>c?`<span class="com">${c}</span>`:s?`<span class="str">${s}</span>`:k?`<span class="kw">${k}</span>`:n?`<span class="num">${n}</span>`:`<span class="fn">${f}</span>`);
+    return marks[i]?`<span class="${marks[i]}">${h||' '}</span>`:h}).join('\n')}
+
+// ---------- canvas ----------
+const cv=$('c'),ctx=cv.getContext('2d');
+const VW=960,LH=30,TOP=110,XMIN=78,XMAX=930,CODEX=96,FONT='15px "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+let DPR=1,SCALE=1,OX=0,VH=600;
+function resize(){DPR=devicePixelRatio||1;cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;SCALE=Math.min(innerWidth/VW,1.35);OX=Math.max(0,(innerWidth-VW*SCALE)/2);VH=innerHeight/SCALE}
+addEventListener('resize',resize);resize();
+
+// ---------- state ----------
+let mode='menu',levelIdx=0,L=null,world=null,curN=0,frames=[],badFrames=[];
+let player,enemies=[],parts=[],texts=[],camY=0,shake=0,keys={},mouse={x:VW/2,y:300},lineNo=1;
+let fight=null,qPool=[],kindIdx=0,stats={asked:0,first:0,overflows:0,clones:0,start:0};
+const lineY=i=>TOP+i*LH;
+
+function newPlayer(y){return{x:VW/2,y,r:12,hp:5,inv:0,swing:0,cd:0,aim:Math.PI/2,kx:0,ky:0,hit:new Set(),step:0}}
+
+function buildLevel(){
+  const lines=[],events=[];const add=(text,note='',cls='')=>{lines.push({num:lineNo++,text,note,cls});return lines.length-1};
+  add(`# ${L.file}`);add(`# Escape this world by reaching the base case (${L.v} == 0)`,'','com');add('');
+  for(let n=L.startN;n>=0;n--){
+    add(`# ── stack frame ${L.startN-n+1}: ${call(L,n)} ──`,'','com');
+    L.lines.forEach((t,i)=>{
+      if(n===0&&i>L.baseTo)return;
+      let note='',cls='';
+      if(i===0)note=`${L.v} = ${n}`;
+      if(i===L.check)note=`${n} == 0 → ${n===0?'True':'False'}`;
+      if(i>=L.baseFrom&&i<=L.baseTo)cls=n===0?'base':'skip';
+      if(n===0&&i===L.baseFrom)note='★ BASE CASE';
+      if(n>0&&i===L.rec)note='recursive case';
+      const li=add(t,note,cls);
+      if(i===L.check)events.push({type:'gate',y:lineY(li)-6,active:true});
+      if(n===0&&i===L.baseFrom)events.push({type:'base',y:lineY(li)});
+      if(n>0&&i===L.rec){const top=lineY(li)+LH;for(let k=0;k<9;k++)add('','', 'arena');events.push({type:'arena',top,bottom:lineY(lines.length)-4,n,state:'idle'})}
+    });
+    add('');
+  }
+  return{lines,events,kind:'level',end:lineY(lines.length)}
+}
+const FILLER=['import sys','from collections import deque','def helper(x):','    return x','class Node:','    def __init__(self, value):','        self.value = value','        self.next = None','for i in range(10):','    total = total + i','while queue:','    item = queue.popleft()','    if item is None:','        continue','# TODO: tidy this up later','result = []','def is_even(n):','    return n % 2 == 0','print("loading world...")','stack = []','stack.append(frame)','frame = stack.pop()','sys.setrecursionlimit(1000)','# keep walking...','pass','def merge(a, b):','    return a + b','x = len(items)','if x > 0:','    return items[0]'];
+function buildCorridor(nextIdx){
+  const lines=[],n=200+(Math.random()*40|0);lineNo+=300;
+  lines.push({num:lineNo++,text:`# Traversing ${n} lines of library code to reach World ${nextIdx+1}…`,cls:'com'});
+  lines.push({num:lineNo++,text:'# Hold Shift to sprint',cls:'com'});
+  for(let i=0;i<n;i++)lines.push({num:lineNo++,text:FILLER[(Math.random()*FILLER.length)|0],cls:'dim'});
+  lines.push({num:lineNo++,text:`# → portal to ${LEVELS[nextIdx].file}`,cls:'com'});
+  const py=lineY(lines.length)+40;
+  return{lines,events:[{type:'portal',y:py,next:nextIdx}],kind:'corridor',end:py+80,total:lineY(lines.length)}
+}
+
+function startLevel(i){
+  levelIdx=i;L=LEVELS[i];lineNo=1+i*1000;world=buildLevel();curN=L.startN;frames=[call(L,L.startN)];badFrames=[];kindIdx=0;
+  player=newPlayer(TOP-30);enemies=[];parts=[];texts=[];camY=0;fight=null;
+  $('wname').textContent=L.title;$('wfile').textContent=L.file;showHUD(true);updHUD();
+  $('hint').hidden=false;$('hint').textContent='WASD / arrows to move · Shift to sprint · Left-click to swing your sword';
+  mode='play';save();
+}
+function startCorridor(){
+  world=buildCorridor(levelIdx+1);player=newPlayer(TOP-30);player.hp=5;enemies=[];camY=0;fight=null;
+  $('wname').textContent='Between worlds';$('wfile').textContent='site-packages/…';frames=[];badFrames=[];updHUD();
+  $('nval').textContent='–';$('expr').textContent='';mode='play';
+}
+function showHUD(v){$('hud').hidden=!v;$('stack').hidden=!v;$('hint').hidden=!v}
+function updHUD(){
+  $('hearts').textContent='♥'.repeat(Math.max(0,player.hp))+'♡'.repeat(5-Math.max(0,player.hp));
+  if(world&&world.kind==='level'){$('nval').textContent=curN;$('expr').textContent=L.op?`${call(L,L.startN)} = ${exprAt(L,curN)}`:`output so far: ${Array.from({length:L.startN-curN},(_,k)=>L.startN-k).join(' ')||'(nothing yet)'}`}
+  const fr=frames.map((f,i)=>`<div class="f${i===frames.length-1&&!badFrames.length?' top':''}">${esc(f)}</div>`);
+  const bad=badFrames.map(f=>`<div class="f bad">${esc(f)}</div>`);
+  $('frames').innerHTML=[...bad.reverse(),...fr.reverse()].join('')||'<div class="f">(empty)</div>';
+}
+function banner(html,ms=1800,color){const b=$('banner');b.innerHTML=html;b.style.color=color||'';b.style.opacity=1;clearTimeout(b._t);b._t=setTimeout(()=>b.style.opacity=0,ms)}
+function floatText(x,y,t,c='#fff'){texts.push({x,y,t,c,life:1})}
+function burst(x,y,c,n=14){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*220;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.4,c})}}
+
+// ---------- questions ----------
+function pickDef(){if(!qPool.length)qPool=shuffle(DEF_QS);return qPool.pop()}
+function openQ({tag,title,prompt,code,opts,answer,onAnswer,hint}){
+  mode='modal';const m=$('modal');const order=shuffle(opts);
+  m.innerHTML=`<div class="card"><span class="tag">${esc(tag)}</span><h2>${esc(title)}</h2><p>${esc(prompt)}</p>${code?`<pre>${hlCode(code)}</pre>`:''}${hint?`<p style="color:var(--amber)">Hint: ${esc(hint)}</p>`:''}
+  <div class="opts">${order.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div><div class="fb" id="fb"></div><div class="row" id="fbrow"></div></div>`;
+  m.hidden=false;let done=false;
+  const pick=i=>{if(done)return;done=true;const ok=String(order[i])===String(answer);
+    const b=m.querySelectorAll('.opt');b[i].classList.add(ok?'right':'wrong');b.forEach(x=>x.disabled=true);
+    onAnswer(ok,(html,cls,btn,fn)=>{const fb=$('fb');fb.className='fb '+cls;fb.innerHTML=html;$('fbrow').innerHTML=`<button class="btn" id="go">${esc(btn)}</button>`;const g=$('go');g.focus();g.onclick=()=>{m.hidden=true;fn()}})};
+  m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+  m._key=e=>{const k=+e.key;if(k>=1&&k<=order.length)pick(k-1)};
+  m.querySelector('.opt').focus();
+}
+function defQuestion(onDone){
+  const q=pickDef();let first=true;stats.asked++;
+  const ask=retry=>openQ({tag:'TOPIC CHECK · '+q.t.toUpperCase(),title:retry?'Try again':'Gate locked',prompt:q.q,opts:q.opts,answer:q.a,
+    onAnswer:(ok,fb)=>{if(ok){if(first)stats.first++;fb('<b>Correct!</b> The gate unlocks.','good','Continue',()=>{mode='play';onDone()})}
+      else{first=false;fb(`<b>Not quite.</b> Here is the definition to learn:<div class="def" style="margin:8px 0 0"><b>${esc(q.t)}:</b> ${esc(DEFS[q.t])}</div>`,'bad','Answer again',()=>ask(true))}}});
+  ask(false);
+}
+function valueQ(nOld){
+  const nNew=nOld-1;let kind=L.kinds[kindIdx%L.kinds.length];
+  if(kind==='result'&&nNew!==0)kind='call';
+  if(nNew===0&&L.op&&L.kinds.includes('result'))kind='result';
+  const cur=L.lines.map(t=>t).join('\n');
+  let prompt,opts,answer;
+  if(kind==='call'){prompt=`The clone in frame ${call(L,nOld)} is defeated. The recursive case runs. Which call is pushed onto the stack next?`;
+    answer=call(L,nNew);opts=[answer,call(L,nOld),call(L,nOld+1),call(L,nNew-1)]}
+  else if(kind==='print'){prompt=`countdown(${nOld}) has just printed ${nOld} and calls itself. What will be printed next?`;
+    answer=nNew===0?'Liftoff!':String(nNew);opts=uniq([answer,String(nOld),nNew===0?'0':'Liftoff!',String(nOld+1),String(Math.max(0,nNew-1))]).slice(0,4)}
+  else if(kind==='expr'){prompt=`Expand the expression one more step. After ${call(L,nOld)} calls itself, what does ${call(L,L.startN)} look like?`;
+    answer=exprAt(L,nNew);opts=uniq([answer,exprAt(L,nNew,0,1),exprAt(L,nOld),exprAt(L,nNew,1),exprAt(L,nNew,0,-1)]).filter(x=>x!==answer).slice(0,3);opts.unshift(answer)}
+  else if(kind==='depth'){const d=L.startN-nNew+1;prompt=`After ${call(L,nOld)} calls ${L.fn}, how many frames of ${L.fn} are on the call stack?`;
+    answer=String(d);opts=uniq([d,d-1,d+1,nNew,L.startN]).filter(x=>x!==answer&&+x>0).slice(0,3);opts.unshift(answer)}
+  else{const r=valueOf(L,L.startN);prompt=`The next call is ${call(L,0)} — the base case returns ${L.base}. When the stack unwinds, what will ${call(L,L.startN)} finally return?`;
+    answer=String(r);opts=uniq([r,valueOf(L,L.startN-1),valueOf(L,L.startN+1),r+L.startN,r*2]).filter(x=>x!==answer).slice(0,3);opts.unshift(answer)}
+  opts=uniq(opts).slice(0,4);
+  return{kind,prompt,opts,answer,nNew,code:cur};
+}
+function askValue(ev,retry){
+  const q=ev.q||(ev.q=valueQ(ev.n));if(!retry)stats.asked++;
+  openQ({tag:'RECURSION · NEXT VALUE',title:retry?'Stack cleared — try that value again':'Choose the next value',prompt:q.prompt,code:q.code,opts:q.opts,answer:q.answer,
+    hint:retry?(q.kind==='result'?'work back up from the base case, applying the operation each frame.':'the recursive case passes n - 1, so every call moves one step closer to 0.'):null,
+    onAnswer:(ok,fb)=>{
+      if(ok){if(!retry&&!ev.wrong)stats.first++;fb(`<b>Correct!</b> ${esc(L.v)} goes from ${ev.n} to ${q.nNew}. A new frame is pushed.`,'good','Keep going',()=>{mode='play';advance(ev)})}
+      else{ev.wrong=(ev.wrong||0)+1;fb(`<b>Wrong value!</b> That call never reaches the base case properly — frames pile up until…<br><b style="color:var(--red)">STACK OVERFLOW</b>`,'bad','Fight the overflow',()=>{mode='play';overflow(ev)})}}});
+}
+function advance(ev){
+  kindIdx++;curN=ev.q.nNew;frames.push(call(L,curN));badFrames=[];ev.state='done';fight=null;
+  floatText(player.x,player.y-30,`${L.v} = ${curN}`,'#38e1c5');banner(`${L.v} → ${curN}`,1000,'#38e1c5');updHUD();save();
+}
+function overflow(ev){
+  stats.overflows++;const k=Math.min(2+ev.wrong,6);
+  badFrames=Array.from({length:k*2},(_,i)=>call(L,-(i+1)));updHUD();
+  banner(`STACK OVERFLOW<small>RecursionError: maximum recursion depth exceeded</small>`,2400);shake=14;
+  spawn(ev,k,'overflow');fight.phase='overflow';
+}
+function spawn(ev,count,kind){
+  enemies=[];for(let i=0;i<count;i++){const x=XMIN+60+Math.random()*(XMAX-XMIN-120),y=ev.bottom-50-Math.random()*90;
+    enemies.push({x,y,r:12,hp:kind==='clone'?3:2,max:kind==='clone'?3:2,kind,flash:0,stun:0,vx:0,vy:0,wind:0,lunge:0,cd:1+Math.random(),lx:0,ly:0,label:kind==='clone'?`clone · ${call(L,ev.n)}`:badFrames[i]||'frame'});burst(x,y,kind==='clone'?'#ff4f8b':'#ff5a4f',20)}
+  fight={ev,phase:kind,count,kind};
+}
+
+// ---------- level end ----------
+function levelComplete(){
+  mode='overlay';const r=valueOf(L,L.startN);let rows=[];
+  if(L.fn==='countdown'){rows=[`Output: ${Array.from({length:L.startN},(_,k)=>L.startN-k).join(' ')} Liftoff!`,...Array.from({length:L.startN+1},(_,k)=>`${call(L,k)} returns ✓`)]}
+  else{rows.push(`${call(L,0)} returns ${L.base}   ← base case`);for(let k=1;k<=L.startN;k++)rows.push(`${call(L,k)} returns ${L.term(k)} ${L.op} ${valueOf(L,k-1)} = ${valueOf(L,k)}`)}
+  frames.forEach((f,i)=>setTimeout(()=>{frames.pop();updHUD()},300*(i+1)));
+  const last=levelIdx===LEVELS.length-1;
+  $('overlay').innerHTML=`<div class="card"><span class="tag">BASE CASE REACHED</span><h2>${esc(L.title)} cleared</h2>
+   <p>${esc(L.v)} reached 0, so the base case returned without another recursive call. Now the stack unwinds, each frame returning to the one that called it:</p>
+   <div class="unwind">${rows.map((t,i)=>`<div style="animation-delay:${i*.25}s">${esc(t)}</div>`).join('')}</div>
+   ${r!==null?`<p><b>${esc(call(L,L.startN))} = ${r}</b></p>`:''}
+   <div class="row"><button class="btn" id="nx">${last?'See results':`Traverse to World ${levelIdx+2} →`}</button></div></div>`;
+  $('overlay').hidden=false;showHUD(false);
+  $('nx').onclick=()=>{$('overlay').hidden=true;if(last)victory();else{showHUD(true);startCorridor()}};
+}
+function victory(){
+  mode='overlay';const secs=Math.round((performance.now()-stats.start)/1000);
+  $('overlay').innerHTML=`<div class="card"><h1>return "Victory"</h1><p>You reached the base case in all ${LEVELS.length} worlds and every stack unwound safely.</p>
+  <div class="stats"><div><b>${stats.first}/${stats.asked}</b>right first time</div><div><b>${stats.clones}</b>clones defeated</div><div><b>${stats.overflows}</b>stack overflows</div><div><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b>time</div></div>
+  <div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="mm">Main menu</button></div></div>`;
+  $('overlay').hidden=false;showHUD(false);save(true);
+  $('again').onclick=()=>{resetStats();$('overlay').hidden=true;startLevel(0)};$('mm').onclick=menu;
+}
+
+// ---------- menus & tutorial ----------
+function resetStats(){stats={asked:0,first:0,overflows:0,clones:0,start:performance.now()};qPool=[]}
+let resumeLevel=0;
+function menu(){
+  mode='menu';showHUD(false);$('modal').hidden=true;
+  $('overlay').innerHTML=`<div class="card"><h1>Base&nbsp;Case Quest</h1><p>Walk through living code, fight your own recursive clones and reach the base case before the stack overflows.</p>
+  <pre>${hlCode('def quest(n):\n    if n == 0:\n        return "escape"      # base case\n    fight_clone()\n    return quest(n - 1)      # recursive case',{1:'hl',4:'hl2'})}</pre>
+  <div class="row"><button class="btn" id="st">Start game</button>${resumeLevel>0?`<button class="btn alt" id="rs">Continue from World ${resumeLevel+1}</button>`:''}<button class="btn alt" id="ins">Instructions</button></div></div>`;
+  $('overlay').hidden=false;
+  $('st').onclick=()=>tutorial(0);$('ins').onclick=instructions;if($('rs'))$('rs').onclick=()=>{resetStats();$('overlay').hidden=true;startLevel(resumeLevel)};
+}
+function instructions(){
+  $('overlay').innerHTML=`<div class="card"><h2>How to play</h2>
+  <ol class="steps"><li><b>Move</b> with WASD or the arrow keys. Hold <b>Shift</b> to sprint.</li>
+  <li>Walk down through the code. Each <code>if n == 0</code> line is a locked gate: answer a <b>topic question</b> to pass. Get it wrong and you'll see the correct definition, then answer again.</li>
+  <li>At each recursive case you enter an arena and fight a <b>clone of yourself</b>. <b>Left-click</b> swings your sword towards the mouse. Three hits destroys the clone. Avoid its lunges — touching it costs a heart.</li>
+  <li>Defeating the clone reduces n by 1. <b>Choose the correct next value</b> (the next call, the expression, the stack depth or the final result).</li>
+  <li>Pick a wrong value and frames pile up: a <b>stack overflow</b> swarm attacks. Clear it, then try the value again.</li>
+  <li>Reach <b>n = 0</b> — the base case — to win the world. Then walk through hundreds of lines of code to a portal and a harder world.</li></ol>
+  <p>You can also press keys 1–4 to answer questions, and Esc to pause.</p>
+  <div class="row"><button class="btn" id="bk">Back</button></div></div>`;
+  $('bk').onclick=menu;
+}
+const TUT=[
+  {t:'Recursion',body:`<div class="def"><b>Recursion:</b> ${DEFS['Recursion']}</div><p>This subroutine prints a countdown. It calls <i>itself</i>, each time with a smaller number:</p>`,
+   code:'def countdown(n):\n    if n == 0:\n        print("Liftoff!")\n        return\n    print(n)\n    countdown(n - 1)',marks:{5:'hl2'},after:'<p><code>countdown(3)</code> prints 3, then calls <code>countdown(2)</code>, which prints 2 and calls <code>countdown(1)</code>… until n reaches 0.</p>'},
+  {t:'Base case',body:`<div class="def"><b>Base case:</b> ${DEFS['Base case']}</div><p>The highlighted lines are the base case. When n is 0 the function stops and returns, without calling itself again.</p>`,
+   code:'def countdown(n):\n    if n == 0:\n        print("Liftoff!")\n        return\n    print(n)\n    countdown(n - 1)',marks:{1:'hl',2:'hl',3:'hl'},after:'<p>In the game, reaching the base case is how you escape each world.</p>'},
+  {t:'Recursive case',body:`<div class="def"><b>Recursive case:</b> ${DEFS['Recursive case']}</div><p>Here the recursive case calls <code>factorial(n - 1)</code>. Because n gets smaller every call, it must eventually hit the base case.</p>`,
+   code:'def factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)',marks:{3:'hl2'},after:'<pre>'+hlCode('factorial(3)\n= 3 * factorial(2)\n= 3 * 2 * factorial(1)\n= 3 * 2 * 1 * factorial(0)\n= 3 * 2 * 1 * 1\n= 6')+'</pre>'},
+  {t:'Stack overflow',body:`<div class="def"><b>Stack overflow:</b> ${DEFS['Stack overflow']}</div><p>Every call adds a frame to the call stack. This version has <b>no base case</b>, so frames keep piling up:</p>`,
+   code:'def countdown(n):\n    print(n)\n    countdown(n - 1)   # never stops!',marks:{2:'hl2'},after:`<div class="minstack">${[3,2,1,0,-1,-2,-3,-4].map((n,i)=>`<span style="animation-delay:${i*.15}s">countdown(${n})</span>`).join('')}</div><p style="color:var(--red)" class="mono">RecursionError: maximum recursion depth exceeded</p><p>In the game, choosing the wrong next value triggers an overflow — a swarm of enemies.</p>`},
+  {t:'Your mission',body:'<ol class="steps"><li>Walk down through the code (WASD / arrows, Shift to sprint).</li><li>Answer the topic question at each locked gate.</li><li>Fight your clone: left-click to swing, 3 hits to win.</li><li>Choose the correct next value — n goes down by 1.</li><li>Wrong value? Survive the stack overflow, then try again.</li><li>Reach n = 0, the base case, to clear the world.</li></ol>',code:null}
+];
+function tutorial(p){
+  const s=TUT[p];
+  $('overlay').innerHTML=`<div class="card"><span class="tag">TUTORIAL ${p+1}/${TUT.length}</span><h2>${s.t}</h2>${s.body}${s.code?`<pre>${hlCode(s.code,s.marks)}</pre>`:''}${s.after||''}
+  <div class="row">${p>0?'<button class="btn alt" id="pv">Back</button>':'<button class="btn alt" id="pv">Menu</button>'}<button class="btn" id="nx">${p===TUT.length-1?'Start World 1':'Next'}</button>${p<TUT.length-1?'<button class="btn alt" id="sk">Skip tutorial</button>':''}</div></div>`;
+  $('pv').onclick=()=>p>0?tutorial(p-1):menu();
+  const go=()=>{resetStats();$('overlay').hidden=true;startLevel(0)};
+  $('nx').onclick=()=>p===TUT.length-1?go():tutorial(p+1);if($('sk'))$('sk').onclick=go;
+}
+function pause(){
+  mode='overlay';$('overlay').innerHTML=`<div class="card"><h2>Paused</h2><div class="row"><button class="btn" id="rz">Resume</button><button class="btn alt" id="mm">Quit to menu</button></div></div>`;
+  $('overlay').hidden=false;$('rz').onclick=()=>{$('overlay').hidden=true;mode='play'};$('mm').onclick=()=>{resumeLevel=world&&world.kind==='level'?levelIdx:levelIdx+1;menu()};
+}
+
+// ---------- input ----------
+addEventListener('keydown',e=>{
+  if(mode==='modal'&&$('modal')._key){$('modal')._key(e);return}
+  keys[e.key.toLowerCase()]=true;
+  if(e.key==='Escape'&&mode==='play')pause();
+  if(mode==='play'&&['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+  if(mode==='play'&&e.key.toLowerCase()==='j')attack();
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>keys={});
+cv.addEventListener('mousemove',e=>{mouse.x=(e.clientX-OX)/SCALE;mouse.y=e.clientY/SCALE+camY});
+cv.addEventListener('mousedown',e=>{if(e.button===0&&mode==='play'){mouse.x=(e.clientX-OX)/SCALE;mouse.y=e.clientY/SCALE+camY;attack()}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function attack(){if(player.cd>0)return;player.aim=Math.atan2(mouse.y-player.y,mouse.x-player.x);player.swing=.2;player.cd=.32;player.hit=new Set()}
+
+// ---------- update ----------
+function blockers(){
+  const b=[];for(const ev of world.events){
+    if(ev.type==='gate'&&ev.active)b.push({y:ev.y,side:'below'});
+    if(ev.type==='arena'&&ev.state==='fight'){b.push({y:ev.top,side:'above'});b.push({y:ev.bottom,side:'below'})}}
+  return b}
+function update(dt){
+  const p=player;
+  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  const len=Math.hypot(mx,my)||1,sp=keys.shift?380:220;
+  p.x+=(mx/len*sp+p.kx)*dt;p.y+=(my/len*sp+p.ky)*dt;p.kx*=Math.pow(.002,dt);p.ky*=Math.pow(.002,dt);
+  if(mx||my)p.step+=dt*10;
+  p.x=Math.max(XMIN+p.r,Math.min(XMAX-p.r,p.x));p.y=Math.max(TOP-60,Math.min(world.end,p.y));
+  for(const b of blockers()){if(b.side==='below'&&p.y>b.y-p.r&&p.y<b.y+80)p.y=b.y-p.r;if(b.side==='above'&&p.y<b.y+p.r&&p.y>b.y-80)p.y=b.y+p.r}
+  p.inv=Math.max(0,p.inv-dt);p.cd=Math.max(0,p.cd-dt);
+  if(p.swing>0){p.swing-=dt;
+    for(const e of enemies){if(p.hit.has(e))continue;const d=Math.hypot(e.x-p.x,e.y-p.y);let da=Math.atan2(e.y-p.y,e.x-p.x)-p.aim;da=Math.atan2(Math.sin(da),Math.cos(da));
+      if(d<64+e.r&&Math.abs(da)<1.25){p.hit.add(e);e.hp--;e.flash=.15;e.stun=.3;e.wind=0;e.lunge=0;const a=Math.atan2(e.y-p.y,e.x-p.x);e.vx=Math.cos(a)*320;e.vy=Math.sin(a)*320;burst(e.x,e.y,'#fff',8);shake=Math.max(shake,4);
+        floatText(e.x,e.y-20,e.hp>0?`${e.max-e.hp}/${e.max}`:'✗',e.kind==='clone'?'#ff4f8b':'#ff5a4f');
+        if(e.hp<=0){burst(e.x,e.y,e.kind==='clone'?'#ff4f8b':'#ff5a4f',30);if(e.kind==='clone')stats.clones++}}}
+    enemies=enemies.filter(e=>e.hp>0);
+  }
+  // enemies
+  const fe=fight&&fight.ev;
+  for(const e of enemies){
+    e.flash=Math.max(0,e.flash-dt);e.cd-=dt;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+    if(e.stun>0){e.stun-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=.9;e.vy*=.9}
+    else if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.lunge=.28;e.lx=dx/d;e.ly=dy/d}}
+    else if(e.lunge>0){e.lunge-=dt;e.x+=e.lx*420*dt;e.y+=e.ly*420*dt}
+    else{const s=e.kind==='clone'?L.speed:L.speed*.85;e.x+=dx/d*s*dt;e.y+=dy/d*s*dt;if(d<110&&e.cd<=0){e.wind=e.kind==='clone'?.45:.6;e.cd=e.kind==='clone'?1.5:2.2}}
+    for(const o of enemies)if(o!==e){const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy)||1;if(od<30){e.x+=ox/od*(30-od)*.5;e.y+=oy/od*(30-od)*.5}}
+    e.x=Math.max(XMIN+e.r,Math.min(XMAX-e.r,e.x));if(fe){e.y=Math.max(fe.top+e.r,Math.min(fe.bottom-e.r,e.y))}
+    if(d<e.r+p.r&&p.inv<=0){p.hp--;p.inv=.9;p.kx=dx/d*420;p.ky=dy/d*420;shake=10;burst(p.x,p.y,'#38e1c5',12);updHUD();
+      if(p.hp<=0){p.hp=5;updHUD();banner('SEGMENTATION FAULT<small>frame restarted — try again</small>',1800);spawn(fe,fight.count,fight.kind);p.y=fe.top+30;p.x=VW/2;p.inv=1.5}}
+  }
+  // events
+  for(const ev of world.events){
+    if(ev.type==='gate'&&ev.active&&!ev.asked&&p.y>ev.y-p.r-8){ev.asked=true;defQuestion(()=>{ev.active=false;burst(p.x,ev.y,'#ffbf3c',20)})}
+    if(ev.type==='arena'&&ev.state==='idle'&&p.y>ev.top+40){ev.state='fight';spawn(ev,1,'clone');banner(`A clone of you appears!<small>Left-click to swing · 3 hits</small>`,1800,'#ff4f8b')}
+    if(ev.type==='arena'&&ev.state==='fight'&&fight&&fight.ev===ev&&!enemies.length&&mode==='play'){
+      if(fight.phase==='clone'){banner('Clone defeated!<small>n is about to decrease by 1…</small>',1300,'#38e1c5');fight.phase='q';setTimeout(()=>askValue(ev,false),700)}
+      else if(fight.phase==='overflow'){fight.phase='q';badFrames=[];updHUD();setTimeout(()=>askValue(ev,true),500)}}
+    if(ev.type==='base'&&!ev.done&&p.y>ev.y){ev.done=true;burst(p.x,p.y,'#4ade80',50);banner('BASE CASE!',1200,'#4ade80');save();setTimeout(levelComplete,900)}
+    if(ev.type==='portal'&&Math.hypot(p.x-VW/2,p.y-ev.y)<40&&!ev.done){ev.done=true;burst(p.x,p.y,'#38e1c5',60);startLevel(ev.next)}
+  }
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}parts=parts.filter(q=>q.life>0);
+  for(const t of texts){t.y-=40*dt;t.life-=dt}texts=texts.filter(t=>t.life>0);
+  camY+=((p.y-VH*.42)-camY)*Math.min(1,dt*6);camY=Math.max(0,camY);shake*=Math.pow(.02,dt);
+}
+
+// ---------- draw ----------
+const KW=/^(def|if|return|print|else|import|from|for|in|while|class|pass|continue|None|is|range|len)$/;
+function drawCode(t,x,y,alpha){
+  const re=/(#.*$)|("[^"]*")|([A-Za-z_]\w*)|(\d+)|(\s+)|(.)/g;let m;ctx.globalAlpha=alpha;
+  while((m=re.exec(t))){const s=m[0];let c='#cdd6e4';
+    if(m[1])c='#6b7689';else if(m[2])c='#c3e88d';else if(m[3]){c=KW.test(s)?'#c792ea':t[re.lastIndex]==='('?'#82aaff':'#cdd6e4'}else if(m[4])c='#f78c6c';else if(m[6])c='#89ddff';
+    ctx.fillStyle=c;ctx.fillText(s,x,y);x+=ctx.measureText(s).width}
+  ctx.globalAlpha=1}
+function drawHero(x,y,r,col,aim,flash,alpha,step){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,r+3,r,4,0,0,6.28);ctx.fill();
+  const bob=Math.sin(step)*1.5;
+  ctx.fillStyle=flash>0?'#fff':col;ctx.beginPath();ctx.roundRect(-r,-r+bob,r*2,r*2,6);ctx.fill();
+  ctx.fillStyle='#0d1017';const ex=Math.cos(aim)*3,ey=Math.sin(aim)*3;ctx.fillRect(-6+ex,-4+ey+bob,4,5);ctx.fillRect(2+ex,-4+ey+bob,4,5);
+  ctx.fillStyle='#0d101755';ctx.fillRect(-r,r-6+bob,r*2,3);
+  ctx.restore()}
+function drawSword(x,y,aim,swing,col){
+  ctx.save();ctx.translate(x,y);let a=aim;
+  if(swing>0){const t=1-swing/.2;a=aim-1.2+t*2.4;ctx.strokeStyle=col;ctx.globalAlpha=.35*(1-t)+.15;ctx.lineWidth=18;ctx.beginPath();ctx.arc(0,0,44,aim-1.2,a);ctx.stroke();ctx.globalAlpha=1}
+  else a=aim+.6;
+  ctx.rotate(a);ctx.fillStyle='#8a6a3a';ctx.fillRect(10,-2,10,4);ctx.fillStyle='#e6edf6';ctx.fillRect(14,-6,3,12);
+  ctx.beginPath();ctx.moveTo(18,-3);ctx.lineTo(52,-1.5);ctx.lineTo(56,0);ctx.lineTo(52,1.5);ctx.lineTo(18,3);ctx.fill();ctx.restore()}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0d1017';ctx.fillRect(0,0,innerWidth,innerHeight);
+  if(!world)return;
+  const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+  ctx.setTransform(DPR*SCALE,0,0,DPR*SCALE,(OX+sx*SCALE)*DPR,sy*SCALE*DPR);ctx.translate(0,-camY);
+  ctx.fillStyle='#10141d';ctx.fillRect(0,camY-20,VW,VH+40);ctx.fillStyle='#0b0e14';ctx.fillRect(0,camY-20,72,VH+40);
+  ctx.font=FONT;ctx.textBaseline='middle';
+  const i0=Math.max(0,Math.floor((camY-TOP)/LH)-1),i1=Math.min(world.lines.length,Math.ceil((camY+VH-TOP)/LH)+1);
+  const pl=Math.floor((player.y-TOP)/LH);
+  for(let i=i0;i<i1;i++){const ln=world.lines[i],y=lineY(i)+LH/2;
+    if(i===pl){ctx.fillStyle='#ffffff08';ctx.fillRect(72,y-LH/2,VW,LH)}
+    if(ln.cls==='base'){ctx.fillStyle='#4ade8018';ctx.fillRect(72,y-LH/2,VW,LH)}
+    ctx.fillStyle=i===pl?'#cdd6e4':'#3d4658';ctx.textAlign='right';ctx.fillText(ln.num,60,y);ctx.textAlign='left';
+    if(ln.cls==='arena'){ctx.fillStyle='#ffffff10';ctx.fillText('·',CODEX,y)}
+    else drawCode(ln.text,CODEX,y,ln.cls==='skip'?.3:ln.cls==='dim'?.55:1);
+    if(ln.note){ctx.fillStyle=ln.cls==='base'?'#4ade80':'#38e1c5';ctx.globalAlpha=.85;ctx.fillText('⟵ '+ln.note,560,y);ctx.globalAlpha=1}}
+  const T=performance.now()/1000;
+  for(const ev of world.events){
+    if(ev.type==='gate'&&ev.active){ctx.strokeStyle='#ffbf3c';ctx.lineWidth=3;ctx.setLineDash([10,6]);ctx.lineDashOffset=-T*30;ctx.beginPath();ctx.moveTo(XMIN,ev.y);ctx.lineTo(XMAX,ev.y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#ffbf3c';ctx.font='bold 12px "JetBrains Mono", monospace';ctx.fillText('LOCKED · answer the topic question to pass',XMAX-330,ev.y-10);ctx.font=FONT}
+    if(ev.type==='arena'&&ev.state==='fight'){ctx.fillStyle=fight&&fight.phase==='overflow'?'#ff5a4f12':'#ff4f8b0d';ctx.fillRect(XMIN,ev.top,XMAX-XMIN,ev.bottom-ev.top);
+      ctx.strokeStyle=fight&&fight.phase==='overflow'?'#ff5a4f':'#ff4f8b';ctx.lineWidth=3;ctx.strokeRect(XMIN,ev.top,XMAX-XMIN,ev.bottom-ev.top)}
+    if(ev.type==='portal'){for(let k=0;k<4;k++){ctx.strokeStyle=`hsla(${170+k*20},90%,60%,${.8-k*.15})`;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(VW/2,ev.y,30+k*9+Math.sin(T*3+k)*4,14+k*4,0,T*(k%2?1:-1),T*(k%2?1:-1)+5);ctx.stroke()}
+      ctx.fillStyle='#38e1c5';ctx.textAlign='center';ctx.fillText(`World ${ev.next+1}`,VW/2,ev.y+48);ctx.textAlign='left'}
+  }
+  if(world.kind==='corridor'){const pr=Math.min(1,Math.max(0,(player.y-TOP)/(world.total-TOP)));ctx.fillStyle='#232b3a';ctx.fillRect(VW-18,camY+70,6,VH-140);ctx.fillStyle='#38e1c5';ctx.fillRect(VW-18,camY+70,6,(VH-140)*pr)}
+  for(const e of enemies){const a=Math.atan2(player.y-e.y,player.x-e.x);
+    if(e.wind>0){ctx.strokeStyle='#ff5a4f';ctx.globalAlpha=.6;ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.r+8+Math.sin(T*30)*3,0,6.28);ctx.stroke();ctx.globalAlpha=1}
+    const gl=e.kind==='overflow'?(Math.random()-.5)*3:0;
+    drawHero(e.x+gl,e.y,e.r,e.kind==='clone'?'#ff4f8b':'#ff5a4f',a,e.flash,.92,T*8);
+    if(e.kind==='clone')drawSword(e.x,e.y,a,0,'#ff4f8b');
+    ctx.font='11px "JetBrains Mono", monospace';ctx.textAlign='center';ctx.fillStyle='#ffb3c9';ctx.fillText(e.label,e.x,e.y-28);
+    for(let k=0;k<e.max;k++){ctx.fillStyle=k<e.hp?'#ff4f8b':'#3a2030';ctx.fillRect(e.x-e.max*6+k*12,e.y-21,10,4)}
+    ctx.textAlign='left';ctx.font=FONT}
+  const p=player;if(!(p.inv>0&&Math.floor(p.inv*20)%2)){drawHero(p.x,p.y,p.r,'#38e1c5',Math.atan2(mouse.y-p.y,mouse.x-p.x),0,1,p.step);drawSword(p.x,p.y,p.swing>0?p.aim:Math.atan2(mouse.y-p.y,mouse.x-p.x),p.swing,'#38e1c5')}
+  for(const q of parts){ctx.globalAlpha=Math.min(1,q.life*2);ctx.fillStyle=q.c;ctx.fillRect(q.x-2,q.y-2,4,4)}ctx.globalAlpha=1;
+  ctx.font='bold 14px "JetBrains Mono", monospace';ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=t.life;ctx.fillStyle=t.c;ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1;ctx.textAlign='left';
+}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(mode==='play'&&world)update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+// ---------- keep progress between visits ----------
+function save(done){try{localStorage.setItem('bcq-level',String(done?0:(world&&world.kind==='level'?levelIdx:levelIdx+1)))}catch(e){}}
+let savedLevel=0;try{savedLevel=+localStorage.getItem('bcq-level')||0}catch(e){}
+resumeLevel=Math.min(LEVELS.length-1,savedLevel|0);menu();
+}
+</script>
+</body>
+</html>

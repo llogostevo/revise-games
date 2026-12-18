@@ -1,5 +1,15 @@
 [
   {
+    "slug": "base-case-quest",
+    "title": "Base Case Quest",
+    "by": "",
+    "description": "Walk down through recursive code, answer questions on recursion and fight a clone of yourself at every recursive call. Pick the right next value to reach the base case, or a stack overflow swarm attacks.",
+    "genre": "Action quiz",
+    "controls": "Keyboard and mouse",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "defrag-rush",
     "title": "Defrag Rush",
     "by": "",
