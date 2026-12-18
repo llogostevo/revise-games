@@ -1,5 +1,15 @@
 [
   {
+    "slug": "keep-ciphering",
+    "title": "Keep Ciphering",
+    "by": "",
+    "description": "One player has a bomb and the others have the codebook, on separate screens. Talk to each other to crack its Caesar, Rail Fence and Vernam layers, using ASCII and XOR, before each timer runs out.",
+    "genre": "Co-op puzzle",
+    "controls": "Keyboard or touch, 2–3 players",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "storage-wars",
     "title": "Storage Wars",
     "by": "",
