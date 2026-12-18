@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O(No!) shortest path delivery</title>
+<meta name="claude:search" content="O(No!) is a browser game for A level Computer Science where a skateboarding courier races a letter across a random city map. Players carry out Dijkstra's algorithm or A* search step by step, choosing the next node, updating distances in an exam-style table and tracing previous nodes back to build the route. An Ultra Hard mode shows a heuristic reliability meter and asks the player to choose the safe algorithm. Bright postal map style with roadblocks, traffic and a world-explosion fail state.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe3,#15171c);--paper:light-dark(#fffdf7,#1f2229);--ink:light-dark(#1d1b19,#f2ede2);--mut:light-dark(#6b645a,#a8a196);--red:#d7263d;--teal:light-dark(#0f8b8d,#2ec4c6);--gold:#f5b700;--line:light-dark(#d9d0bf,#3a3e48);--road:light-dark(#b9ae99,#59606e);--soft:light-dark(#efe7d6,#2a2e37);--bad:light-dark(#b3122b,#ff6b7d);--good:light-dark(#0b7a4b,#4ade9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--paper)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.num,td{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:10px 16px}
+header .in{max-width:1300px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+header h1{font-size:34px;letter-spacing:.5px}
+header h1 small{font-family:Nunito;font-size:14px;font-weight:600;opacity:.9;margin-left:8px}
+.hud{display:flex;gap:16px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.hud b{font-family:"JetBrains Mono";font-size:18px}
+.lives{display:flex;gap:4px}.lives span{width:22px;height:22px;border-radius:50%;background:#fff;display:inline-block;position:relative}
+.lives span.x{background:#3b0a12}.lives span.x::after{content:"";position:absolute;inset:5px;background:var(--gold);clip-path:polygon(50% 0,62% 35%,100% 30%,70% 55%,90% 100%,50% 72%,10% 100%,30% 55%,0 30%,38% 35%)}
+header button{background:#fff;color:var(--red);min-height:38px;padding:6px 12px}
+</style>
+<header><div class="in">
+  <h1>O(No!)<small>Get the letter to the President. Shortest route only.</small></h1>
+  <div class="hud">
+    <span>Mode <b id="hMode">–</b></span><span>Level <b id="hLvl">1</b></span><span>Score <b id="hScore">0</b></span>
+    <span title="World integrity: three wrong moves and it explodes" class="lives" id="hLives"></span>
+    <a href="/" style="color:#fff;font-weight:800;text-decoration:none">← Student Games</a>
+    <button id="menuBtn">Menu</button>
+  </div>
+</div></header>
+
+<style>
+main{max-width:1300px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px}
+#mapWrap{padding:6px;position:relative}
+#map{width:100%;height:auto;display:block;border-radius:10px}
+.edge{stroke:var(--road);stroke-width:7;stroke-linecap:round}
+.edge.scen{stroke:var(--gold)}
+.edge.blocked{stroke:var(--bad);stroke-dasharray:4 10;stroke-width:4;opacity:.8}
+.edge.tree{stroke:var(--teal);stroke-width:9;opacity:.55}
+.edge.relax{stroke:var(--red);stroke-width:11;opacity:1}
+.edge.path{stroke:var(--teal);stroke-width:12;opacity:1}
+.wt circle{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.wt.scen circle{fill:var(--gold);stroke:#5a4300}
+.wt text{font:700 14px "JetBrains Mono";text-anchor:middle;fill:var(--ink)}
+.wt.scen text{fill:#2a1f00}
+.blk rect{fill:var(--bad)}.blk path{stroke:#fff;stroke-width:3.5;stroke-linecap:round}
+.node circle.b{fill:var(--paper);stroke:var(--ink);stroke-width:3}
+.node text.lt{font:700 18px "JetBrains Mono";text-anchor:middle;fill:var(--ink);pointer-events:none}
+.node text.nm{font:800 12.5px Nunito;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;pointer-events:none}
+.node text.h{font:700 12.5px "JetBrains Mono";text-anchor:middle;fill:#6d28d9;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.node text.h.over{fill:var(--bad)}
+.node.open circle.b{fill:light-dark(#d9f2f2,#163b3c);stroke:var(--teal)}
+.node.vis circle.b{fill:var(--teal);stroke:var(--teal)}.node.vis text.lt{fill:#fff}
+.node.cur circle.b{stroke:var(--red);stroke-width:6}
+.node.start circle.ring{fill:none;stroke:var(--red);stroke-width:3;stroke-dasharray:5 4}
+.node.goal circle.ring{fill:none;stroke:var(--gold);stroke-width:5}
+.node.click{cursor:pointer}.node.click:hover circle.b{stroke:var(--red);stroke-width:5}
+.node.tr circle.b{stroke:var(--gold);stroke-width:6}
+.ob circle{fill:var(--red)}.ob text{font:700 11px "JetBrains Mono";fill:#fff;text-anchor:middle}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);padding:6px 8px 2px}
+.legend i{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+</style>
+<main>
+<section class="card" id="mapWrap" aria-label="City map">
+  <svg id="map" viewBox="0 0 900 560" role="img" aria-label="City map graph"></svg>
+  <div class="legend">
+    <span><i style="background:var(--road)"></i>clear road</span>
+    <span><i style="background:var(--gold)"></i>slow road (cost includes delay)</span>
+    <span><i style="background:var(--bad)"></i>roadblock, unusable</span>
+    <span><i style="background:var(--teal);opacity:.55"></i>previous-node links</span>
+    <span><i style="background:var(--red)"></i>edge being checked</span>
+  </div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;gap:16px}
+#prompt h2{font-size:26px;margin-bottom:6px}
+#prompt p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.calc{background:var(--soft);border-radius:10px;padding:10px 12px;font-family:"JetBrains Mono";font-size:15px}
+input[type=number]{font:700 16px "JetBrains Mono";width:90px;padding:8px;border-radius:8px;border:2px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px}
+button.up{background:var(--teal);color:#fff}button.keep{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
+button.go{background:var(--red);color:#fff}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.fb.bad{background:light-dark(#fde3e6,#3d1a20);color:var(--bad)}.fb.good{background:light-dark(#dcf5e8,#15362a);color:var(--good)}
+label.tg{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-top:12px;cursor:pointer}
+label.tg input{width:20px;height:20px}
+.meter{height:22px;border-radius:11px;background:linear-gradient(90deg,var(--bad),var(--gold) 60%,var(--good));position:relative;margin:12px 0 4px}
+.meter span{position:absolute;top:-6px;width:6px;height:34px;background:var(--ink);border-radius:3px;transform:translateX(-3px);border:2px solid var(--paper)}
+.big{font:700 40px "JetBrains Mono"}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:800 12.5px Nunito;text-align:left;color:var(--mut);padding:6px;border-bottom:2px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td s{color:var(--mut);margin-right:6px}
+tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
+tr.vis td:first-child span.o{background:var(--red);color:#fff;border-radius:50%;display:inline-block;width:20px;height:20px;text-align:center;font-size:11px;line-height:20px}
+tr.cur{background:light-dark(#fff1c2,#3b3215)}
+.nm2{font:600 12px Nunito;color:var(--mut);margin-left:4px}
+.scroll{overflow-x:auto}
+ol.steps{margin:0;padding-left:0;list-style:none;font-size:14px}
+ol.steps li{display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--mut)}
+ol.steps li b{font-family:"JetBrains Mono";color:var(--ink);min-width:18px}
+ol.steps li.on{background:var(--red);color:#fff}ol.steps li.on b{color:#fff}
+ol.steps li.diff{border-left:4px solid var(--gold)}
+#radio{font-size:14px}#radio div{padding:4px 0;border-bottom:1px dashed var(--line)}
+#log{font-size:13px;max-height:160px;overflow:auto;font-family:"JetBrains Mono";color:var(--mut)}
+#log div.bad{color:var(--bad)}#log div.good{color:var(--good)}
+h3{font-size:20px;margin-bottom:8px}
+</style>
+<aside>
+  <section class="card" id="prompt" aria-live="polite"></section>
+  <section class="card"><h3>Exam table</h3><div class="scroll"><table id="tbl"></table></div></section>
+  <section class="card"><h3 id="stepsTitle">The steps</h3><ol class="steps" id="steps"></ol></section>
+  <section class="card"><h3>Courier radio</h3><div id="radio"></div><h3 style="margin-top:14px">Log</h3><div id="log"></div></section>
+</aside>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(10,8,6,.72);overflow:auto}
+.ov.show{display:grid}
+.ov .box{background:var(--paper);color:var(--ink);border-radius:18px;max-width:980px;width:100%;padding:24px;border:4px solid var(--ink)}
+#intro h2{font-size:clamp(40px,7vw,64px);color:var(--red)}
+#intro .lede{font-size:18px;max-width:62ch}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.mode{background:var(--soft);border:3px solid var(--line);border-radius:14px;padding:16px;text-align:left;color:var(--ink);font-weight:400;display:flex;flex-direction:column;gap:6px}
+.mode:hover{border-color:var(--red)}
+.mode h3{font-size:24px;margin:0}.mode .tag{font:700 13px "JetBrains Mono";color:var(--red)}
+.how{margin-top:16px;font-size:15px;color:var(--mut)}
+#boom .box{text-align:center;border-color:var(--red)}
+#boom h2{font-size:56px;color:var(--red)}
+#boom .flash{width:140px;height:140px;margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--gold) 30%,var(--red) 60%,transparent 70%);animation:pop 1s ease-out infinite alternate}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1.15)}}
+</style>
+<div class="ov show" id="intro"><div class="box">
+  <h2>O(No!)</h2>
+  <p class="lede">A letter that decides the survival of humanity must reach the President. You are on a skateboard. Find the <b>shortest</b> route across the city, or the world explodes. Roads get blocked, traffic piles up, and every map is new.</p>
+  <div class="modes">
+    <button class="mode" data-m="dijkstra"><span class="tag">Mode 1</span><h3>Dijkstra's algorithm</h3><span>Visit the unvisited stop with the smallest distance travelled, update its neighbours, repeat until every stop is visited.</span></button>
+    <button class="mode" data-m="astar"><span class="tag">Mode 2</span><h3>A* search</h3><span>Use a heuristic h (straight-line distance to the White House). Expand the lowest f = g + h and stop when the goal is chosen.</span></button>
+    <button class="mode" data-m="ultra"><span class="tag">Mode 3</span><h3>Ultra Hard</h3><span>The GPS heuristic might be lying. Read the reliability meter, choose Dijkstra or A*, then run it. Choose badly and the route may be wrong.</span></button>
+  </div>
+  <p class="how">How to play: click stops on the map (or rows in the table) to choose the current node. For each neighbour, type the new distance and decide whether to update. When the algorithm finishes, follow the Previous node column back from the White House. Three wrong moves and the world explodes.</p>
+</div></div>
+
+<div class="ov" id="boom"><div class="box">
+  <div class="flash"></div>
+  <h2>The world exploded</h2>
+  <p id="boomMsg"></p>
+  <div class="row" style="justify-content:center"><button class="go" id="retryBtn">Try a new map</button><button class="keep" id="boomMenu">Menu</button></div>
+</div></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', Inf=Infinity, SCALE=40, START=0, GOAL=1;
+const $=s=>document.querySelector(s);
+const NAMES=['Bakery','Library','Skate Park','Hospital','Station','Bridge','Market','Docks','Museum','Stadium','Cinema','Fire Station','School','Harbour','Town Hall','Zoo'];
+const SCEN=[['Traffic jam',3],['Steep hill',2],['Cobblestones',2],['Pigeon flock',1],['Marching band',4],['Wet leaves',2],['Road works',3],['Tourist crowd',2]];
+const BLOCKS=['Parade','Burst water main','Film crew','Escaped llamas','Sinkhole','Giant inflatable duck'];
+const DIJ=[[1,"List every node and set its distance travelled to ∞."],[2,"Set the start node's distance travelled to 0."],[3,"Choose the unvisited node with the smallest distance travelled. This is the current node."],[4,"Mark the current node as visited. Its distance is now final."],[5,"For each unvisited neighbour: new distance = current distance + edge cost. If smaller, cross out and update the distance and previous node."],[6,"Repeat from step 3 until every node is visited. The answer is the goal's distance travelled."],[7,"Follow previous node back from the goal, then reverse it to get the path."]];
+const AST=[[1,"List every node, set distance travelled (g) to ∞ and write in its heuristic (h).",1],[2,"Set the start's g to 0, so its f = 0 + h.",1],[3,"Choose the unvisited node with the smallest f = g + h. This is the current node.",1],[4,"If the current node is the goal node, stop.",1],[5,"Mark the current node as visited."],[6,"For each unvisited neighbour: new distance = g + edge cost. If smaller, cross out and update g, write f = new g + h, and set previous node.",1],[7,"The distance is the goal's distance travelled (its h is 0)."],[8,"Follow previous node back from the goal and reverse it to get the path."]];
+
+const game={mode:null,level:1,score:0,strikes:0,quiz:true,best:0};
+try{game.best=+localStorage.getItem('ono_best')||0}catch(e){}
+let G=null;
+
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hyp=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+const fmt=v=>v===Inf?'∞':v;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function segX(p1,p2,p3,p4){const o=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);const d1=o(p3,p4,p1),d2=o(p3,p4,p2),d3=o(p1,p2,p3),d4=o(p1,p2,p4);return d1*d2<0&&d3*d4<0}
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+function connected(n,edges){const seen=new Set([0]),st=[0];while(st.length){const u=st.pop();for(const e of edges){const v=e.a===u?e.b:e.b===u?e.a:-1;if(v>=0&&!seen.has(v)){seen.add(v);st.push(v)}}}return seen.size===n}
+function hops(n,edges){const d=Array(n).fill(-1);d[0]=0;const q=[0];while(q.length){const u=q.shift();for(const e of edges){const v=e.a===u?e.b:e.b===u?e.a:-1;if(v>=0&&d[v]<0){d[v]=d[u]+1;q.push(v)}}}return d[GOAL]}
+
+function tryGen(n,nBlocks){
+  const nodes=[{x:rnd(60,130),y:rnd(110,450)},{x:rnd(770,840),y:rnd(110,450)}];
+  let guard=0;
+  while(nodes.length<n&&guard++<6000){const p={x:rnd(60,840),y:rnd(55,490)};if(nodes.every(q=>hyp(p,q)>112))nodes.push(p)}
+  if(nodes.length<n)return null;
+  const pairs=[];
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const d=hyp(nodes[i],nodes[j]);if(d<290&&!(i===0&&j===1))pairs.push({a:i,b:j,len:d})}
+  pairs.sort((p,q)=>p.len-q.len);
+  const edges=[],deg=Array(n).fill(0);
+  for(const p of pairs){
+    if(deg[p.a]>=4||deg[p.b]>=4)continue;
+    if(edges.some(e=>e.a!==p.a&&e.a!==p.b&&e.b!==p.a&&e.b!==p.b&&segX(nodes[e.a],nodes[e.b],nodes[p.a],nodes[p.b])))continue;
+    if(nodes.some((q,k)=>k!==p.a&&k!==p.b&&segDist(q,nodes[p.a],nodes[p.b])<34))continue;
+    edges.push(p);deg[p.a]++;deg[p.b]++;
+  }
+  if(!connected(n,edges))return null;
+  let placed=0;
+  for(const e of shuffle(edges.slice())){
+    if(placed>=nBlocks)break;
+    e.blocked=true;
+    if(connected(n,edges.filter(x=>!x.blocked))){placed++;e.why=pick(BLOCKS)}else e.blocked=false;
+  }
+  for(const e of edges){
+    e.w=Math.ceil(e.len/SCALE);e.extra=0;
+    if(!e.blocked&&Math.random()<.32){const s=pick(SCEN);e.scen=s[0];e.extra=s[1];e.w+=s[1]}
+  }
+  if(hops(n,edges.filter(x=>!x.blocked))<3)return null;
+  return {nodes,edges};
+}
+
+function shortest(src,adj,n){const d=Array(n).fill(Inf),v=Array(n).fill(false);d[src]=0;for(;;){let b=-1;for(let i=0;i<n;i++)if(!v[i]&&d[i]<Inf&&(b<0||d[i]<d[b]))b=i;if(b<0)break;v[b]=true;for(const x of adj[b])if(d[b]+x.w<d[x.to])d[x.to]=d[b]+x.w}return d}
+function runAlgo(algo,h,adj,n){const g=Array(n).fill(Inf),vis=Array(n).fill(false),order=[];g[0]=0;for(;;){let b=-1,bk=Inf;for(let i=0;i<n;i++)if(!vis[i]&&g[i]<Inf){const k=g[i]+(algo==='astar'?h[i]:0);if(k<bk){bk=k;b=i}}if(b<0)break;vis[b]=true;order.push(b);if(algo==='astar'&&b===GOAL)break;for(const x of adj[b])if(!vis[x.to]&&g[b]+x.w<g[x.to])g[x.to]=g[b]+x.w}return {g,order}}
+
+function newLevel(){
+  game.strikes=0;
+  const n=Math.min(7+game.level,11), nb=Math.min(1+Math.floor(game.level/2),3);
+  let gr=null;for(let t=0;t<400&&!gr;t++)gr=tryGen(n,nb);
+  const {nodes,edges}=gr;
+  const others=[...Array(n).keys()].slice(2).sort((a,b)=>nodes[a].x-nodes[b].x);
+  const letters='ABCDEFHIJKLMN',names=shuffle(NAMES.slice());
+  nodes[0].id='S';nodes[0].name='Post Office';nodes[1].id='G';nodes[1].name='White House';
+  others.forEach((k,i)=>{nodes[k].id=letters[i];nodes[k].name=names[i]});
+  const adj=nodes.map(()=>[]);
+  for(const e of edges)if(!e.blocked){adj[e.a].push({to:e.b,w:e.w,e});adj[e.b].push({to:e.a,w:e.w,e})}
+  const trueC=shortest(GOAL,adj,n);
+  let h=nodes.map(p=>Math.floor(hyp(p,nodes[GOAL])/SCALE));
+  G={nodes,edges,adj,n,trueC,opt:trueC[START],h,over:[],glitched:false,algo:game.mode==='ultra'?null:game.mode,
+     g:Array(n).fill(Inf),prev:Array(n).fill(null),vis:Array(n).fill(false),order:[],cur:null,queue:[],
+     gH:nodes.map((_,i)=>i===0?[0]:['∞']),pH:nodes.map((_,i)=>i===0?['—']:[]),fH:null,
+     phase:game.mode==='ultra'?'ultra':'choose',trace:null,path:[],fb:null,log:[],dead:false,ultraPick:null};
+  G.g[0]=0;
+  if(game.mode==='ultra'){
+    G.glitched=Math.random()<.55;
+    if(G.glitched){
+      const base=G.h.slice();let best=null;
+      for(let t=0;t<40;t++){
+        const hh=base.slice(),cand=shuffle([...Array(n).keys()].slice(2)),k=rnd(1,2);
+        for(const i of cand.slice(0,k))hh[i]=trueC[i]+rnd(4,9);
+        const r=runAlgo('astar',hh,adj,n);best=hh;
+        if(r.g[GOAL]>G.opt)break;
+      }
+      G.h=best;
+    }
+    G.over=G.h.map((v,i)=>v>trueC[i]);
+    const ok=G.over.filter(x=>!x).length;
+    G.rel=Math.round(100*ok/n);
+  }
+  G.fH=nodes.map((_,i)=>i===0?[G.h[0]]:['∞']);
+  log(`New map: ${n} stops, shortest possible route costs ? (find it!)`);
+  render();
+}
+
+const L=i=>G.nodes[i].id;
+const key=k=>G.g[k]+(G.algo==='astar'?G.h[k]:0);
+function log(m,c=''){G.log.unshift([m,c]);if(G.log.length>60)G.log.pop()}
+
+function strike(msg){
+  game.strikes++;game.score=Math.max(0,game.score-20);
+  G.fb={t:'bad',m:'Wrong move. '+msg};log(msg,'bad');
+  const el=$('#mapWrap');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+  if(game.strikes>=3){explode('Three wrong moves. The last one: '+msg);return true}
+  return false;
+}
+function good(m){G.fb={t:'good',m}}
+
+function tryChoose(i){
+  if(G.phase!=='choose')return;
+  if(G.vis[i]){strike(`${L(i)} is already visited, so its distance is final. Choose an unvisited node.`);return render()}
+  if(G.g[i]===Inf){strike(`${L(i)} hasn't been reached yet (distance ∞). Choose a node you already have a distance for.`);return render()}
+  let min=Inf;for(let k=0;k<G.n;k++)if(!G.vis[k])min=Math.min(min,key(k));
+  if(key(i)>min){
+    const b=[...Array(G.n).keys()].filter(k=>!G.vis[k]&&key(k)===min).map(L).join(' or ');
+    strike(G.algo==='astar'?`${L(i)} has f = ${G.g[i]} + ${G.h[i]} = ${key(i)}, but ${b} has f = ${min}. A* expands the lowest f = g + h.`:`${L(i)} has distance ${G.g[i]}, but ${b} has only ${min}. Dijkstra's always takes the smallest distance travelled.`);
+    return render();
+  }
+  game.score+=10;
+  G.vis[i]=true;G.order.push(i);G.cur=i;
+  good(`Correct: ${L(i)} is the current node${G.algo==='astar'?` (f = ${key(i)})`:` (distance ${G.g[i]})`}. It is now visited.`);
+  log(`Visit ${L(i)} (${G.algo==='astar'?'f='+key(i):'g='+G.g[i]})`,'good');
+  if(G.algo==='astar'&&i===GOAL){log('Goal chosen as current node: A* stops.');good('The White House has the lowest f of all open nodes, so A* stops here (step 4).');return startTrace()}
+  G.queue=G.adj[i].filter(x=>!G.vis[x.to]);
+  proceed();
+}
+function proceed(){
+  if(!game.quiz)while(G.queue.length)apply(G.queue.shift());
+  if(G.queue.length){G.phase='relax';render();setTimeout(()=>$('#nd')?.focus(),30);return}
+  G.cur=null;
+  if(G.algo==='dijkstra'&&G.vis.every(Boolean)){log('Every node visited: Dijkstra\'s is finished.');return startTrace()}
+  G.phase='choose';render();
+}
+function apply(it){
+  const c=G.cur,to=it.to,nd=G.g[c]+it.w,old=G.g[to];
+  if(nd<old){G.g[to]=nd;G.gH[to].push(nd);G.prev[to]=c;G.pH[to].push(L(c));G.fH[to].push(nd+G.h[to]);log(`${L(to)}: ${fmt(old)} → ${nd} via ${L(c)}`)}
+  else log(`${L(to)}: keep ${old} (via ${L(c)} would be ${nd})`);
+}
+function submit(dec){
+  const it=G.queue[0],c=G.cur,to=it.to,nd=G.g[c]+it.w,old=G.g[to];
+  const v=parseInt($('#nd').value,10);let err='';
+  if(v!==nd)err=`New distance = distance travelled to ${L(c)} + edge cost = ${G.g[c]} + ${it.w} = ${nd}. `;
+  const should=nd<old;
+  if((dec==='up')!==should)err+=should?`${nd} < ${fmt(old)}, so cross out ${fmt(old)} and update ${L(to)}.`:`${nd} is not less than ${old}, so ${L(to)} keeps ${old}.`;
+  if(err){if(strike(err))return}
+  else{game.score+=5;good(should?`Yes: ${nd} < ${fmt(old)}, so ${L(to)} is updated and its previous node becomes ${L(c)}.`:`Yes: ${nd} ≥ ${old}, so ${L(to)} keeps ${old}.`)}
+  apply(G.queue.shift());proceed();
+}
+function startTrace(){G.cur=null;G.phase='trace';G.trace=GOAL;G.path=[GOAL];render()}
+function tryTrace(i){
+  if(G.phase!=='trace')return;
+  const p=G.prev[G.trace];
+  if(i!==p){strike(`Look at the Previous node column for ${L(G.trace)}: it says ${L(p)}.`);return render()}
+  game.score+=5;G.path.push(i);G.trace=i;G.fb=null;
+  if(i===START)finish();else render();
+}
+function finish(){
+  G.phase='ride';const route=G.path.slice().reverse();G.route=route;render();
+  ride(route,result);
+}
+function result(){
+  const final=G.g[GOAL];
+  const dj=runAlgo('dijkstra',G.h,G.adj,G.n);G.djGoal=dj.order.indexOf(GOAL)+1;
+  if(final>G.opt){
+    const bad=[...Array(G.n).keys()].filter(i=>G.over[i]).map(i=>`${L(i)} (h = ${G.h[i]}, real cost ${G.trueC[i]})`).join(', ');
+    explode(`You followed A* perfectly, but the heuristic overestimated at ${bad}. A* finalised the White House at ${final} when the shortest route was ${G.opt}. With an unreliable heuristic only Dijkstra's is guaranteed to be right.`);
+    return;
+  }
+  let bonus=100;
+  if(game.mode==='ultra'){
+    if(G.glitched&&G.algo==='dijkstra'){bonus+=60;G.ultraMsg='Great call. The heuristic overestimated, so A* had no guarantee. Dijkstra\'s is always right.'}
+    else if(!G.glitched&&G.algo==='astar'){bonus+=60;G.ultraMsg='Great call. The heuristic never overestimates, so A* is guaranteed the shortest route and expands fewer nodes.'}
+    else if(!G.glitched){bonus+=15;G.ultraMsg='Safe but slow. The heuristic was 100% reliable, so A* would have found the same route with fewer expansions.'}
+    else{G.ultraMsg='Lucky! The heuristic overestimated, so A* had no guarantee. This time it still happened to find the shortest route.'}
+  }
+  game.score+=bonus;game.level++;
+  try{if(game.score>game.best){game.best=game.score;localStorage.setItem('ono_best',game.best)}}catch(e){}
+  G.phase='done';render();
+}
+function explode(m){G.dead=true;G.phase='dead';$('#boomMsg').textContent=m;$('#boom').classList.add('show');render()}
+
+function ride(route,done){
+  const svg=$('#map'),b=document.createElementNS(NS,'g');
+  b.innerHTML='<g id="bd"><rect x="-10" y="-30" width="20" height="14" rx="2" fill="#fff" stroke="#1d1b19" stroke-width="2"/><path d="M-10 -30 L0 -22 L10 -30" fill="none" stroke="#d7263d" stroke-width="2"/><rect x="-20" y="-10" width="40" height="7" rx="3.5" fill="#d7263d" stroke="#1d1b19" stroke-width="2"/><circle cx="-12" cy="0" r="4" fill="#1d1b19"/><circle cx="12" cy="0" r="4" fill="#1d1b19"/></g>';
+  svg.appendChild(b);
+  const pts=route.map(i=>G.nodes[i]),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:520;let seg=0,t0=null;
+  const step=ts=>{
+    if(t0===null)t0=ts;let t=(ts-t0)/dur;
+    while(t>=1&&seg<pts.length-1){seg++;t0+=dur;t=(ts-t0)/dur}
+    if(seg>=pts.length-1){setTimeout(done,250);return}
+    const a=pts[seg],c=pts[seg+1];
+    b.setAttribute('transform',`translate(${a.x+(c.x-a.x)*t},${a.y+(c.y-a.y)*t-26}) scale(${c.x<a.x?-1:1},1)`);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function renderMap(){
+  const N=G.nodes;let s='<defs><pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M45 0H0V45" fill="none" stroke="var(--line)" stroke-width="1"/></pattern></defs><rect width="900" height="560" fill="var(--paper)"/><rect width="900" height="560" fill="url(#grid)" opacity=".6"/>';
+  const it=G.phase==='relax'?G.queue[0]:null;
+  const onRoute=e=>{const r=G.route||[];for(let k=0;k+1<r.length;k++)if((e.a===r[k]&&e.b===r[k+1])||(e.b===r[k]&&e.a===r[k+1]))return true;return false};
+  for(const e of G.edges){
+    const A=N[e.a],B=N[e.b];let c='edge';
+    if(e.blocked)c+=' blocked';else{if(e.scen)c+=' scen';if(G.prev[e.a]===e.b||G.prev[e.b]===e.a)c+=' tree';if(it&&it.e===e)c+=' relax';if(onRoute(e))c+=' path'}
+    s+=`<line class="${c}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`;
+  }
+  for(const e of G.edges){
+    const mx=(N[e.a].x+N[e.b].x)/2,my=(N[e.a].y+N[e.b].y)/2;
+    if(e.blocked)s+=`<g class="blk" transform="translate(${mx},${my})"><title>Roadblock: ${esc(e.why)}</title><rect x="-13" y="-13" width="26" height="26" rx="6"/><path d="M-6 -6L6 6M6 -6L-6 6"/></g>`;
+    else s+=`<g class="wt${e.scen?' scen':''}" transform="translate(${mx},${my})"><title>${e.scen?esc(e.scen)+': base '+(e.w-e.extra)+' + '+e.extra+' delay':'Clear road'}</title><circle r="14"/><text dy="5">${e.w}</text></g>`;
+  }
+  const showH=G.algo==='astar'||G.phase==='ultra';
+  N.forEach((p,i)=>{
+    let c='node';
+    if(G.vis[i])c+=' vis';else if(G.g[i]<Inf)c+=' open';
+    if(i===G.cur)c+=' cur';if(i===START)c+=' start';if(i===GOAL)c+=' goal';
+    if((G.phase==='choose'&&!G.vis[i])||G.phase==='trace')c+=' click';
+    if(G.phase==='trace'&&i===G.trace)c+=' tr';
+    s+=`<g class="${c}" data-i="${i}" transform="translate(${p.x},${p.y})" tabindex="0" role="button" aria-label="${p.id} ${esc(p.name)}"><circle class="ring" r="29"/><circle class="b" r="22"/><text class="lt" dy="6">${p.id}</text><text class="nm" y="45">${esc(p.name)}</text>`;
+    if(showH){const ov=G.phase==='done'||G.phase==='dead'?G.over[i]:false;s+=`<text class="h${ov?' over':''}" y="-35">h=${G.h[i]}</text>`}
+    const o=G.order.indexOf(i);if(o>=0)s+=`<g class="ob" transform="translate(-20,-20)"><circle r="10"/><text dy="4">${o+1}</text></g>`;
+    s+='</g>';
+  });
+  $('#map').innerHTML=s;
+}
+
+function cell(h){return h.map((v,k)=>k<h.length-1?`<s>${v}</s>`:`<b>${v}</b>`).join('')}
+function renderTable(){
+  const a=G.algo==='astar'||(G.phase==='ultra');
+  let s=`<thead><tr><th>Node</th><th>Distance travelled (g)</th>${a?'<th>Heuristic (h)</th><th>f = g + h</th>':''}<th>Previous node</th></tr></thead><tbody>`;
+  G.nodes.forEach((p,i)=>{
+    const o=G.order.indexOf(i);
+    s+=`<tr class="${G.vis[i]?'vis':''}${i===G.cur?' cur':''}${G.phase==='choose'&&!G.vis[i]?' click':''}" data-i="${i}"><td>${o>=0?`<span class="o">${o+1}</span> `:''}<b>${p.id}</b><span class="nm2">${esc(p.name)}</span></td><td>${cell(G.gH[i])}</td>${a?`<td>${G.h[i]}</td><td>${cell(G.fH[i])}</td>`:''}<td>${cell(G.pH[i])}</td></tr>`;
+  });
+  $('#tbl').innerHTML=s+'</tbody>';
+}
+
+function renderSteps(){
+  const st=G.algo==='astar'?AST:DIJ;
+  const on={choose:3,relax:G.algo==='astar'?6:5,trace:G.algo==='astar'?8:7,ride:G.algo==='astar'?8:7}[G.phase];
+  $('#stepsTitle').textContent=G.algo==='astar'?'A*: the steps':G.algo==='dijkstra'?"Dijkstra's: the steps":'The steps';
+  $('#steps').innerHTML=G.algo?st.map(x=>`<li class="${x[0]===on?'on':''}${x[2]?' diff':''}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')+(G.algo==='astar'?'<li style="font-size:12.5px">Gold edge = differs from Dijkstra\'s.</li>':''):'<li>Choose an algorithm first.</li>';
+}
+
+function renderPrompt(){
+  const p=$('#prompt');let s='';const A=G.algo==='astar';
+  if(G.phase==='ultra'){
+    s=`<h2>Ultra Hard: choose your algorithm</h2><p>The Courier Network's GPS gives a heuristic <b>h</b> for each stop (purple on the map). Its reliability meter checks how many h values never overestimate the real remaining cost.</p>
+    <div class="meter"><span style="left:${G.rel}%"></span></div><div class="row" style="justify-content:space-between;margin:0"><span class="big">${G.rel}%</span><span style="color:var(--mut)">${G.rel===100?'Every h checked: never overestimates':'Some h values overestimate'}</span></div>
+    <p>Which algorithm do you trust to get the letter there by the shortest route?</p>
+    <div class="row"><button class="go" data-a="dijkstra">Dijkstra's</button><button class="up" data-a="astar">A*</button></div>`;
+  }else if(G.phase==='choose'){
+    s=`<h2>Choose the current node</h2><p>${A?'Click the unvisited stop with the <b>smallest f = g + h</b>.':'Click the unvisited stop with the <b>smallest distance travelled</b>.'} Stops you haven't reached are ∞.</p>`;
+  }else if(G.phase==='relax'){
+    const it=G.queue[0],c=G.cur,to=it.to;
+    s=`<h2>Check neighbour ${L(to)}</h2><p>Current node <b>${L(c)}</b> has distance travelled <b class="num">${G.g[c]}</b>. The road ${L(c)}–${L(to)} (red) costs <b class="num">${it.w}</b>${it.e.scen?` (${esc(it.e.scen)})`:''}. ${L(to)}'s distance travelled is <b class="num">${fmt(G.g[to])}</b>.</p>
+    <div class="calc">new distance via ${L(c)} = <input type="number" id="nd" inputmode="numeric" aria-label="New distance"></div>
+    <div class="row"><button class="up" data-d="up">Cross out and update ${L(to)}</button><button class="keep" data-d="keep">Keep ${L(to)}'s value</button></div>`;
+  }else if(G.phase==='trace'){
+    s=`<h2>Read off the route</h2><p>Distance to the White House: <b class="num">${G.g[GOAL]}</b>. Now follow <b>Previous node</b> back. Click the previous node of <b>${L(G.trace)}</b>.</p><p class="num">Path so far: ${G.path.map(L).join(' ← ')}</p>`;
+  }else if(G.phase==='ride'){
+    s=`<h2>Skate!</h2><p class="num">Route: ${G.route.map(L).join(' → ')} = ${G.g[GOAL]}</p>`;
+  }else if(G.phase==='done'){
+    s=`<h2>Delivered! Humanity survives.</h2><p class="num">Route: ${G.route.map(L).join(' → ')}<br>Distance: ${G.g[GOAL]} (shortest possible: ${G.opt})</p>
+    <p>Nodes expanded: <b>${G.order.length}</b>${A?`. Dijkstra's would have visited <b>${G.djGoal}</b> before the White House was final, and all <b>${G.n}</b> to finish its table.`:`. Every node is visited, so you also know the shortest distance from the Post Office to every stop.`}</p>
+    ${G.ultraMsg?`<p><b>${G.ultraMsg}</b></p>`:''}${game.mode==='ultra'&&G.glitched?`<p>Overestimating h values are shown in red on the map.</p>`:''}
+    <div class="row"><button class="go" id="nextBtn">Next delivery</button></div>`;
+    G.fb=null;
+  }else s='<h2>Boom.</h2>';
+  if(G.fb)s+=`<div class="fb ${G.fb.t}">${esc(G.fb.m)}</div>`;
+  if(G.phase==='choose'||G.phase==='relax')s+=`<label class="tg"><input type="checkbox" id="quiz" ${game.quiz?'checked':''}> Quiz me on every neighbour update (untick to update automatically)</label>`;
+  p.innerHTML=s;
+}
+
+function render(){
+  if(!G)return;
+  $('#hMode').textContent={dijkstra:"Dijkstra's",astar:'A*',ultra:'Ultra Hard'}[game.mode];
+  $('#hLvl').textContent=game.level;$('#hScore').textContent=game.score;
+  $('#hLives').innerHTML=[0,1,2].map(k=>`<span class="${k<game.strikes?'x':''}"></span>`).join('');
+  renderMap();renderTable();renderSteps();renderPrompt();
+  const r=G.edges.filter(e=>e.blocked||e.scen);
+  $('#radio').innerHTML=r.length?r.map(e=>`<div>${e.blocked?'<b style="color:var(--bad)">Blocked</b>':'<b style="color:#a77c00">Slow</b>'} ${L(e.a)}–${L(e.b)}: ${esc(e.blocked?e.why:e.scen+' (+'+e.extra+')')}</div>`).join(''):'<div>All roads clear.</div>';
+  $('#log').innerHTML=G.log.map(([m,c])=>`<div class="${c}">${esc(m)}</div>`).join('');
+}
+
+$('#map').addEventListener('click',e=>{const n=e.target.closest('.node');if(!n||!G)return;const i=+n.dataset.i;if(G.phase==='choose')tryChoose(i);else if(G.phase==='trace')tryTrace(i)});
+$('#map').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const n=e.target.closest('.node');if(!n)return;e.preventDefault();const i=+n.dataset.i;if(G.phase==='choose')tryChoose(i);else if(G.phase==='trace')tryTrace(i)});
+$('#tbl').addEventListener('click',e=>{const r=e.target.closest('tr[data-i]');if(r&&G.phase==='choose')tryChoose(+r.dataset.i)});
+$('#prompt').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d)submit(b.dataset.d);
+  else if(b.dataset.a){G.algo=b.dataset.a;G.phase='choose';log(`You chose ${G.algo==='astar'?'A*':"Dijkstra's"} (reliability ${G.rel}%).`);G.fb=null;render()}
+  else if(b.id==='nextBtn')newLevel();
+});
+$('#prompt').addEventListener('change',e=>{if(e.target.id==='quiz'){game.quiz=e.target.checked;if(!game.quiz&&G.phase==='relax')proceed()}});
+$('#prompt').addEventListener('keydown',e=>{if(e.target.id==='nd'&&e.key==='Enter'){e.preventDefault()}});
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{game.mode=b.dataset.m;game.level=1;game.score=0;$('#intro').classList.remove('show');newLevel()}));
+$('#menuBtn').addEventListener('click',()=>$('#intro').classList.add('show'));
+$('#boomMenu').addEventListener('click',()=>{$('#boom').classList.remove('show');$('#intro').classList.add('show')});
+$('#retryBtn').addEventListener('click',()=>{$('#boom').classList.remove('show');newLevel()});
+}
+</script>
+</body>
+</html>

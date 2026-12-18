@@ -1,5 +1,15 @@
 [
   {
+    "slug": "o-no",
+    "title": "O(No!)",
+    "by": "",
+    "description": "Skateboard a letter to the President across a random city map by running Dijkstra's algorithm or A* step by step: pick the next node, update the distance table and trace previous nodes back for the shortest route. In Ultra Hard, read the heuristic reliability meter and choose which algorithm to trust, or the world explodes.",
+    "genre": "Puzzle",
+    "controls": "Mouse, keyboard or touch",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "packet-courier",
     "title": "Packet Courier",
     "by": "",
