@@ -1,5 +1,15 @@
 [
   {
+    "slug": "threat-defender",
+    "title": "Threat Defender",
+    "by": "",
+    "description": "Your computer is under attack. Stop viruses, trojans, phishing, brute-force attacks, DDoS, ransomware and SQL injection by doing the right fix before time runs out.",
+    "genre": "Simulation",
+    "controls": "Mouse and keyboard",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "cpu-maze",
     "title": "CPU Maze",
     "by": "",

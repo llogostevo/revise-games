@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threat Defender</title>
+<meta name="claude:search" content="Threat Defender is a fast retro desktop game about threats to computer systems and networks. You defend a pretend computer from viruses, trojans, phishing, brute-force attacks, ransomware, denial of service and SQL injection by doing the right fix in its apps before time runs out. It looks like an old 90s operating system with grey windows on a teal desktop, a threat monitor, a leaderboard and a threat index.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
+<style>
+:root{--desk:#0e7a78;--win:#c3c3c3;--hi:#fff;--sh:#6b6b6b;--dk:#1b1b1b;--title1:#0c2a8a;--title2:#2f78d6;--ink:#111;--mon:#0b0f0c;--good:#3ddc6a;--warn:#ffb020;--bad:#ff4a4a;--acc:#ffe14d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:14px/1.4 Tahoma,Verdana,"Segoe UI",sans-serif;color:var(--ink);background:#000;user-select:none}
+button,input{font:inherit}
+.px{font-family:Silkscreen,"Courier New",monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr) 40px}
+#desk{position:relative;overflow:hidden;background:var(--desk);background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:6px 6px}
+#icons{position:absolute;left:10px;top:10px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);gap:4px 6px;height:calc(100% - 20px)}
+.ic{width:84px;height:88px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:1px dotted transparent;background:none;color:#fff;cursor:pointer;text-align:center;font-size:12px;line-height:1.2;text-shadow:1px 1px 0 #000}
+.ic:hover,.ic:focus-visible{border-color:#fff;background:rgba(0,0,90,.35);outline:none}
+.ic svg{width:40px;height:40px;flex:none;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.35))}
+.ic.bad{color:#ffd2d2}
+#wins{position:absolute;inset:0;pointer-events:none}
+.win{position:absolute;pointer-events:auto;background:var(--win);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:1px 1px 0 #000,4px 6px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100% - 16px)}
+.tb{display:flex;align-items:center;gap:6px;padding:3px 3px 3px 8px;background:linear-gradient(90deg,#666,#999);color:#ddd;cursor:move;font-weight:700;font-size:13px}
+.win.on .tb{background:linear-gradient(90deg,var(--title1),var(--title2));color:#fff}
+.tb span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:22px;height:20px;padding:0;line-height:16px;font-weight:700}
+.body{padding:10px;overflow:auto;flex:1}
+.btn,.x{background:var(--win);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);cursor:pointer;color:var(--ink)}
+.btn{padding:5px 12px;min-height:32px}
+.btn:active,.x:active{border-color:var(--dk) var(--hi) var(--hi) var(--dk)}
+.btn:disabled{color:#888;cursor:default}
+.btn.go{font-weight:700}
+.btn.red{color:#9a0000;font-weight:700}
+.sunk{background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);padding:8px}
+.field{width:100%;padding:6px 8px;background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);font-size:16px}
+.bar{height:18px;background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);padding:2px}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#0c2a8a 0 10px,transparent 10px 12px)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:#4a4a4a}
+.tabs{display:flex;gap:2px;margin:-2px 0 8px}
+.tabs .btn{border-bottom:none;padding:4px 12px;min-height:28px}
+.tabs .btn.cur{font-weight:700;background:#d8d8d8}
+table.t{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+table.t th{text-align:left;background:var(--win);padding:4px 6px;border:1px solid var(--sh)}
+table.t td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:middle}
+table.t .btn{padding:2px 8px;min-height:26px}
+.warnbox{background:#fff4c2;border:2px solid #b38600;padding:8px;margin-bottom:8px}
+.lockbox{text-align:center;padding:24px 12px}
+.lockbox b{font-size:18px;display:block;margin-bottom:6px;color:#9a0000}
+.toggle{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}
+.toggle input{width:20px;height:20px}
+</style>
+
+<style>
+#panel{grid-row:1/3;grid-column:2;background:var(--mon);color:#cfe9d4;display:flex;flex-direction:column;border-left:3px solid #000;font-family:"Courier New",monospace}
+#panel h2{margin:0;padding:12px 14px 8px;font:700 16px/1 Silkscreen,monospace;color:var(--good);letter-spacing:.02em}
+.gauge{margin:0 14px;height:26px;border:2px solid #375c41;background:#04140a;position:relative}
+.gauge i{position:absolute;inset:2px auto 2px 2px;transition:width .3s}
+.gauge b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 13px "Courier New",monospace;text-shadow:1px 1px 0 #000}
+.stats{display:flex;justify-content:space-between;padding:10px 14px;font-size:14px}
+.stats b{color:#fff;font-size:18px}
+#fx{padding:0 14px;display:flex;flex-wrap:wrap;gap:6px;min-height:6px}
+.chip{font-size:12px;padding:2px 6px;border:1px solid var(--warn);color:var(--warn)}
+#threats{flex:1;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:10px}
+.card{border:2px solid #375c41;background:#08180d;padding:8px 10px}
+.card.urgent{border-color:var(--bad);animation:pulse .8s steps(2) infinite}
+@keyframes pulse{50%{border-color:#5a1010}}
+.card h3{margin:0 0 2px;font:700 13px/1.2 Silkscreen,monospace;color:#fff;display:flex;justify-content:space-between;gap:6px}
+.card .tier{color:var(--acc)}
+.tbar{height:6px;background:#1c3324;margin:6px 0}
+.tbar i{display:block;height:100%;background:var(--good)}
+.card ul{list-style:none;margin:0;padding:0;font-size:13px}
+.card li{padding:2px 0 2px 20px;position:relative}
+.card li::before{content:"[ ]";position:absolute;left:0;color:#7fa98a}
+.card li.ok{color:#7fa98a;text-decoration:line-through}
+.card li.ok::before{content:"[x]";color:var(--good)}
+.hint{font-size:12px;color:#9fbfa7;margin-top:6px;border-top:1px dashed #375c41;padding-top:5px}
+.calm{color:#6f9a7b;font-size:13px;padding:6px 0}
+#taskbar{grid-column:1;display:flex;align-items:center;gap:4px;padding:3px 4px;background:var(--win);border-top:2px solid var(--hi)}
+#taskbar .btn{min-height:30px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+#taskbar .start{font-weight:700;display:flex;gap:6px;align-items:center}
+#tasks{display:flex;gap:4px;flex:1;overflow:hidden}
+#tray{display:flex;align-items:center;gap:8px;padding:2px 10px;height:30px;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);font-size:13px}
+#wifi{background:none;border:0;padding:0 4px;cursor:pointer;display:flex;align-items:center;gap:4px;font-size:13px}
+#toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:900;pointer-events:none;width:min(520px,90vw)}
+.toast{background:#fffbe0;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:8px 12px;font-weight:700}
+.toast.bad{background:#ffd9d9}.toast.good{background:#d9ffe2}
+#cur{position:fixed;width:18px;height:22px;pointer-events:none;z-index:1000;display:none}
+body.lag,body.lag *{cursor:none!important}
+body.lag #cur{display:block}
+</style>
+
+<div id="app">
+  <div id="desk"><div id="icons"></div><div id="wins"></div></div>
+  <aside id="panel">
+    <h2>Threat monitor</h2>
+    <div class="stats" style="padding-top:0"><span>Computer integrity</span></div>
+    <div class="gauge"><i id="gfill"></i><b id="gtext">50%</b></div>
+    <div class="stats"><span>Score<br><b id="score">0</b></span><span style="text-align:right">Threats stopped<br><b id="beaten">0</b></span></div>
+    <div id="fx"></div>
+    <div id="threats"></div>
+  </aside>
+  <div id="taskbar">
+    <button class="btn start" data-act="menu"><span class="px">Nova</span>Menu</button>
+    <div id="tasks"></div>
+    <div id="tray"><button id="wifi" data-act="wifi" title="Wi-Fi"></button><span id="clock">09:00</span></div>
+  </div>
+</div>
+
+<style>
+#screen{position:fixed;inset:0;z-index:800;display:grid;place-items:center;background:rgba(4,20,30,.82);padding:16px;overflow:auto}
+#screen[hidden]{display:none}
+.panel{background:var(--win);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:6px 8px 0 #000;width:min(760px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.panel .body{padding:18px 22px}
+.panel h1{font:700 clamp(30px,5vw,48px)/1.05 Silkscreen,monospace;margin:4px 0 6px;color:var(--title1)}
+.panel h2{font:700 20px/1.2 Silkscreen,monospace;margin:14px 0 6px}
+.panel p{margin:6px 0;max-width:66ch}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.how div{background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);padding:10px}
+.how b{display:block;margin-bottom:2px}
+.idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.idx article{background:#fff;padding:12px;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh)}
+.idx article.locked{background:#ddd;color:#777}
+.idx h3{margin:0 0 4px;font:700 15px Silkscreen,monospace}
+.idx p{font-size:13px;margin:4px 0}
+.lb{width:100%;border-collapse:collapse;background:#fff}
+.lb td,.lb th{padding:6px 10px;border-bottom:1px solid #ddd;text-align:left}
+.lb .me{background:#fff4b8;font-weight:700}
+.lesson{background:#fff;border:3px solid #9a0000;padding:12px 14px;margin:10px 0}
+.lesson h3{margin:0 0 6px;font:700 17px Silkscreen,monospace;color:#9a0000}
+.lesson p{font-size:14px}
+#ransom{position:fixed;inset:0;z-index:850;background:#5a0000;color:#fff;display:grid;place-items:center;text-align:center;font-family:"Courier New",monospace;padding:20px}
+#ransom[hidden]{display:none}
+#ransom h1{font:700 clamp(28px,5vw,54px) Silkscreen,monospace;margin:0 0 10px;color:#ffdddd}
+</style>
+
+<div id="screen"></div>
+<div id="ransom" hidden><div><h1>Your files are encrypted</h1><p>Pay 2 Bitcoin to get the key. (Never pay: there's no guarantee you get your files back.)</p><p id="rtime"></p></div></div>
+<div id="toasts"></div>
+<svg id="cur" viewBox="0 0 18 22"><path d="M1 1v17l4.5-4.5 3 7 3-1.3-3-6.8H15z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg>
+
+<script>
+{
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const ip = () => `${rnd(11, 223)}.${rnd(0, 255)}.${rnd(0, 255)}.${rnd(1, 254)}`;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// ---------- pixel icons ----------
+const ICON = {
+  browser: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#3a8ee6" stroke="#000" stroke-width="2"/><path d="M9 14c5 2 6 6 3 9s1 8 5 9M24 6c-3 4 1 6 4 6s5 4 2 8-1 9 2 10" fill="none" stroke="#1e7a3a" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="#000" stroke-width="2"/></svg>',
+  mail: '<svg viewBox="0 0 40 40"><rect x="4" y="9" width="32" height="23" fill="#fff" stroke="#000" stroke-width="2"/><path d="M4 9l16 13L36 9" fill="none" stroke="#000" stroke-width="2"/><rect x="26" y="4" width="10" height="9" fill="#e03b3b" stroke="#000" stroke-width="2"/></svg>',
+  av: '<svg viewBox="0 0 40 40"><path d="M20 3l14 5v10c0 9-6 15-14 19C12 33 6 27 6 18V8z" fill="#2fbf5f" stroke="#000" stroke-width="2"/><path d="M13 20l5 5 9-11" fill="none" stroke="#fff" stroke-width="4"/></svg>',
+  task: '<svg viewBox="0 0 40 40"><rect x="4" y="5" width="32" height="28" fill="#111" stroke="#000" stroke-width="2"/><path d="M8 27l6-8 5 4 6-11 5 7" fill="none" stroke="#3ddc6a" stroke-width="3"/><rect x="14" y="33" width="12" height="4" fill="#777"/></svg>',
+  settings: '<svg viewBox="0 0 40 40"><path d="M17 3h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z" fill="#9a9a9a" stroke="#000" stroke-width="2"/><circle cx="20" cy="20" r="6" fill="#ddd" stroke="#000" stroke-width="2"/></svg>',
+  backup: '<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" fill="#4b4fd1" stroke="#000" stroke-width="2"/><rect x="11" y="5" width="18" height="11" fill="#ddd" stroke="#000" stroke-width="2"/><rect x="23" y="7" width="4" height="7" fill="#4b4fd1"/><rect x="10" y="21" width="20" height="14" fill="#fff" stroke="#000" stroke-width="2"/></svg>',
+  site: '<svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="28" fill="#fff" stroke="#000" stroke-width="2"/><rect x="3" y="6" width="34" height="7" fill="#e8892c" stroke="#000" stroke-width="2"/><path d="M11 19h3l3 9h10l3-7H16" fill="none" stroke="#000" stroke-width="2.5"/><circle cx="18" cy="31" r="1.6"/><circle cx="26" cy="31" r="1.6"/></svg>',
+  file: '<svg viewBox="0 0 40 40"><path d="M9 3h15l8 8v26H9z" fill="#fff" stroke="#000" stroke-width="2"/><path d="M24 3v8h8" fill="#ddd" stroke="#000" stroke-width="2"/><rect x="12" y="18" width="17" height="11" fill="#e03b3b"/><text x="20.5" y="27" font-size="8" font-family="monospace" text-anchor="middle" fill="#fff" font-weight="700">EXE</text></svg>',
+  index: '<svg viewBox="0 0 40 40"><rect x="7" y="4" width="26" height="32" fill="#f2d25c" stroke="#000" stroke-width="2"/><path d="M12 12h16M12 18h16M12 24h10" stroke="#000" stroke-width="2.5"/></svg>',
+  wifiOn: '<svg viewBox="0 0 20 16" width="20" height="16"><path d="M2 6a12 12 0 0116 0M5 9a8 8 0 0110 0M8 12a3.5 3.5 0 014 0" fill="none" stroke="#000" stroke-width="2"/><circle cx="10" cy="14.5" r="1.4"/></svg>',
+  wifiOff: '<svg viewBox="0 0 20 16" width="20" height="16"><path d="M2 6a12 12 0 0116 0M5 9a8 8 0 0110 0" fill="none" stroke="#999" stroke-width="2"/><path d="M4 2l12 13" stroke="#c00" stroke-width="2.5"/></svg>'
+};
+
+// ---------- threat library (also the Threat Index) ----------
+const INFO = {
+  virus: { name: 'Virus', tier: 1, pts: 100, time: 75, win: 8, dmg: 15, unlock: 0,
+    what: 'Malware is software written to cause harm. A virus attaches itself to a file and copies itself to other files when that file is run or shared. It can delete or corrupt data and slow the computer down.',
+    defend: 'Anti-malware software scans files and compares them with a database of known virus signatures. Keep the definitions updated, or new viruses won\u2019t be recognised. Quarantine or delete infected files.',
+    hint: 'Open the Browser and search for antivirus. Only download from the official site!' },
+  phishing: { name: 'Phishing email', tier: 1, pts: 100, time: 45, win: 8, dmg: 15, unlock: 0,
+    what: 'Phishing is social engineering: an email pretending to be from a trusted organisation, trying to trick you into clicking a link or giving away your password or personal details.',
+    defend: 'Check the sender\u2019s real address for misspellings, be suspicious of urgency and requests for passwords, never click the link, and report it. Email filters and staff training help too.',
+    hint: 'Open Mail. Check each sender\u2019s real address. Report the fake, and don\u2019t click its link.' },
+  brute: { name: 'Brute-force attack', tier: 2, pts: 200, time: 55, win: 12, dmg: 15, unlock: 2,
+    what: 'A brute-force attack uses software to try password after password (every combination, or a dictionary of common ones) until one works.',
+    defend: 'Long passwords mixing upper case, lower case, numbers and symbols make the number of combinations huge. Two-step verification means a password alone isn\u2019t enough. Locking the account after a few failed attempts stops the guessing.',
+    hint: 'Open Settings \u2192 Account. Make a NEW strong password and switch on the protections.' },
+  trojan: { name: 'Trojan', tier: 2, pts: 200, time: 45, win: 12, dmg: 20, unlock: 3,
+    what: 'A trojan is malware disguised as useful, legitimate software. It doesn\u2019t spread by itself: the user is tricked into installing it. Once running it can open a \u201cbackdoor\u201d so an attacker can control the computer.',
+    defend: 'Only download software from official sources. Use anti-malware. Stop the program running and delete it.',
+    hint: 'Open Task Manager. Look for a process with an Unknown publisher using lots of network, end it, then delete its file from the desktop.' },
+  ddos: { name: 'DDoS attack', tier: 2, pts: 250, time: 45, win: 12, dmg: 15, unlock: 5,
+    what: 'A denial of service attack floods a server with so many requests that it can\u2019t answer genuine users. A distributed DoS (DDoS) uses a botnet of many infected computers, so the traffic comes from lots of IP addresses at once.',
+    defend: 'A firewall can block traffic from the attacking IP addresses. Rate limiting and spreading the load across several servers also help.',
+    hint: 'Open My Website \u2192 Traffic. Block the IP addresses sending thousands of requests. Don\u2019t block your real customers!' },
+  ransom: { name: 'Ransomware', tier: 3, pts: 350, time: 50, win: 15, dmg: 25, unlock: 7,
+    what: 'Ransomware is malware that encrypts your files and demands payment for the key. It can spread across a network to other computers.',
+    defend: 'Disconnect the infected computer from the network straight away, then restore from a clean backup made before the attack. Keep regular backups stored separately. Never pay.',
+    hint: 'Turn Wi-Fi off first (taskbar). Then open Backups and restore one from BEFORE the attack. Then reconnect.' },
+  sqli: { name: 'SQL injection', tier: 3, pts: 300, time: 55, win: 15, dmg: 25, unlock: 9,
+    what: 'An attacker types SQL code into a web form, like \u2019 OR \u20191\u2019=\u20191. If the website puts the input straight into its database query, the code runs and can reveal, change or delete data.',
+    defend: 'Input validation rejects suspicious input. Parameterised queries treat input as data, never as code. Limit database permissions and block the attacker.',
+    hint: 'Open My Website \u2192 Security and protect the attacked form, then check Logs and block the attacker\u2019s IP.' }
+};
+const ORDER = ['virus', 'phishing', 'brute', 'trojan', 'ddos', 'ransom', 'sqli'];
+
+// ---------- game state ----------
+let S = null, uidN = 1;
+const BASE_PROCS = [
+  { name: 'nova_kernel.exe', pub: 'Nova Systems', cpu: 3, net: '0 KB/s' },
+  { name: 'explorer.exe', pub: 'Nova Systems', cpu: 2, net: '0 KB/s' },
+  { name: 'browser.exe', pub: 'Seekr Ltd', cpu: 6, net: '40 KB/s' },
+  { name: 'mail.exe', pub: 'Nova Systems', cpu: 1, net: '2 KB/s' },
+  { name: 'audio_service.exe', pub: 'SoundWorks', cpu: 1, net: '0 KB/s' },
+  { name: 'nova_update.exe', pub: 'Nova Systems', cpu: 0, net: '1 KB/s' }
+];
+const BASE_MAIL = [
+  { id: 'm1', name: 'Computing Dept', addr: 'computing@greenfield.sch.uk', subj: 'Homework reminder: binary quiz', body: 'Hi all, just a reminder that the binary quiz is due on Friday. You can find it on the class page. Thanks!', link: null, phish: false, read: true },
+  { id: 'm2', name: 'Nova Systems', addr: 'updates@novasystems.com', subj: 'Your weekly security tips', body: 'Tip of the week: use a different password for every account, and turn on two-step verification wherever you can.', link: null, phish: false, read: true }
+];
+function newState() {
+  return {
+    running: false, t: 0, score: 0, gauge: 50, beaten: 0, threats: [], nextSpawn: 3, spawned: 0,
+    lagUntil: 0, lockedUntil: 0, slowUntil: 0, lastCause: null,
+    wifi: true,
+    av: { installed: false, defs: 1, latest: 1, busy: null, results: null, msg: '' },
+    infected: [], procs: BASE_PROCS.map(p => ({ ...p })), deskFiles: [],
+    mail: BASE_MAIL.map(m => ({ ...m })), mailSel: null,
+    br: { page: 'home', q: '', results: [], busy: null, msg: '' },
+    acct: { twofa: false, lockout: false, pwChangedAt: -1, history: ['football1'], draft: '', tab: 'acct' },
+    backups: [{ id: 'b0', label: 'Daily backup', time: '08:00', clean: true }], restoreMsg: '',
+    site: { tab: 'traffic', ips: [], logs: [], forms: { login: { val: false, param: false }, search: { val: false, param: false }, contact: { val: false, param: false } }, blocked: [] },
+    discovered: store.get('td_index', [])
+  };
+}
+
+// ---------- difficulty ----------
+const maxConc = () => S.beaten < 5 ? 1 : S.beaten < 12 ? 2 : 3;
+const spawnGap = () => Math.max(4, 14 - S.beaten * 0.7);
+const timeMul = () => Math.max(0.55, 1 - S.beaten * 0.025);
+const dmgMul = () => Math.min(1.8, 1 + S.beaten * 0.04);
+const locked = () => S.t < S.lockedUntil;
+const slow = () => S.t < S.slowUntil;
+const lag = () => S.t < S.lagUntil;
+const clock = () => { const m = 9 * 60 + Math.floor(S.t); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const active = type => S.threats.find(th => th.type === type);
+
+// ---------- threat behaviour ----------
+const VIRUS_NAMES = ['Worm.Shredder', 'Macro.Bluebell', 'Boot.Gremlin', 'Poly.Chameleon', 'File.Muncher', 'Script.Hydra'];
+const VIRUS_FILES = ['holiday_photo.jpg.exe', 'invoice_march.doc', 'game_save.dat', 'notes.txt.scr', 'music_mix.mp3.exe', 'budget.xls', 'essay_final.doc', 'readme.bat'];
+const TROJANS = [
+  { file: 'FREE_Antivirus_2026.exe', proc: 'svch0st.exe' },
+  { file: 'Homework_Answers.exe', proc: 'expl0rer.exe' },
+  { file: 'FlashPlayer_Update.exe', proc: 'nova_updater.exe' },
+  { file: 'BlockGame_FreeMod.exe', proc: 'audio_servlce.exe' }
+];
+const PHISH = [
+  { name: 'NovaBank Security', addr: 'security@novabank-verify.co', subj: 'URGENT: account closing in 24 hours', body: 'Dear customer, we detected unusual activity on your account. Confirm your password within 24 hours or your account will be closed.', link: 'Verify my account' },
+  { name: 'Parcel Delivery', addr: 'track@parce1force-delivery.info', subj: 'Missed delivery: £1.99 fee due', body: 'We tried to deliver your parcel. Pay the £1.99 redelivery fee today or it will be returned to sender.', link: 'Pay now' },
+  { name: 'IT Support', addr: 'helpdesk@greenfie1d-sch.net', subj: 'Your mailbox is full', body: 'Your mailbox has reached its limit. Log in with your username and password now to keep receiving email.', link: 'Log in to upgrade' },
+  { name: 'Streamflix', addr: 'billing@streamflix-payments.xyz', subj: 'Payment failed: update your card', body: 'Your last payment failed. Update your card details now or your account will be suspended today.', link: 'Update payment' },
+  { name: 'Nova Systems', addr: 'support@nova-systems-security.help', subj: 'Your computer has 5 viruses!', body: 'Our scan found 5 viruses. Sign in with your Nova password to remove them immediately.', link: 'Remove viruses' }
+];
+const REAL = [
+  { name: 'Computing Dept', addr: 'computing@greenfield.sch.uk', subj: 'Lunchtime coding club moved', body: 'Coding club is in room C12 this week instead of C10. See you there!' },
+  { name: 'School Library', addr: 'library@greenfield.sch.uk', subj: 'Book due back next week', body: 'Your copy of "Algorithms for Beginners" is due back next Thursday. You can renew it at the desk.' },
+  { name: 'Seekr', addr: 'no-reply@seekr.com', subj: 'New sign-in on your account', body: 'You signed in from a new device today. If this was you, you don\u2019t need to do anything.' },
+  { name: 'Coach Patel', addr: 'p.patel@greenfield.sch.uk', subj: 'Football practice', body: 'Practice is on as normal after school on Wednesday. Bring water.' }
+];
+const FORMS = { login: 'Login form', search: 'Search box', contact: 'Contact form' };
+const SQL_BAD = ["' OR '1'='1", "admin'--", "'; DROP TABLE customers;--", "' UNION SELECT card_number FROM payments--", "x' OR 1=1;--"];
+const SQL_OK = ['jamie_k', 'blue trainers size 6', 'sara.m@mail.com', 'gift cards', 'tom123', 'Where is my order?'];
+
+const T = {
+  virus: {
+    spawn(th) {
+      S.av.latest++;
+      const n = 1 + Math.floor(S.beaten / 6);
+      const names = shuffle(VIRUS_FILES.slice()).slice(0, n);
+      th.d = { variant: pick(VIRUS_NAMES), defs: S.av.latest, detected: false };
+      names.forEach(f => S.infected.push({ name: f, uid: th.uid, defs: S.av.latest }));
+      toast(`Virus alert: ${th.d.variant} is spreading through your files!`, 'bad');
+    },
+    steps: th => [
+      ['Get antivirus software', S.av.installed],
+      ['Update the virus definitions', S.av.defs >= th.d.defs],
+      ['Scan and find the virus', th.d.detected || !S.infected.some(f => f.uid === th.uid)],
+      ['Quarantine the infected files', !S.infected.some(f => f.uid === th.uid)]
+    ],
+    fail(th) { S.infected = S.infected.filter(f => f.uid !== th.uid); S.lagUntil = S.t + 25; toast('The virus damaged your system: your mouse is lagging!', 'bad'); }
+  },
+  phishing: {
+    spawn(th) {
+      const p = pick(PHISH), id = 'p' + th.uid;
+      S.mail.unshift({ id, ...p, phish: true, read: false, uid: th.uid });
+      const extra = S.beaten >= 3 ? rnd(1, 2) : 0;
+      shuffle(REAL.slice()).slice(0, extra).forEach((r, i) => S.mail.splice(rnd(0, 1), 0, { id: 'r' + th.uid + i, ...r, link: null, phish: false, read: false }));
+      th.d = { id, seen: false, reported: false };
+      toast('New email received.');
+    },
+    steps: th => [['Find the phishing email', th.d.seen], ['Report it (don\u2019t click the link!)', th.d.reported]],
+    fail(th) { S.mail = S.mail.filter(m => m.id !== th.d.id); S.lockedUntil = S.t + 30; toast('Your password was stolen. You\u2019re locked out of your online account!', 'bad'); }
+  },
+  brute: {
+    spawn(th) {
+      th.d = { need2fa: !S.acct.twofa, needLock: S.beaten >= 6 && !S.acct.lockout, tries: rnd(200, 600) };
+      toast(`${th.d.tries} failed login attempts on your CloudID account!`, 'bad');
+    },
+    steps(th) {
+      const s = [['Change to a NEW strong password', S.acct.pwChangedAt >= th.born]];
+      if (th.d.need2fa) s.push(['Turn on two-step verification', S.acct.twofa]);
+      if (th.d.needLock) s.push(['Lock the account after failed attempts', S.acct.lockout]);
+      return s;
+    },
+    fail() { S.lockedUntil = S.t + 30; toast('The attacker guessed your password. You\u2019re locked out of your web account!', 'bad'); }
+  },
+  trojan: {
+    spawn(th, fake) {
+      const tr = fake ? { file: fake, proc: pick(['svch0st.exe', 'nova_updater.exe', 'expl0rer.exe']) } : pick(TROJANS);
+      S.procs.splice(rnd(1, S.procs.length), 0, { name: tr.proc, pub: 'Unknown', cpu: rnd(18, 45), net: rnd(3, 9) + '.' + rnd(0, 9) + ' MB/s', uid: th.uid });
+      S.deskFiles.push({ name: tr.file, uid: th.uid });
+      th.d = { proc: tr.proc, file: tr.file };
+      toast(fake ? `That wasn\u2019t real antivirus! "${fake}" is a trojan.` : `You ran "${tr.file}" earlier. Something is running in the background\u2026`, 'bad');
+    },
+    steps: th => [['End the suspicious process', !S.procs.some(p => p.uid === th.uid)], ['Delete the trojan\u2019s file', !S.deskFiles.some(f => f.uid === th.uid)]],
+    fail(th) {
+      S.procs = S.procs.filter(p => p.uid !== th.uid); S.deskFiles = S.deskFiles.filter(f => f.uid !== th.uid);
+      toast('The trojan opened a backdoor. The attacker is flooding you with pop-ups!', 'bad');
+      for (let i = 0; i < 3 + Math.floor(S.beaten / 5); i++) setTimeout(openAd, i * 350);
+    }
+  },
+  ddos: {
+    spawn(th) {
+      const bots = Array.from({ length: rnd(4, 5 + Math.floor(S.beaten / 5)) }, () => ({ ip: ip(), rps: rnd(1800, 9500), bot: true, uid: th.uid }));
+      const real = Array.from({ length: 5 }, () => ({ ip: ip(), rps: rnd(1, 14), bot: false, uid: th.uid }));
+      S.site.ips = shuffle(bots.concat(real)); S.site.tab = 'traffic';
+      th.d = {};
+      toast('Your website is being flooded with traffic and customers can\u2019t reach it!', 'bad');
+    },
+    steps: th => [['Block every flooding IP address', !S.site.ips.some(x => x.bot && x.uid === th.uid && !S.site.blocked.includes(x.ip))]],
+    fail(th) { S.site.ips = []; S.slowUntil = S.t + 25; toast('Your network is overloaded. Everything online is slow!', 'bad'); }
+  },
+  ransom: {
+    spawn(th) {
+      th.d = { prog: 0, restored: false };
+      S.backups.push({ id: 'b' + th.uid, label: 'Auto-backup', time: clock(), clean: false, uid: th.uid });
+      S.restoreMsg = '';
+      toast('RANSOMWARE! Your files are being encrypted and it\u2019s spreading over the network!', 'bad');
+    },
+    steps: th => [['Disconnect from the network', !S.wifi || th.d.restored], ['Restore a clean backup', th.d.restored], ['Reconnect to Wi-Fi', th.d.restored && S.wifi]],
+    tick(th, dt) {
+      if (!th.d.restored && S.wifi) th.d.prog = Math.min(100, th.d.prog + dt * 100 / (th.total * 0.8));
+      if (th.d.prog >= 100) return 'fail';
+    },
+    fail(th) { S.backups = S.backups.filter(b => b.uid !== th.uid); showRansom(); }
+  },
+  sqli: {
+    spawn(th) {
+      const open = Object.keys(FORMS).filter(k => !(S.site.forms[k].val && S.site.forms[k].param));
+      const form = open.length ? pick(open) : pick(Object.keys(FORMS)), atk = ip();
+      const logs = [];
+      for (let i = 0; i < 4; i++) logs.push({ ip: ip(), form: pick(Object.keys(FORMS)), input: pick(SQL_OK), bad: false });
+      shuffle(SQL_BAD.slice()).slice(0, 2).forEach(s => logs.splice(rnd(0, logs.length), 0, { ip: atk, form, input: s, bad: true }));
+      S.site.logs = logs.map((l, i) => ({ ...l, time: clock(), uid: th.uid }));
+      th.d = { form, atk, needVal: !S.site.forms[form].val, needParam: !S.site.forms[form].param };
+      toast(`Strange database queries are coming from your website\u2019s ${FORMS[form].toLowerCase()}!`, 'bad');
+    },
+    steps(th) {
+      const f = S.site.forms[th.d.form], s = [];
+      if (th.d.needVal) s.push([`Turn on input validation (${FORMS[th.d.form]})`, f.val]);
+      if (th.d.needParam) s.push([`Use parameterised queries (${FORMS[th.d.form]})`, f.param]);
+      s.push(['Block the attacker\u2019s IP (check Logs)', S.site.blocked.includes(th.d.atk)]);
+      return s;
+    },
+    fail() { toast('Customer data was stolen from your database!', 'bad'); }
+  }
+};
+
+// ---------- spawning / resolving ----------
+function spawn(type, extra) {
+  const inf = INFO[type], total = Math.round(inf.time * timeMul());
+  const th = { uid: uidN++, type, born: S.t, total, deadline: S.t + total };
+  S.threats.push(th); S.spawned++;
+  T[type].spawn(th, extra);
+  if (!S.discovered.includes(type)) { S.discovered.push(type); store.set('td_index', S.discovered); setTimeout(() => toast(`New threat discovered: ${inf.name}. Added to the Threat Index.`, 'good'), 900); }
+  dirty();
+}
+function nextType() {
+  if (S.spawned === 0) return 'virus';
+  if (S.spawned === 1) return 'phishing';
+  const pool = ORDER.filter(k => S.beaten >= INFO[k].unlock && !active(k));
+  if (!pool.length) return null;
+  const fresh = pool.filter(k => !S.discovered.includes(k) || S.beaten - INFO[k].unlock < 2);
+  return Math.random() < 0.45 && fresh.length ? pick(fresh) : pick(pool);
+}
+function resolve(th, ok, why) {
+  S.threats = S.threats.filter(x => x !== th);
+  const inf = INFO[th.type];
+  if (ok) {
+    const left = Math.min(1, Math.max(0, th.deadline - S.t) / th.total);
+    const pts = inf.pts + Math.round(inf.pts * 0.5 * left);
+    S.score += pts; S.beaten++; S.gauge = Math.min(100, S.gauge + inf.win);
+    toast(`${inf.name} stopped! +${pts} points`, 'good');
+  } else {
+    T[th.type].fail(th);
+    S.gauge -= Math.round(inf.dmg * dmgMul()); S.lastCause = th.type;
+    if (why) toast(why, 'bad');
+  }
+  dirty();
+  if (S.gauge <= 0) gameOver();
+}
+function hurt(n, msg) { S.gauge -= n; toast(msg, 'bad'); dirty(); if (S.gauge <= 0) gameOver(); }
+
+// ---------- windows ----------
+const W = {}; let zTop = 10, refreshQueued = false;
+const APPS = {
+  browser: { title: 'Seekr Browser', icon: 'browser', w: 560, render: renderBrowser },
+  mail: { title: 'Mail', icon: 'mail', w: 640, render: renderMail },
+  av: { title: 'ShieldGuard Antivirus', icon: 'av', w: 460, render: renderAV },
+  task: { title: 'Task Manager', icon: 'task', w: 520, render: renderTask },
+  settings: { title: 'Settings', icon: 'settings', w: 470, render: renderSettings },
+  backup: { title: 'Backups', icon: 'backup', w: 430, render: renderBackup },
+  site: { title: 'My Website (admin)', icon: 'site', w: 600, render: renderSite }
+};
+function openWin(id) {
+  if (W[id]) { focusWin(id); return; }
+  const app = APPS[id]; if (!app) return;
+  const w = document.createElement('div');
+  w.className = 'win'; w.dataset.id = id;
+  const desk = $('#desk').getBoundingClientRect();
+  const n = Object.keys(W).length;
+  const width = Math.min(app.w, desk.width - 20);
+  w.style.width = width + 'px';
+  w.style.left = Math.max(4, Math.min(desk.width - width - 4, 110 + (n * 34) % 220 + (app.ox || 0))) + 'px';
+  w.style.top = Math.max(4, 20 + (n * 30) % 170 + (app.oy || 0)) + 'px';
+  w.innerHTML = `<div class="tb" data-drag="${id}"><span>${esc(app.title)}</span><button class="x" data-act="close" data-arg="${id}" aria-label="Close">\u00d7</button></div><div class="body"></div>`;
+  $('#wins').appendChild(w); W[id] = w;
+  focusWin(id); renderWin(id); renderTasks();
+  if (id === 'mail') onMailOpen();
+}
+function closeWin(id) { const w = W[id]; if (!w) return; w.remove(); delete W[id]; if (APPS[id] && APPS[id].ad) delete APPS[id]; renderTasks(); }
+function focusWin(id) { Object.values(W).forEach(w => w.classList.remove('on')); const w = W[id]; if (w) { w.style.zIndex = ++zTop; w.classList.add('on'); } renderTasks(); }
+function renderWin(id) {
+  const w = W[id]; if (!w) return;
+  const b = w.querySelector('.body'), a = document.activeElement;
+  if (a && b.contains(a) && a.tagName === 'INPUT' && a.type !== 'checkbox') return;
+  const st = b.scrollTop; b.innerHTML = APPS[id].render(); b.scrollTop = st;
+}
+function dirty() { if (refreshQueued) return; refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; Object.keys(W).forEach(renderWin); renderIcons(); renderTasks(); renderPanel(); }); }
+let adN = 0;
+function openAd() {
+  if (!S || !S.running) return;
+  const id = 'ad' + (++adN);
+  const txt = pick(['YOU HAVE WON A FREE PHONE!!!', 'Your PC is SLOW! Click to speed up', 'FREE gaming laptop: just enter your bank details', 'Claim your £500 voucher NOW', 'Congratulations, you are visitor 1,000,000!']);
+  APPS[id] = { title: 'Special offer!!!', w: 300, ad: true, ox: rnd(-80, 360), oy: rnd(0, 260), render: () => `<div style="background:#ff3fb4;color:#fff;padding:16px;text-align:center;font-weight:700;font-size:18px">${esc(txt)}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Pop-up from the trojan\u2019s backdoor. Close it.</p>` };
+  openWin(id);
+}
+
+// ---------- app screens ----------
+function offline(msg) { return `<div class="lockbox"><b>No internet connection</b>${esc(msg || 'Turn Wi-Fi back on using the icon on the taskbar.')}</div>`; }
+function lockedBox() { return `<div class="lockbox"><b>CloudID account locked</b>Too many problems with your account. Try again in <span data-live="lock">${Math.ceil(S.lockedUntil - S.t)}</span>s.</div>`; }
+function progress(key, label) { return `<p style="margin:6px 0 4px">${esc(label)}</p><div class="bar"><i data-prog="${key}"></i></div>`; }
+
+function renderBrowser() {
+  const b = S.br;
+  const addr = b.page === 'home' ? 'https://seekr.com' : 'https://seekr.com/search?q=' + encodeURIComponent(b.q);
+  let h = `<div class="row" style="margin-bottom:8px"><button class="btn" data-act="brhome">Home</button><input class="field" style="flex:1;font-size:13px;padding:4px 8px" value="${esc(addr)}" readonly aria-label="Address"></div>`;
+  if (!S.wifi) return h + offline();
+  if (b.busy) return h + progress('br', b.busy.label);
+  if (b.page === 'home') {
+    h += `<div style="text-align:center;padding:18px 6px"><div class="px" style="font-size:34px;color:#0c2a8a;margin-bottom:10px">Seekr</div>
+      <div class="row" style="justify-content:center"><input id="q" class="field" style="max-width:340px" placeholder="Search the web" autocomplete="off"><button class="btn go" data-act="search">Search</button></div></div>`;
+  } else {
+    h += `<div class="row" style="margin-bottom:8px"><input id="q" class="field" style="flex:1" value="${esc(b.q)}" autocomplete="off" aria-label="Search"><button class="btn go" data-act="search">Search</button></div>`;
+    if (!b.results.length) h += `<p>No useful results for \u201c${esc(b.q)}\u201d. <span class="muted">Try searching for antivirus.</span></p>`;
+    h += b.results.map((r, i) => `<div class="sunk" style="margin-bottom:6px"><a href="#" data-act="dl" data-arg="${i}" style="font-weight:700;color:#1a0dab">${esc(r.title)}</a><div style="color:#1e7a3a;font-size:12px">${esc(r.url)}</div><div style="font-size:13px">${esc(r.desc)}</div></div>`).join('');
+  }
+  if (b.msg) h += `<div class="warnbox" style="margin-top:8px">${esc(b.msg)}</div>`;
+  return h;
+}
+function avResults() {
+  const look = S.beaten >= 6;
+  const r = [
+    { title: 'ShieldGuard Antivirus: official free download', url: 'https://www.shieldguard.com/download', desc: 'Award-winning protection. Free for home use. From ShieldGuard Ltd.', real: true },
+    { title: 'FREE Antivirus 2026 FULL (cracked) no virus 100%!!!', url: 'http://warez-downloadz.net/av-free.exe', desc: 'Get the PRO version for free!! Fast download, no sign up needed!!!', file: 'FREE_Antivirus_2026.exe' },
+    { title: 'Virus Remover PRO: Click here to fix your PC now', url: 'http://best-free-pc-fix.biz/remover', desc: 'Your PC may be infected! Download our cleaner in seconds.', file: 'VirusRemover_PRO.exe' }
+  ];
+  if (look) r.push({ title: 'ShieIdGuard Antivirus: download', url: 'http://shieldguard-downloads.co/setup.exe', desc: 'Official ShieIdGuard installer. Free.', file: 'ShieIdGuard_Setup.exe' });
+  return shuffle(r);
+}
+function renderMail() {
+  if (!S.wifi) return offline('Mail needs the internet. Turn Wi-Fi back on.');
+  if (locked()) return lockedBox();
+  const sel = S.mail.find(m => m.id === S.mailSel);
+  const list = S.mail.map(m => `<button class="sunk" data-act="mailsel" data-arg="${m.id}" style="display:block;width:100%;text-align:left;margin-bottom:4px;cursor:pointer;${m.id === S.mailSel ? 'background:#cfe0ff;' : ''}${m.read ? '' : 'font-weight:700;'}"><div style="font-size:13px">${esc(m.name)}</div><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.subj)}</div></button>`).join('') || '<p class="muted">Inbox empty</p>';
+  const view = sel ? `<div style="font-size:13px"><b>From:</b> ${esc(sel.name)} &lt;${esc(sel.addr)}&gt;</div><div style="font-size:13px;margin-bottom:6px"><b>Subject:</b> ${esc(sel.subj)}</div><div class="sunk" style="min-height:100px">${esc(sel.body)}${sel.link ? `<p><a href="#" data-act="maillink" data-arg="${sel.id}" style="color:#1a0dab;font-weight:700">${esc(sel.link)}</a></p>` : ''}</div>
+     <div class="row" style="margin-top:8px"><button class="btn red" data-act="report" data-arg="${sel.id}">Report phishing</button><button class="btn" data-act="maildel" data-arg="${sel.id}">Delete</button></div>` : '<p class="muted">Select an email to read it.</p>';
+  return `<div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px"><div style="max-height:320px;overflow:auto">${list}</div><div>${view}</div></div>`;
+}
+function renderAV() {
+  const a = S.av;
+  let h = `<div class="row" style="justify-content:space-between"><div><b>Virus definitions:</b> v${a.defs}<br><span class="muted">Latest available: v${a.latest}</span></div><div style="font-size:30px" class="px" title="status">${a.defs >= a.latest ? '<span style="color:#1e7a3a">OK</span>' : '<span style="color:#b00">OLD</span>'}</div></div>`;
+  if (a.busy) return h + progress('av', a.busy.label);
+  h += `<div class="row" style="margin:10px 0"><button class="btn" data-act="avupdate">Update definitions</button><button class="btn go" data-act="avscan">Full scan</button></div>`;
+  if (a.msg) h += `<div class="warnbox">${esc(a.msg)}</div>`;
+  if (a.results && a.results.length) {
+    h += `<table class="t"><tr><th>Infected file</th><th></th></tr>${a.results.map(f => `<tr><td style="color:#b00">${esc(f.name)}</td><td style="text-align:right"><button class="btn" data-act="quar" data-arg="${esc(f.name)}">Quarantine</button></td></tr>`).join('')}</table><div class="row" style="margin-top:8px"><button class="btn red" data-act="quarall">Quarantine all</button></div>`;
+  }
+  return h;
+}
+function renderTask() {
+  return `<p class="muted" style="margin:0 0 6px">Running processes. Check the publisher and network use.</p><table class="t"><tr><th>Process</th><th>Publisher</th><th>CPU</th><th>Network</th><th></th></tr>${S.procs.map((p, i) => `<tr><td>${esc(p.name)}</td><td>${esc(p.pub)}</td><td>${p.cpu}%</td><td>${esc(p.net)}</td><td style="text-align:right"><button class="btn" data-act="endtask" data-arg="${i}">End task</button></td></tr>`).join('')}</table>`;
+}
+const RULES = [['At least 12 characters', s => s.length >= 12], ['An upper case letter', s => /[A-Z]/.test(s)], ['A lower case letter', s => /[a-z]/.test(s)], ['A number', s => /\d/.test(s)], ['A symbol, like ! ? # %', s => /[^A-Za-z0-9]/.test(s)]];
+function renderSettings() {
+  const a = S.acct;
+  let h = `<div class="tabs"><button class="btn ${a.tab === 'acct' ? 'cur' : ''}" data-act="stab" data-arg="acct">Account</button><button class="btn ${a.tab === 'net' ? 'cur' : ''}" data-act="stab" data-arg="net">Network</button></div>`;
+  if (a.tab === 'net') return h + `<label class="toggle"><input type="checkbox" data-act="wifi" ${S.wifi ? 'checked' : ''}> Wi-Fi connected</label><p class="muted">You can also switch Wi-Fi on and off with the icon on the taskbar.</p>`;
+  h += `<b>CloudID password</b><div class="row" style="margin:6px 0"><input id="pw" class="field" style="flex:1" type="text" placeholder="New password" autocomplete="off" spellcheck="false" value="${esc(a.draft)}"><button class="btn go" data-act="setpw">Change</button></div>
+    <ul id="rules" style="list-style:none;padding:0;margin:0 0 10px;font-size:13px">${RULES.map(([t, f]) => `<li>${f(a.draft) ? '\u2714' : '\u2716'} ${t}</li>`).join('')}<li>${a.history.includes(a.draft) ? '\u2716' : '\u2714'} Not one you\u2019ve used before</li></ul>
+    <label class="toggle"><input type="checkbox" data-act="twofa" ${a.twofa ? 'checked' : ''}> Two-step verification (code sent to your phone)</label>
+    <label class="toggle"><input type="checkbox" data-act="lockout" ${a.lockout ? 'checked' : ''}> Lock account after 5 failed attempts</label>`;
+  return h;
+}
+function renderBackup() {
+  const r = active('ransom');
+  let h = r ? `<div class="warnbox"><b>Documents encrypted: <span data-live="ransom">${Math.floor(r.d.prog)}</span>%</b><br>${S.wifi ? 'Still spreading over the network!' : 'Network disconnected. Spreading stopped.'}</div>` : '<p class="muted" style="margin-top:0">All files OK.</p>';
+  h += `<table class="t"><tr><th>Backup</th><th>Time</th><th></th></tr>${S.backups.map(b => `<tr><td>${esc(b.label)}</td><td>${b.time}</td><td style="text-align:right"><button class="btn" data-act="restore" data-arg="${b.id}">Restore</button></td></tr>`).join('')}</table>`;
+  if (r) h += `<p class="muted" style="font-size:12px">The attack started at ${fmtTime(r.born)}.</p>`;
+  if (S.restoreMsg) h += `<div class="warnbox" style="margin-top:8px">${esc(S.restoreMsg)}</div>`;
+  return h;
+}
+function fmtTime(t) { const m = 9 * 60 + Math.floor(t); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function renderSite() {
+  const s = S.site;
+  let h = `<div class="tabs">${['traffic', 'security', 'logs'].map(t => `<button class="btn ${s.tab === t ? 'cur' : ''}" data-act="sitetab" data-arg="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>`;
+  if (s.tab === 'traffic') {
+    const live = s.ips.filter(x => !s.blocked.includes(x.ip));
+    const total = live.reduce((n, x) => n + x.rps, 0);
+    h += `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><b>Requests per second</b><div class="px" style="font-size:28px;color:${total > 500 ? '#b00' : '#1e7a3a'}">${total || rnd(3, 12)}</div></div><div class="muted" style="max-width:260px;font-size:13px">${total > 500 ? 'Server overloaded! Real customers can\u2019t load the shop.' : 'Traffic normal.'}</div></div>`;
+    if (s.ips.length) h += `<table class="t"><tr><th>IP address</th><th>Requests/sec</th><th></th></tr>${s.ips.map(x => `<tr><td>${x.ip}</td><td>${x.rps.toLocaleString()}</td><td style="text-align:right">${s.blocked.includes(x.ip) ? '<span class="muted">Blocked</span>' : `<button class="btn" data-act="block" data-arg="${x.ip}">Block</button>`}</td></tr>`).join('')}</table>`;
+  } else if (s.tab === 'security') {
+    h += `<p class="muted" style="margin-top:0">Protect each form that sends input to your database.</p><table class="t"><tr><th>Form</th><th>Input validation</th><th>Parameterised queries</th></tr>${Object.keys(FORMS).map(k => `<tr><td>${FORMS[k]}</td><td><label class="toggle" style="padding:2px 0"><input type="checkbox" data-act="fval" data-arg="${k}" ${s.forms[k].val ? 'checked' : ''}> On</label></td><td><label class="toggle" style="padding:2px 0"><input type="checkbox" data-act="fparam" data-arg="${k}" ${s.forms[k].param ? 'checked' : ''}> On</label></td></tr>`).join('')}</table>`;
+  } else {
+    h += s.logs.length ? `<table class="t"><tr><th>IP</th><th>Form</th><th>What was typed</th><th></th></tr>${s.logs.map(l => `<tr><td>${l.ip}</td><td>${FORMS[l.form]}</td><td style="font-family:monospace">${esc(l.input)}</td><td style="text-align:right">${s.blocked.includes(l.ip) ? '<span class="muted">Blocked</span>' : `<button class="btn" data-act="block" data-arg="${l.ip}">Block</button>`}</td></tr>`).join('')}</table>` : '<p class="muted">No form activity logged.</p>';
+  }
+  return h;
+}
+
+// ---------- desktop, taskbar, panel ----------
+function renderIcons() {
+  const list = [['browser', 'Browser'], ['mail', 'Mail' + (S.mail.some(m => !m.read) ? ' (new)' : '')]];
+  if (S.av.installed) list.push(['av', 'ShieldGuard']);
+  list.push(['task', 'Task Manager'], ['settings', 'Settings'], ['backup', 'Backups'], ['site', 'My Website']);
+  $('#icons').innerHTML = list.map(([id, label]) => `<button class="ic" data-act="open" data-arg="${id}">${ICON[APPS[id].icon]}<span>${esc(label)}</span></button>`).join('')
+    + S.deskFiles.map(f => `<button class="ic bad" data-act="file" data-arg="${esc(f.name)}">${ICON.file}<span>${esc(f.name)}</span></button>`).join('');
+}
+function renderTasks() {
+  $('#tasks').innerHTML = Object.keys(W).map(id => `<button class="btn" data-act="open" data-arg="${id}" style="${W[id].classList.contains('on') ? 'border-color:var(--dk) var(--hi) var(--hi) var(--dk);background:#d8d8d8;font-weight:700' : ''}">${esc(APPS[id] ? APPS[id].title : id)}</button>`).join('');
+  $('#wifi').innerHTML = (S && !S.wifi ? ICON.wifiOff : ICON.wifiOn) + (S && !S.wifi ? 'Off' : '');
+}
+function renderPanel() {
+  if (!S) return;
+  const g = Math.max(0, S.gauge);
+  const gf = $('#gfill'); gf.style.width = `calc(${g}% - 4px)`; gf.style.background = g > 50 ? 'var(--good)' : g > 25 ? 'var(--warn)' : 'var(--bad)';
+  $('#gtext').textContent = g + '%';
+  $('#score').textContent = S.score.toLocaleString(); $('#beaten').textContent = S.beaten;
+  const fx = [];
+  if (lag()) fx.push(`Mouse lag ${Math.ceil(S.lagUntil - S.t)}s`);
+  if (locked()) fx.push(`Account locked ${Math.ceil(S.lockedUntil - S.t)}s`);
+  if (slow()) fx.push(`Slow network ${Math.ceil(S.slowUntil - S.t)}s`);
+  if (!S.wifi) fx.push('Wi-Fi off');
+  $('#fx').innerHTML = fx.map(f => `<span class="chip">${f}</span>`).join('');
+  $('#threats').innerHTML = S.threats.length ? S.threats.map(th => {
+    const inf = INFO[th.type], left = Math.max(0, th.deadline - S.t), frac = left / th.total;
+    const steps = T[th.type].steps(th);
+    return `<div class="card ${frac < 0.25 ? 'urgent' : ''}"><h3><span>${esc(inf.name)}</span><span class="tier">${'\u2605'.repeat(inf.tier)}</span></h3>
+      <div class="tbar"><i style="width:${frac * 100}%;background:${frac < 0.25 ? 'var(--bad)' : frac < 0.5 ? 'var(--warn)' : 'var(--good)'}"></i></div>
+      <ul>${steps.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(t)}</li>`).join('')}</ul>
+      ${th.type === 'ransom' ? `<div class="hint" style="color:#ffb0b0">Encrypted: ${Math.floor(th.d.prog)}%</div>` : ''}
+      <div class="hint">${esc(inf.hint)} <b style="color:#fff">${Math.ceil(left)}s</b></div></div>`;
+  }).join('') : `<div class="calm">All quiet\u2026 for now.<br>Next threat incoming.</div>`;
+  $('#clock').textContent = clock();
+}
+
+// ---------- toasts ----------
+function toast(msg, kind) {
+  const d = document.createElement('div'); d.className = 'toast ' + (kind || ''); d.textContent = msg;
+  const box = $('#toasts'); box.appendChild(d); while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => d.remove(), 3600);
+}
+
+// ---------- actions ----------
+function netWait(label, secs, done, holder) {
+  const extra = slow() ? 3 : 0;
+  holder.busy = { label: extra ? label + ' (network is slow\u2026)' : label, start: S.t, len: secs + extra, done };
+  dirty();
+}
+const ACT = {
+  open: id => openWin(id), close: id => closeWin(id),
+  menu: () => showMenuInGame(),
+  wifi: () => { S.wifi = !S.wifi; toast(S.wifi ? 'Wi-Fi connected.' : 'Wi-Fi disconnected.'); dirty(); },
+  brhome: () => { S.br.page = 'home'; S.br.msg = ''; dirty(); },
+  search: () => {
+    const qi = $('#q'), q = (qi || {}).value || ''; if (!q.trim()) return; if (qi) qi.blur();
+    S.br.q = q.trim(); S.br.msg = '';
+    netWait('Searching\u2026', 0.6, () => { S.br.page = 'results'; S.br.results = /anti.?virus|anti.?malware|virus|malware|security/i.test(q) ? avResults() : []; }, S.br);
+  },
+  dl: i => {
+    const r = S.br.results[+i]; if (!r) return;
+    if (locked()) { S.br.msg = 'You need to sign in to your CloudID account to download, but it\u2019s locked.'; dirty(); return; }
+    if (r.real && S.av.installed) { S.br.msg = 'ShieldGuard is already installed. Open it from the desktop.'; dirty(); return; }
+    netWait('Downloading ' + (r.real ? 'ShieldGuard_Setup.exe' : r.file) + '\u2026', 2, () => {
+      if (r.real) { S.av.installed = true; S.br.msg = 'ShieldGuard installed. Open it from the desktop.'; toast('ShieldGuard Antivirus installed.', 'good'); }
+      else {
+        S.br.msg = 'Download finished\u2026 that didn\u2019t look official.';
+        if (!active('trojan')) spawn('trojan', r.file); else hurt(5, 'Another dodgy download! -5 integrity');
+      }
+    }, S.br);
+  },
+  avupdate: () => {
+    if (!S.wifi) { S.av.msg = 'Can\u2019t update: no internet connection.'; dirty(); return; }
+    if (S.av.defs >= S.av.latest) { S.av.msg = 'Definitions are already up to date.'; dirty(); return; }
+    S.av.msg = ''; netWait('Downloading the latest virus definitions\u2026', 2.2, () => { S.av.defs = S.av.latest; S.av.msg = `Updated to v${S.av.defs}. Now run a full scan.`; }, S.av);
+  },
+  avscan: () => {
+    S.av.msg = ''; S.av.results = null;
+    S.av.busy = { label: 'Scanning all files\u2026', start: S.t, len: 2.6, done: () => {
+      const found = S.infected.filter(f => S.av.defs >= f.defs);
+      const missed = S.infected.length - found.length;
+      S.av.results = found;
+      found.forEach(f => { const th = S.threats.find(x => x.uid === f.uid); if (th) th.d.detected = true; });
+      S.av.msg = found.length ? `${found.length} infected file(s) found.` : missed ? 'No threats found\u2026 but your definitions are out of date, so new viruses can\u2019t be recognised.' : 'No threats found.';
+    } };
+    dirty();
+  },
+  quar: name => { S.infected = S.infected.filter(f => f.name !== name); S.av.results = (S.av.results || []).filter(f => f.name !== name); dirty(); },
+  quarall: () => { const n = (S.av.results || []).map(f => f.name); S.infected = S.infected.filter(f => !n.includes(f.name)); S.av.results = []; S.av.msg = 'Infected files quarantined.'; dirty(); },
+  endtask: i => {
+    const p = S.procs[+i]; if (!p) return;
+    S.procs.splice(+i, 1);
+    if (p.uid) toast(`Ended ${p.name}.`, 'good');
+    else { hurt(5, `${p.name} was a genuine ${p.pub} program! -5 integrity`); setTimeout(() => { if (S.running && !S.procs.some(x => x.name === p.name)) { S.procs.push(p); dirty(); } }, 4000); }
+    dirty();
+  },
+  file: name => {
+    const f = S.deskFiles.find(x => x.name === name); if (!f) return;
+    const id = 'f_' + name;
+    APPS[id] = { title: name, w: 320, ad: true, render: () => `<p style="margin-top:0"><b>${esc(name)}</b><br><span class="muted">Program \u2022 Publisher: Unknown</span></p><div class="row"><button class="btn red" data-act="delfile" data-arg="${esc(name)}">Delete file</button><button class="btn" data-act="runfile" data-arg="${esc(name)}">Run</button></div>` };
+    openWin(id);
+  },
+  delfile: name => { S.deskFiles = S.deskFiles.filter(f => f.name !== name); closeWin('f_' + name); toast(`Deleted ${name}.`); dirty(); },
+  runfile: name => {
+    const f = S.deskFiles.find(x => x.name === name); closeWin('f_' + name);
+    const th = f && S.threats.find(x => x.uid === f.uid);
+    if (th && !S.procs.some(p => p.uid === th.uid)) S.procs.splice(2, 0, { name: th.d.proc, pub: 'Unknown', cpu: 33, net: '6.1 MB/s', uid: th.uid });
+    hurt(5, 'You ran the trojan again! -5 integrity');
+  },
+  mailsel: id => {
+    S.mailSel = id; const m = S.mail.find(x => x.id === id); if (m) m.read = true;
+    S.threats.forEach(th => { if (th.type === 'phishing' && th.d.id === id) th.d.seen = true; });
+    dirty();
+  },
+  maillink: id => {
+    const m = S.mail.find(x => x.id === id); if (!m) return;
+    const th = S.threats.find(x => x.type === 'phishing' && x.d.id === id);
+    if (th) resolve(th, false, 'You clicked the phishing link and typed your password into a fake site!');
+    else { S.mail = S.mail.filter(x => x.id !== id); hurt(10, 'That was a phishing link! -10 integrity'); }
+  },
+  report: id => {
+    const m = S.mail.find(x => x.id === id); if (!m) return;
+    if (m.phish) {
+      S.mail = S.mail.filter(x => x.id !== id); S.mailSel = null;
+      const th = S.threats.find(x => x.type === 'phishing' && x.d.id === id);
+      if (th) { th.d.seen = true; th.d.reported = true; }
+      toast('Reported as phishing.', 'good');
+    } else hurt(5, `That email from ${m.addr} was genuine! -5 integrity`);
+    dirty();
+  },
+  maildel: id => {
+    const m = S.mail.find(x => x.id === id); if (!m) return;
+    if (m.phish) { toast('Deleting hides it, but report it so the email filter learns!'); return; }
+    S.mail = S.mail.filter(x => x.id !== id); S.mailSel = null; dirty();
+  },
+  stab: t => { S.acct.tab = t; dirty(); },
+  setpw: () => {
+    const v = ($('#pw') || {}).value || '';
+    const bad = RULES.filter(([, f]) => !f(v)).map(([t]) => t.toLowerCase());
+    if (bad.length) { toast('Too weak! Needs: ' + bad.join(', '), 'bad'); return; }
+    if (S.acct.history.includes(v)) { toast('You\u2019ve used that password before. Attackers may already know it.', 'bad'); return; }
+    S.acct.history.push(v); S.acct.pwChangedAt = S.t; S.acct.draft = '';
+    const p = $('#pw'); if (p) { p.value = ''; p.blur(); }
+    toast('Password changed.', 'good'); dirty();
+  },
+  twofa: (a, e) => { S.acct.twofa = e.checked; toast(e.checked ? 'Two-step verification on.' : 'Two-step verification off.'); dirty(); },
+  lockout: (a, e) => { S.acct.lockout = e.checked; dirty(); },
+  restore: id => {
+    const b = S.backups.find(x => x.id === id), r = active('ransom'); if (!b) return;
+    if (!r) { S.restoreMsg = 'Files restored (there was nothing wrong).'; dirty(); return; }
+    if (S.wifi) { S.restoreMsg = 'Ransomware is still spreading over the network! Disconnect first.'; hurt(3, 'Disconnect first! -3 integrity'); return; }
+    if (!b.clean) { S.restoreMsg = `That backup was made at ${b.time}, AFTER the attack started, so it\u2019s encrypted too.`; hurt(5, 'Encrypted backup! -5 integrity'); return; }
+    r.d.restored = true; r.d.prog = 0; S.backups = S.backups.filter(x => x.clean); S.restoreMsg = `Restored the ${b.time} backup. Now reconnect to Wi-Fi.`; toast('Files restored from a clean backup.', 'good'); dirty();
+  },
+  sitetab: t => { S.site.tab = t; dirty(); },
+  block: ipa => {
+    if (S.site.blocked.includes(ipa)) return;
+    S.site.blocked.push(ipa);
+    const x = S.site.ips.find(y => y.ip === ipa), l = S.site.logs.find(y => y.ip === ipa);
+    if (x && !x.bot) hurt(5, `${ipa} was a real customer! -5 integrity`);
+    else if (!x && l && !l.bad) hurt(5, `${ipa} was a normal visitor! -5 integrity`);
+    dirty();
+  },
+  fval: (k, e) => { S.site.forms[k].val = e.checked; dirty(); },
+  fparam: (k, e) => { S.site.forms[k].param = e.checked; dirty(); }
+};
+function onMailOpen() {}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  if (S && S.running && lag() && e.isTrusted) {
+    e.preventDefault(); e.stopPropagation();
+    const t = document.elementFromPoint(fx, fy);
+    if (t) { if (t.tagName === 'INPUT') { t.focus(); if (t.type === 'checkbox') t.click(); } else t.click(); }
+    return;
+  }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.tagName === 'A') e.preventDefault();
+  const w = a.closest('.win'); if (w) focusWin(w.dataset.id);
+  const f = ACT[a.dataset.act] || SCREEN_ACT[a.dataset.act];
+  if (f && (S && S.running || SCREEN_ACT[a.dataset.act])) f(a.dataset.arg, a);
+}, true);
+document.addEventListener('mousedown', e => {
+  const w = e.target.closest('.win'); if (w) focusWin(w.dataset.id);
+  const h = e.target.closest('[data-drag]'); if (!h || e.target.closest('button') || (S && lag())) return;
+  const win = W[h.dataset.drag], r = win.getBoundingClientRect(), d = $('#desk').getBoundingClientRect();
+  const ox = e.clientX - r.left, oy = e.clientY - r.top;
+  const mv = ev => { win.style.left = Math.max(-r.width + 60, Math.min(d.width - 60, ev.clientX - d.left - ox)) + 'px'; win.style.top = Math.max(0, Math.min(d.height - 30, ev.clientY - d.top - oy)) + 'px'; };
+  const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+  addEventListener('mousemove', mv); addEventListener('mouseup', up); e.preventDefault();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'q') ACT.search();
+  if (e.key === 'Enter' && e.target.id === 'pw') ACT.setpw();
+  if (e.key === 'Enter' && e.target.id === 'nm') SCREEN_ACT.save();
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'pw' && S) {
+    S.acct.draft = e.target.value;
+    const ul = $('#rules'); if (ul) ul.innerHTML = RULES.map(([t, f]) => `<li>${f(e.target.value) ? '\u2714' : '\u2716'} ${t}</li>`).join('') + `<li>${S.acct.history.includes(e.target.value) ? '\u2716' : '\u2714'} Not one you\u2019ve used before</li>`;
+  }
+});
+let rx = 0, ry = 0, fx = 0, fy = 0;
+addEventListener('mousemove', e => { rx = e.clientX; ry = e.clientY; });
+function frame() {
+  const on = S && S.running && lag();
+  document.body.classList.toggle('lag', !!on);
+  if (on) { fx += (rx - fx) * 0.05; fy += (ry - fy) * 0.05; } else { fx = rx; fy = ry; }
+  const c = $('#cur'); c.style.left = fx + 'px'; c.style.top = fy + 'px';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- main loop ----------
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(0.25, (now - last) / 1000); last = now;
+  if (!S || !S.running) return;
+  S.t += dt;
+  // busy tasks
+  [['br', S.br], ['av', S.av]].forEach(([k, h]) => {
+    if (!h.busy) return;
+    const p = Math.min(1, (S.t - h.busy.start) / h.busy.len);
+    const el = document.querySelector(`[data-prog="${k}"]`); if (el) el.style.width = p * 100 + '%';
+    if (p >= 1) { const d = h.busy.done; h.busy = null; d(); dirty(); }
+  });
+  // threats
+  for (const th of S.threats.slice()) {
+    if (!S.running) break;
+    const b = T[th.type];
+    if (b.tick && b.tick(th, dt) === 'fail') { resolve(th, false); continue; }
+    const steps = b.steps(th);
+    if (steps.every(s => s[1])) resolve(th, true);
+    else if (S.t >= th.deadline) resolve(th, false, `Too slow! ${INFO[th.type].name} got through.`);
+  }
+  if (!S.running) return;
+  // spawn
+  if (S.t >= S.nextSpawn) {
+    const type = S.threats.length < maxConc() ? nextType() : null;
+    if (type) spawn(type);
+    S.nextSpawn = S.t + (type ? spawnGap() : 2);
+  }
+  const l = document.querySelector('[data-live="lock"]'); if (l) l.textContent = Math.max(0, Math.ceil(S.lockedUntil - S.t));
+  const r = active('ransom'), rl = document.querySelector('[data-live="ransom"]'); if (r && rl) rl.textContent = Math.floor(r.d.prog);
+  if (S._lockWas && !locked()) dirty(); S._lockWas = locked();
+  renderPanel();
+}, 100);
+
+// ---------- screens ----------
+const scr = $('#screen');
+function showScreen(html) { scr.innerHTML = `<div class="panel"><div class="body">${html}</div></div>`; scr.hidden = false; }
+function hideScreen() { scr.hidden = true; scr.innerHTML = ''; }
+function titleScreen() {
+  showScreen(`<div class="px" style="color:#555">Threats to computer systems and networks</div><h1>Threat Defender</h1>
+    <p>Your computer is under attack. Viruses, trojans, phishing, brute-force attacks and more will hit you faster and faster. Stop each one by doing the right fix before the timer runs out.</p>
+    <div class="how"><div><b>Keep integrity up</b>Your computer starts at 50%. Stopping a threat raises it. Failing always lowers it. Hit 0% and it\u2019s over.</div>
+    <div><b>Do the real fix</b>The Threat Monitor lists each threat\u2019s steps. Use the apps on the desktop to complete them.</div>
+    <div><b>Fail = punishment</b>Too slow and you\u2019ll suffer: a laggy mouse, a locked account, a slow network\u2026</div></div>
+    <div class="row"><button class="btn go" data-act="start" style="font-size:18px;padding:8px 22px">Start</button><button class="btn" data-act="index">Threat Index</button><button class="btn" data-act="board">Leaderboard</button></div>
+    <p class="muted" style="font-size:12px;margin-top:12px">Use the mouse, and the keyboard for typing. Best on a laptop or desktop.</p>`);
+}
+function indexScreen(back) {
+  const seen = store.get('td_index', []);
+  showScreen(`<h1 style="font-size:30px">Threat Index</h1><p>${seen.length} of ${ORDER.length} threats discovered. Meet a threat in the game to unlock its card.</p>
+    <div class="idx">${ORDER.map(k => { const i = INFO[k]; return seen.includes(k) ? `<article><h3>${i.name} <span style="color:#b38600">${'\u2605'.repeat(i.tier)}</span></h3><p><b>What it is:</b> ${i.what}</p><p><b>How to defend:</b> ${i.defend}</p><p class="muted">Worth ${i.pts} points</p></article>` : `<article class="locked"><h3>??????</h3><p>Not discovered yet.</p></article>`; }).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="btn go" data-act="${back || 'title'}">Back</button></div>`);
+}
+function boardScreen(me) {
+  const b = store.get('td_scores', []);
+  showScreen(`<h1 style="font-size:30px">Leaderboard</h1>${b.length ? `<table class="lb"><tr><th>#</th><th>Name</th><th>Score</th><th>Threats stopped</th></tr>${b.map((r, i) => `<tr class="${me && r.id === me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.score.toLocaleString()}</td><td>${r.beaten}</td></tr>`).join('')}</table>` : '<p>No scores yet. Be the first!</p>'}
+    <p class="muted" style="font-size:12px">Scores are saved on this computer\u2019s browser.</p>
+    <div class="row" style="margin-top:10px"><button class="btn go" data-act="start">Play</button><button class="btn" data-act="title">Back</button></div>`);
+}
+let lastRun = null;
+function gameOver() {
+  if (!S.running) return;
+  S.running = false;
+  document.body.classList.remove('lag');
+  const inf = INFO[S.lastCause || 'virus'];
+  lastRun = { score: S.score, beaten: S.beaten, saved: false };
+  setTimeout(() => {
+    $('#ransom').hidden = true;
+    showScreen(lastRun.html = `<div class="px" style="color:#9a0000">System compromised</div><h1 style="font-size:34px">Game over</h1>
+      <div class="row" style="gap:30px;margin:6px 0 4px"><div>Score<br><b style="font-size:26px">${S.score.toLocaleString()}</b></div><div>Threats stopped<br><b style="font-size:26px">${S.beaten}</b></div></div>
+      <div class="lesson"><h3>What got you: ${inf.name}</h3><p><b>What it is:</b> ${inf.what}</p><p><b>How to defend against it:</b> ${inf.defend}</p></div>
+      <div id="savebox" class="row"><input id="nm" class="field" style="max-width:260px" maxlength="14" placeholder="Your name for the leaderboard" autocomplete="off"><button class="btn go" data-act="save">Save score</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn go" data-act="start">Play again</button><button class="btn" data-act="index">Threat Index</button><button class="btn" data-act="board">Leaderboard</button></div>`);
+  }, 700);
+}
+function showMenuInGame() { toast('Menu is disabled during an attack. Stay focused!'); }
+function showRansom() {
+  const r = $('#ransom'); r.hidden = false; let n = 5;
+  $('#rtime').textContent = 'Screen locked for ' + n + 's';
+  const iv = setInterval(() => { n--; $('#rtime').textContent = 'Screen locked for ' + n + 's'; if (n <= 0 || !S.running) { clearInterval(iv); r.hidden = true; } }, 1000);
+}
+function startGame() {
+  Object.keys(W).forEach(closeWin);
+  S = newState(); S.running = true; uidN = 1; last = performance.now();
+  hideScreen(); renderIcons(); renderTasks(); renderPanel();
+  toast('Welcome to NovaOS. Keep your computer safe!');
+}
+const SCREEN_ACT = {
+  start: startGame, title: titleScreen, index: () => indexScreen(lastRun ? 'over' : 'title'), board: () => boardScreen(),
+  over: () => { if (lastRun && lastRun.html) { showScreen(lastRun.html); if (lastRun.saved) { const b = $('#savebox'); if (b) b.remove(); } } },
+  save: () => {
+    if (!lastRun || lastRun.saved) return;
+    const name = (($('#nm') || {}).value || '').trim().slice(0, 14) || 'Anonymous';
+    const id = Date.now(), b = store.get('td_scores', []);
+    b.push({ id, name, score: lastRun.score, beaten: lastRun.beaten }); b.sort((a, c) => c.score - a.score);
+    store.set('td_scores', b.slice(0, 10)); lastRun.saved = true;
+    boardScreen(id);
+  }
+};
+
+// boot: a quiet desktop behind the title screen
+S = newState(); renderIcons(); renderTasks(); renderPanel(); titleScreen();
+}
+</script>
+</body>
+</html>
