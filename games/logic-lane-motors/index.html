@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logic Lane Motors</title>
+<meta name="description" content="A 3D first-person garage game where you play a mechanic who fixes customers' cars by thinking like a computer scientist. Every job takes you through abstraction, decomposition, divide and conquer and algorithms before the hands-on repair, and pays money you spend on wrenches, equipment, garage upgrades and loot crates of power-up items. An educational computational thinking game in the style of a car mechanic simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffc21a;--bg:#101215;--panel:#1a1d22;--panel2:#22262c;--line:#30353d;--ink:#eef1f4;--mute:#a2abb5;--ok:#35c46c;--bad:#ff5a4f;--blue:#3a8dff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;line-height:1.05;letter-spacing:.2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:var(--panel2);color:var(--ink);font-weight:600;border:1px solid var(--line)}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.pri{background:var(--y);color:#1d1600;border-color:var(--y)}
+button:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;text-align:center;padding:20px}
+#load h1{font-size:48px;color:var(--y)}
+#load p{color:var(--mute)}
+</style>
+<canvas id="c"></canvas>
+<div id="load"><div><h1>Logic Lane Motors</h1><p id="loadmsg">Opening the workshop doors…</p></div></div>
+
+<style>
+#hud{position:fixed;left:12px;top:12px;z-index:5;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(380px,calc(100vw - 24px))}
+.chip{background:rgba(16,18,21,.82);border:1px solid var(--line);border-radius:10px;padding:8px 12px;backdrop-filter:blur(4px)}
+#money{font:800 34px/1 "Barlow Condensed";color:var(--y)}
+#lvl{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.bar{height:8px;background:#2a2f36;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--y);width:0;transition:width .4s}
+#obj{font-size:15px;color:#dfe4ea}
+#obj b{color:var(--y)}
+#tr{position:fixed;right:12px;top:12px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#tr button{background:rgba(16,18,21,.82)}
+#home{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:rgba(16,18,21,.82);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.75);z-index:4;pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#prompt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:6;background:rgba(16,18,21,.9);border:2px solid var(--y);font-size:17px;padding:0 18px;min-height:52px;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#prompt kbd{background:var(--y);color:#1d1600;border-radius:5px;padding:1px 8px;margin-right:8px;font:700 15px Barlow}
+#rep{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(420px,80vw);z-index:6;display:none}
+#rep .bar{height:14px;border:1px solid var(--line)}
+#rep .bar i{background:linear-gradient(90deg,#ffb000,#ffe066);transition:none}
+#rep p{margin:0 0 4px;text-align:center;font-weight:600;text-shadow:0 1px 3px #000}
+#toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(520px,90vw)}
+.toast{background:#16191d;border:1px solid var(--y);border-radius:10px;padding:10px 16px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.5);animation:tin .25s ease-out;text-align:center}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#pad{position:fixed;left:16px;bottom:16px;z-index:6;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px}
+#pad button{background:rgba(16,18,21,.7);font-size:20px;padding:0;touch-action:none}
+#pad [data-k=KeyW]{grid-column:2}
+@media (pointer:coarse){#pad{display:grid}#prompt{bottom:150px}}
+@media (max-width:600px){#money{font-size:26px}#obj{font-size:13px}}
+</style>
+<div id="hud" hidden>
+  <div class="chip"><div id="money">$0</div>
+    <div id="lvl"><span id="lvlname">Level 1</span><span id="lvlxp"></span></div>
+    <div class="bar"><i id="xpbar"></i></div></div>
+  <div class="chip" id="obj"></div>
+</div>
+<div id="tr" hidden><a id="home" href="/">← Student Games</a><button id="bInv">Inventory (I)</button><button id="bHelp">How to play (H)</button></div>
+<div id="cross" hidden></div>
+<button id="prompt"></button>
+<div id="rep"><p>Repairing… keep holding</p><div class="bar"><i id="repbar"></i></div></div>
+<div id="toasts"></div>
+<div id="pad"><button data-k="KeyW" aria-label="Forward">▲</button><button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Back">▼</button><button data-k="KeyD" aria-label="Right">▶</button></div>
+
+<style>
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,7,9,.72);backdrop-filter:blur(3px);z-index:20;padding:14px}
+.ov[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(1120px,100%);max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.card.sm{width:min(620px,100%)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.ch h2{font-size:32px}
+.ch .x{min-width:44px;padding:0;font-size:22px}
+.cb{padding:18px 20px}
+.cf{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
+.mute{color:var(--mute)}
+.r-common{--rc:#a5aeb8}.r-uncommon{--rc:#3fc463}.r-rare{--rc:#3a8dff}.r-epic{--rc:#b36bff}.r-legendary{--rc:#ffb21a}
+.rt{color:var(--rc);font-weight:700;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.it{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--rc,var(--line));border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.it h3{font-size:22px}
+.it p{margin:0;font-size:14px;color:var(--mute)}
+.it .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.price{font:700 22px "Barlow Condensed";color:var(--y)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button[aria-pressed=true]{background:var(--y);color:#1d1600}
+.ico{width:44px;height:44px;flex:none}
+</style>
+
+<!-- Start screen -->
+<div class="ov" id="startOv" hidden>
+  <div class="card sm">
+    <div class="cb" style="padding:28px">
+      <p class="mute" style="margin:0 0 6px;font-weight:600">A computational thinking garage game</p>
+      <h1 style="font-size:52px;color:var(--y)">Logic Lane Motors</h1>
+      <p>You've just been hired as the mechanic at Logic Lane. Every customer brings a problem. Before you pick up a wrench you must think like a computer scientist:</p>
+      <ol style="padding-left:20px;margin:0 0 12px">
+        <li><b>Abstraction</b> – ignore the details that don't matter.</li>
+        <li><b>Decomposition</b> – split the job into smaller problems.</li>
+        <li><b>Divide and conquer</b> – halve the search to find the fault fast.</li>
+        <li><b>Algorithms</b> – put the repair steps in the right order.</li>
+      </ol>
+      <p>Earn cash, buy better tools, upgrade the garage and open crates for power-ups from a <span class="r-common rt">Notebook</span> to the <span class="r-legendary rt">AI Assistant</span>. The jobs get harder as you level up.</p>
+      <p class="mute" style="font-size:14px">Move: WASD or arrow keys · Look: drag the mouse · Interact: E · Sprint: Shift</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="pri" id="bStart">Clock in</button><button id="bStartHelp">How to play</button><a href="/" style="align-self:center;color:var(--mute);margin-left:auto">← Student Games</a></div>
+    </div>
+  </div>
+</div>
+
+<style>
+#jobOv .card{width:min(1180px,100%)}
+.jhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.plate{background:#ffd12a;color:#111;font:700 15px/1 "Barlow Condensed";padding:5px 8px;border-radius:4px;border:1px solid #000;letter-spacing:1px}
+.stp{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+.stp span{flex:1 1 120px;padding:8px 10px;border-radius:8px;background:var(--panel2);color:var(--mute);font-weight:600;font-size:14px;border:1px solid var(--line)}
+.stp span.on{background:var(--y);color:#1d1600;border-color:var(--y)}
+.stp span.dn{color:var(--ok);border-color:#2a5a3c}
+.jg{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;padding:16px 20px}
+@media (max-width:820px){.jg{grid-template-columns:minmax(0,1fr)}}
+.concept{background:#1f2a1f;border:1px solid #2e4a33;border-radius:12px;padding:14px}
+.concept h3{font-size:24px;color:#8fe3a8;margin-bottom:6px}
+.concept p{margin:0;font-size:15px}
+.notes{margin-top:12px;background:#f3eed8;color:#2a2618;border-radius:10px;padding:12px 14px;font-size:14px;transform:rotate(-.6deg);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.notes h4{margin:0 0 6px;font:700 18px "Barlow Condensed"}
+.notes ul{margin:0;padding-left:18px}
+.inst{margin:0 0 12px}
+.fact{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px 8px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel2)}
+.fact span{flex:1}
+.fact.cut span{text-decoration:line-through;color:var(--mute)}
+.fact.keep{border-color:#5a6b80}
+.fact.right{box-shadow:inset 4px 0 0 var(--ok)}
+.fact.wrong{box-shadow:inset 4px 0 0 var(--bad);background:#2c1d1d}
+.seg{display:flex;gap:4px;flex:none;flex-wrap:wrap}
+.seg button{min-height:38px;padding:0 10px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg button.nn[aria-pressed=true]{background:#5b6470;border-color:#5b6470}
+.lock{font-size:12px;color:var(--y);font-weight:700}
+.fb{margin-top:12px;padding:12px 14px;border-radius:10px;background:#20262e;border:1px solid var(--line)}
+.fb b{color:var(--y)}
+.tree{display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:14px}
+.tree .root{background:var(--y);color:#1d1600;font-weight:700;padding:8px 14px;border-radius:8px;text-align:center}
+.tree .br{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;border-top:2px solid #59616b;padding-top:12px;margin-top:12px;width:100%}
+.tree .br div{background:#26303c;border:1px solid #3e4c5c;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600;text-align:center}
+.tree .br small{display:block;color:var(--mute);font-weight:500}
+.dncg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px;margin:12px 0}
+.dncg button{min-height:42px;padding:0;font-size:13px;border-radius:6px}
+.dncg button.ok{background:#1d3b28;border-color:#2f6a45;color:#9fe7b6}
+.dncg button.bd{background:#4a1f1f;border-color:#7a3030;color:#ffb3ad}
+.dncg button.out{opacity:.25}
+.dncg button.hint{outline:3px solid var(--y);animation:pulse 1s infinite}
+.dncg button.fault{background:var(--bad);color:#fff}
+@keyframes pulse{50%{outline-color:transparent}}
+.meter{display:flex;gap:16px;flex-wrap:wrap;font-weight:600}
+.meter b{color:var(--y);font:700 24px "Barlow Condensed"}
+.alg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.alg{grid-template-columns:minmax(0,1fr)}}
+.alg h4{margin:0 0 8px;font:700 20px "Barlow Condensed"}
+.seq,.pool{display:flex;flex-direction:column;gap:6px;min-height:80px;background:#15181c;border:1px dashed #3a414b;border-radius:10px;padding:8px}
+.st{display:flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px;font-size:14px}
+.st em{font-style:normal;font-weight:700;color:var(--y);width:22px;flex:none}
+.st span{flex:1}
+.st button{min-height:34px;min-width:34px;padding:0 8px;font-size:13px}
+.st.good{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
+.st.badp{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+.st.fixed{opacity:.75}
+.pool .st{cursor:pointer}
+.items{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.items button{display:flex;gap:6px;align-items:center;border-left:4px solid var(--rc);font-size:14px;padding:0 10px}
+.items .ico{width:26px;height:26px}
+</style>
+<div class="ov" id="jobOv" hidden>
+  <div class="card">
+    <div class="ch"><div class="jhead" id="jhead"></div><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="stp" id="jsteps"></div>
+    <div class="jg"><aside id="jside"></aside><main id="jmain"></main></div>
+    <div class="cf"><div class="items" id="jitems"></div><div style="display:flex;gap:8px;flex-wrap:wrap" id="jbtns"></div></div>
+  </div>
+</div>
+
+<div class="ov" id="pcOv" hidden><div class="card sm"><div class="ch"><h2>Job board</h2><button class="x" data-close aria-label="Close">×</button></div><div class="cb" id="pcBody"></div></div></div>
+
+<div class="ov" id="shopOv" hidden><div class="card"><div class="ch"><h2>Tool shop</h2><div style="display:flex;gap:10px;align-items:center"><span class="price" id="shopMoney"></span><button class="x" data-close aria-label="Close">×</button></div></div><div class="cb"><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div></div></div></div>
+
+<style>
+.reelw{position:relative;overflow:hidden;border-radius:12px;background:#0c0e10;border:1px solid var(--line);height:150px;margin:6px 0 16px}
+.reelw::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--y);box-shadow:0 0 12px var(--y)}
+.reel{display:flex;gap:8px;padding:15px 0;will-change:transform}
+.rc{flex:none;width:120px;height:120px;border-radius:10px;background:var(--panel2);border-bottom:5px solid var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;text-align:center;padding:6px}
+.win{display:flex;gap:16px;align-items:center;padding:16px;border-radius:12px;border:2px solid var(--rc);background:radial-gradient(circle at 20% 50%,color-mix(in srgb,var(--rc) 25%,transparent),transparent 70%);margin-bottom:16px;animation:tin .4s}
+.win .ico{width:64px;height:64px}
+.odds{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0}
+.odds i{display:block;background:var(--rc)}
+</style>
+<div class="ov" id="crateOv" hidden><div class="card"><div class="ch"><h2>Crates</h2><div style="display:flex;gap:10px;align-items:center"><span class="price" id="crMoney"></span><button class="x" data-close aria-label="Close">×</button></div></div><div class="cb"><div class="reelw"><div class="reel" id="reel"></div></div><div id="crWin"></div><div class="grid" id="crGrid" style="align-items:start"></div></div></div></div>
+
+<style>
+.sk{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-bottom:8px;font-weight:600}
+.sk .bar{margin:0;height:12px}
+.sk .bar i{background:var(--ok)}
+</style>
+<div class="ov" id="invOv" hidden><div class="card"><div class="ch"><h2>Inventory &amp; progress</h2><button class="x" data-close aria-label="Close">×</button></div><div class="cb" id="invBody"></div></div></div>
+
+<div class="ov" id="helpOv" hidden><div class="card sm"><div class="ch"><h2>How to play</h2><button class="x" data-close aria-label="Close">×</button></div><div class="cb" id="helpBody">
+<p><b>Your garage:</b> the <b style="color:var(--y)">JOBS</b> computer is at the back right, the <b style="color:var(--y)">TOOL SHOP</b> is on the left wall and the <b style="color:var(--y)">CRATES</b> are on the right. The car comes into the bay in the middle.</p>
+<p><b>Each job has five stages:</b></p>
+<p><b>1. Abstraction.</b> Customers tell you lots of things. Keep the facts that help find the fault and ignore the rest – the car's colour never fixed a brake.</p>
+<p><b>2. Decomposition.</b> Break the big job into smaller problems and put each one under the right part of the car. Throw out the tasks that aren't needed.</p>
+<p><b>3. Divide and conquer.</b> The fault is hiding somewhere along a pipe or wire. Each test tells you if the fault is before or after that point. Test in the middle and you halve the search every time: 8 places need only 3 tests, 128 places only 7.</p>
+<p><b>4. Algorithm.</b> Put the repair steps in the correct order and leave out the unsafe or useless ones. Watch for IF (selection) and REPEAT (iteration).</p>
+<p><b>5. Repair.</b> Hold <b>E</b> next to the car. Better wrenches work faster and use fewer parts, so you keep more money.</p>
+<p>Your pay depends on how well you think. Higher levels bring cars with two or three faults, more red herrings, longer circuits and tougher algorithms.</p>
+<p class="mute">Move: WASD / arrows · Look: drag · Interact or hold to repair: E · Sprint: Shift · Inventory: I · Close a window: Esc</p>
+</div></div></div>
+
+<style>
+.rcpt{background:#f6f3ea;color:#1d1b16;border-radius:10px;padding:18px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.rcpt h3{font-size:26px;margin-bottom:8px}
+.rl{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed #c8c2b0}
+.rl.tot{font:700 24px "Barlow Condensed";border:0;padding-top:10px}
+.rl .neg{color:#b42318}
+.skr{margin-top:14px}
+.skr .sk{grid-template-columns:150px minmax(0,1fr) 48px}
+.skr .bar{background:#dcd6c6}
+.skr p{margin:2px 0 10px;font-size:13px;color:#5a5446}
+</style>
+<div class="ov" id="rcOv" hidden><div class="card sm"><div class="ch"><h2>Job complete!</h2></div><div class="cb" id="rcBody"></div><div class="cf"><span></span><button class="pri" id="bKeys">Hand back the keys</button></div></div></div>
+
+<div class="ov" id="cfOv" hidden><div class="card sm"><div class="cb"><h2 style="font-size:28px;margin-bottom:8px">Start a new garage?</h2><p>This wipes your money, tools, items and level on this device.</p><div style="display:flex;gap:10px"><button id="cfYes" style="background:var(--bad);border-color:var(--bad)">Yes, start again</button><button data-close>Keep playing</button></div></div></div></div>
+
+<script>
+setTimeout(()=>{const l=document.getElementById('load');if(l&&!l.hidden)document.getElementById('loadmsg').textContent='Still loading the 3D engine… if this takes a while, check your internet connection and reload.'},12000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Math.round(n).toLocaleString('en-GB');
+const pct=x=>Math.round(x*100)+'%';
+
+/* ---------------- GAME DATA ---------------- */
+const FAULTS=[
+{id:'battery',area:'Battery & starting',parts:'New battery',
+ rel:['The engine just clicks when I turn the key','The dashboard lights go dim when I try to start it','It got worse during the cold snap last week','The battery is the original one from 2016'],
+ herr:['I listen to podcasts on the way to work','The car was a present from my grandad','My parking space is next to a bakery'],
+ subs:['Test the battery voltage','Inspect the battery terminals for corrosion','Check the starter motor wiring','Recharge or replace the battery','Test-start the engine'],
+ chain:{name:'starter circuit',unit:'connector',test:'test light'},
+ steps:['Switch off the ignition and remove the key','Measure the battery voltage with a multimeter','Disconnect the negative (–) terminal first','Disconnect the positive (+) terminal','IF voltage < 12.4 V THEN fit a new battery ELSE clean and refit the old one','Reconnect positive (+) first, then negative (–)','Start the engine to test it'],
+ wrong:['Disconnect the battery while the engine is running','Rev the engine hard to charge the battery']},
+{id:'brakes',area:'Brakes & wheels',parts:'Brake pads',
+ rel:['There is a loud grinding noise when I brake','The car pulls to the left when braking','The brake pedal feels spongy','The noise started about 2,000 miles ago'],
+ herr:['I washed it on Sunday','My kids left crisps all over the back seat','I mostly drive to the gym'],
+ subs:['Remove the wheels to inspect the brakes','Measure the brake pad thickness','Check the discs for scoring','Fit new brake pads','Bleed the brake fluid','Road-test the brakes'],
+ chain:{name:'brake line',unit:'joint',test:'pressure gauge'},
+ steps:['Loosen the wheel nuts while the car is on the ground','Raise the car and support it on axle stands','REPEAT for each wheel nut: remove the nut','Remove the wheel','Remove the caliper and the old brake pads','Fit the new brake pads and refit the caliper','Refit the wheel and tighten the nuts in a star pattern','Lower the car and road-test the brakes'],
+ wrong:['Spray oil on the brake discs so they stop squeaking','Drive the car while it is on axle stands']},
+{id:'cooling',area:'Cooling system',parts:'Radiator hose',
+ rel:['The temperature gauge goes into the red after 20 minutes','There is a sweet smell after I drive','I have seen a green puddle under the car','Steam came out of the bonnet yesterday'],
+ herr:['The paint colour is called "Ocean Breeze"','I bought new seat covers online','My friend says I drive too slowly'],
+ subs:['Let the engine cool down','Check the coolant level','Pressure-test the cooling system for leaks','Replace the leaking hose','Refill and bleed the coolant','Run the engine and watch the temperature'],
+ chain:{name:'coolant hose',unit:'section',test:'pressure test'},
+ steps:['Wait until the engine is completely cool','Open the bonnet and find the coolant reservoir','Pressure-test the system to find the leak','Drain the coolant into a tray','Replace the damaged hose and tighten the clips','Refill with fresh coolant','REPEAT until no bubbles appear: squeeze the top hose','Run the engine and check the temperature gauge'],
+ wrong:['Open the radiator cap while the engine is hot','Top up the coolant with engine oil']},
+{id:'lights',area:'Electrics & lighting',parts:'Wiring connector',
+ rel:['The left headlight does not work','The light flickers when I go over bumps','The bulb was replaced last month but it still fails','The fuse box cover is cracked'],
+ herr:['My dog loves sitting in the front seat','All the radio presets are jazz stations','I keep an umbrella in the boot'],
+ subs:['Check the headlight fuse','Test the bulb','Trace the wiring to find the break','Repair the damaged connector','Test the headlight'],
+ chain:{name:'headlight wiring loom',unit:'connector',test:'test light'},
+ steps:['Switch off the lights and the ignition','Check the fuse and replace it if it has blown','Test the bulb with a multimeter','Trace the wiring to find the broken connector','Repair the connector with a new terminal','Switch on the headlights to test them'],
+ wrong:['Wrap the fuse in foil so it can never blow','Test the wiring by licking the terminals']},
+{id:'ignition',area:'Engine & ignition',parts:'Spark plug',
+ rel:['The engine shakes when I stop at traffic lights','The engine warning light is flashing','It feels weak going up hills','I am using much more fuel than before'],
+ herr:['I sing along to the radio a lot','The sat-nav voice is set to Australian','My sunglasses are in the glovebox'],
+ subs:['Read the fault codes with a scanner','Find which cylinder is misfiring','Inspect the spark plugs and coils','Replace the faulty spark plug','Clear the codes and test drive'],
+ chain:{name:'ignition lead',unit:'segment',test:'spark tester'},
+ steps:['Plug the scanner into the OBD port','Read the fault code (P0302 means cylinder 2)','Switch off and let the engine cool','Remove the ignition coil from that cylinder','Unscrew the old spark plug','IF the new plug gap is wrong THEN adjust it','Fit the new spark plug and refit the coil','Clear the fault codes and test drive'],
+ wrong:['Pour extra fuel straight into the cylinder','Remove all the spark plugs at once and mix them up']},
+{id:'tyre',area:'Tyres',parts:'Tyre plug kit',
+ rel:['The tyre pressure light is on','The front right tyre looks flat every morning','I drove over some building rubble on Monday','I can hear a hiss near the wheel'],
+ herr:['The car smells of my vanilla air freshener','My neighbour has the same car in red','I named the car Bluebell'],
+ subs:['Find the puncture','Remove the wheel','Repair or replace the tyre','Balance the wheel','Set the correct tyre pressures'],
+ chain:{name:'tyre tread',unit:'section',test:'soapy-water test'},
+ steps:['Loosen the wheel nuts','Jack up the car and fit an axle stand','Remove the wheel','Spray soapy water to find the bubbles (the leak)','Plug the puncture from the inside','Inflate the tyre to the correct pressure','Refit the wheel and lower the car','Tighten the wheel nuts to the correct torque'],
+ wrong:['Inflate the tyre to double the correct pressure','Fix the hole with sticky tape']},
+{id:'exhaust',area:'Exhaust',parts:'Exhaust section',
+ rel:['The car has become really loud','Something rattles underneath at low speed','I can smell fumes inside the car','It failed its emissions test'],
+ herr:['I am going on holiday to Spain next month','The cup holder is a bit sticky','There is a parking ticket in the glovebox'],
+ subs:['Inspect the exhaust system','Find the leak','Replace the damaged section','Check the exhaust hangers','Test the emissions'],
+ chain:{name:'exhaust pipe',unit:'joint',test:'smoke test'},
+ steps:['Raise the car on axle stands','Let the exhaust cool down','Smoke-test the exhaust to find the leak','Undo the clamps on the damaged section','Remove the damaged pipe section','Fit the new section with new gaskets','Tighten the clamps and refit the hangers','Run the engine and check for leaks'],
+ wrong:['Run the engine in a closed garage to find the smell','Block the exhaust pipe to make it quieter']},
+{id:'alternator',area:'Charging system',parts:'Alternator',
+ rel:['The battery light comes on while I am driving','The headlights get dimmer at night','I have needed a jump-start twice this week even with a new battery','There is a whining noise from the engine'],
+ herr:['The previous owner was a teacher','My phone charger cable is frayed','I like listening to football on the radio'],
+ subs:['Test the charging voltage','Inspect the drive belt','Check the alternator wiring','Replace the alternator','Re-test the charging voltage'],
+ chain:{name:'charging circuit',unit:'connector',test:'voltmeter'},
+ steps:['Measure the voltage with the engine running','IF it is below 13.5 V THEN the alternator is faulty','Switch off and disconnect the battery negative (–) terminal','Release the drive belt tension','Unbolt and remove the old alternator','Fit the new alternator and refit the belt','Reconnect the battery and re-test the voltage'],
+ wrong:['Replace the battery again without testing anything','Remove the drive belt and drive home without it']}
+];
+const HERR=['My favourite colour is green','I have owned the car for three years','I usually park on the street','The car has four doors','There is a dent from a shopping trolley','My sister wants to borrow the car next week','I paid for the car in cash','The car has heated seats','I always drive with the window open','I got the car valeted last month','My mechanic friend lives in Leeds','The clock on the dashboard is five minutes fast'];
+const SUBD=['Repaint the car a new colour','Vacuum the carpets','Retune the radio stations','Polish the alloy wheels','Replace the air freshener','Fit new floor mats','Wash the windows'];
+const WRONG=['Skip the safety checks to save time','Hit it with a hammer until it works','Hand the car back without testing it'];
+const NAMES=['Priya Shah','Tom Okafor','Aisha Rahman','Jack Turner','Mei Chen','Oliver Grant','Zara Hussain','Callum Reid','Sofia Rossi','Liam Murphy','Grace Adeyemi','Ethan Price','Hannah Lewis','Noah Patel','Ruby Evans','Kai Nakamura'];
+const CARS=['Ford Fiesta','Vauxhall Corsa','VW Golf','Toyota Yaris','Nissan Qashqai','BMW 1 Series','Kia Ceed','Honda Civic','Mini Cooper','Hyundai i30','Audi A3','Skoda Octavia'];
+const PAINT=[0x1d4fa8,0xb3121b,0xf2f2f0,0x17191c,0x8b9198,0x2e6b3f,0xd9a019,0x5a2d82,0x0f7a8a,0xc4561b];
+const RAR={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary'};
+const RCOL={common:'#a5aeb8',uncommon:'#3fc463',rare:'#3a8dff',epic:'#b36bff',legendary:'#ffb21a'};
+const WRENCHES=[
+ {id:'rusty',name:'Rusty Wrench',r:'common',price:0,speed:1,mat:1,col:0x7b4a2b,met:.35,rgh:.85},
+ {id:'steel',name:'Steel Wrench',r:'uncommon',price:200,speed:1.3,mat:1.1,col:0x9ca3aa,met:.9,rgh:.4},
+ {id:'chrome',name:'Chrome Wrench',r:'rare',price:600,speed:1.7,mat:1.25,col:0xe6ecf0,met:1,rgh:.1},
+ {id:'golden',name:'Golden Wrench',r:'rare',price:1500,speed:2.25,mat:1.5,col:0xffc23a,met:1,rgh:.2},
+ {id:'titanium',name:'Titanium Wrench',r:'epic',price:4000,speed:3,mat:1.75,col:0x6d7d99,met:1,rgh:.3},
+ {id:'diamond',name:'Diamond Wrench',r:'legendary',price:10000,speed:4,mat:2.2,col:0x9fe9ff,met:.6,rgh:.05}];
+const EQUIP=[
+ {id:'jack',name:'Trolley Jack',r:'common',price:150,speed:.15,desc:'Lift cars quickly. +15% repair speed.'},
+ {id:'impact',name:'Impact Gun',r:'uncommon',price:700,speed:.35,desc:'Zaps wheel nuts off. +35% repair speed.'},
+ {id:'scanner',name:'OBD Diagnostic Scanner',r:'rare',price:900,tests:1,desc:'+1 extra test in every divide and conquer diagnosis.'},
+ {id:'lift',name:'Two-Post Hydraulic Lift',r:'rare',price:1800,speed:.4,desc:'Raises the car while you work. +40% repair speed.'},
+ {id:'trade',name:'Parts Trade Account',r:'epic',price:3000,mat:1.33,desc:'Trade prices on parts: parts cost 25% less.'}];
+const UPG=[
+ {id:'led',name:'LED Shop Lighting',price:350,pay:.05,desc:'A brighter, cleaner workshop. +5% pay on every job.'},
+ {id:'epoxy',name:'Epoxy Floor',price:800,pay:.05,desc:'Glossy showroom floor. +5% pay on every job.'},
+ {id:'sign',name:'Neon Garage Sign',price:1200,pay:.1,desc:'Customers can find you. +10% pay on every job.'},
+ {id:'bay2',name:'Second Service Bay',price:3000,pay:.15,desc:'Room for a project car. +15% pay on every job.'},
+ {id:'lounge',name:'Customer Lounge',price:6000,pay:.2,desc:'Sofa and coffee for waiting customers. +20% pay on every job.'}];
+const ITEMS={
+ notebook:{name:'Notebook',r:'common',st:'abs',ch:3,desc:'Abstraction: crosses out 2 irrelevant facts.'},
+ sticky:{name:'Sticky Notes',r:'common',st:'dec',ch:3,desc:'Decomposition: places 2 sub-problems correctly.'},
+ calculator:{name:'Calculator',r:'uncommon',st:'dnc',ch:3,desc:'Divide and conquer: highlights the best point to test next.'},
+ flowchart:{name:'Flowchart Template',r:'uncommon',st:'alg',ch:3,desc:'Algorithm: adds the next correct step.'},
+ multimeter:{name:'Multimeter',r:'rare',st:'dnc',ch:2,desc:'Divide and conquer: +2 extra tests.'},
+ coffee:{name:'Coffee Flask',r:'rare',st:'any',ch:2,desc:'Repair twice as fast on this job.'},
+ manual:{name:'Workshop Manual',r:'epic',st:'think',ch:1,desc:'Solves the current thinking stage perfectly.'},
+ lucky:{name:'Lucky Spanner',r:'epic',st:'any',ch:1,desc:'+50% pay on this job.'},
+ ai:{name:'AI Assistant',r:'legendary',st:'think',ch:1,desc:'Solves every remaining stage and finishes the repair instantly.'}};
+const CRATES=[
+ {id:'wood',name:'Wooden Crate',price:120,odds:{common:62,uncommon:26,rare:9,epic:2.5,legendary:.5}},
+ {id:'steel',name:'Steel Crate',price:450,odds:{common:28,uncommon:38,rare:24,epic:8,legendary:2}},
+ {id:'gold',name:'Golden Crate',price:1500,odds:{common:0,uncommon:18,rare:42,epic:30,legendary:10}}];
+const ST=['abs','dec','dnc','alg','repair'];
+const STN={abs:'Abstraction',dec:'Decomposition',dnc:'Divide & conquer',alg:'Algorithm',repair:'Repair'};
+const CONCEPT={
+ abs:['Abstraction','Remove the details that don\'t matter so you can focus on the ones that do. A good mechanic ignores the car\'s colour but never ignores a grinding noise.'],
+ dec:['Decomposition','Break one big problem into smaller problems that are easier to solve. Each small problem belongs to one part of the car – and some tasks aren\'t needed at all.'],
+ dnc:['Divide and conquer','Test in the middle of what is left. Every test halves the places the fault could be, so n places need at most log₂(n) tests. Testing one at a time from the start could take n tests.'],
+ alg:['Algorithms','An algorithm is a precise sequence of steps that solves a problem. Order matters. Look for selection (IF … THEN … ELSE) and iteration (REPEAT). Leave out steps that are unsafe or useless.'],
+ repair:['Repair','The plan is ready. Hold E (or the Repair button) beside the car. Better wrenches and equipment work faster and waste fewer parts.']};
+const TITLES=['Apprentice','Junior Mechanic','Mechanic','Senior Mechanic','Master Technician','Workshop Chief','Garage Legend'];
+
+function icon(id,col){
+ const c=col||'#ddd',s=`<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`;
+ const P={
+  notebook:'<rect x="11" y="6" width="27" height="36" rx="3"/><path d="M17 15h15M17 22h15M17 29h10M11 12h-3M11 20h-3M11 28h-3M11 36h-3"/>',
+  sticky:'<path d="M9 9h30v20l-10 10H9z"/><path d="M29 39V29h10"/><path d="M15 17h17M15 23h12"/>',
+  calculator:'<rect x="11" y="5" width="26" height="38" rx="4"/><rect x="16" y="10" width="16" height="8"/><path d="M17 26h.1M24 26h.1M31 26h.1M17 33h.1M24 33h.1M31 33h.1"/>',
+  flowchart:'<rect x="16" y="4" width="16" height="9" rx="4"/><path d="M24 13v6"/><path d="M24 19l9 6-9 6-9-6z"/><path d="M24 31v6"/><rect x="16" y="37" width="16" height="7"/>',
+  multimeter:'<rect x="12" y="5" width="24" height="38" rx="4"/><rect x="17" y="10" width="14" height="9"/><circle cx="24" cy="30" r="5"/><path d="M24 30l3-3"/>',
+  coffee:'<rect x="15" y="10" width="18" height="33" rx="4"/><path d="M15 17h18M19 5h10v5H19z"/>',
+  manual:'<path d="M24 12C19 8 12 8 7 10v28c5-2 12-2 17 2 5-4 12-4 17-2V10c-5-2-12-2-17 2zM24 12v28"/>',
+  lucky:'<path d="M30 6a8 8 0 0 0-9 10L8 29a4 4 0 0 0 6 6l13-13a8 8 0 0 0 10-9l-5 5-5-1-1-5z"/><path d="M36 33l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/>',
+  ai:'<rect x="12" y="12" width="24" height="24" rx="4"/><rect x="18" y="18" width="12" height="12"/><path d="M18 6v6M24 6v6M30 6v6M18 36v6M24 36v6M30 36v6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/>',
+  wrench:'<path d="M30 6a8 8 0 0 0-9 10L8 29a4 4 0 0 0 6 6l13-13a8 8 0 0 0 10-9l-5 5-5-1-1-5z"/>',
+  crate:'<rect x="7" y="13" width="34" height="27" rx="2"/><path d="M7 21h34M7 32h34M5 13l4-6h30l4 6"/>',
+  jack:'<path d="M6 38h30M10 38l4-8h18l3 8M20 30l8-14 6 2M28 16l-4-6"/><circle cx="12" cy="40" r="2"/><circle cx="34" cy="40" r="2"/>',
+  impact:'<path d="M8 16h22l4 4v6H8z"/><path d="M18 26l-3 16h8l2-16M34 20h8"/>',
+  scanner:'<rect x="8" y="9" width="32" height="24" rx="3"/><path d="M14 25l5-6 5 4 6-8M18 39h12M24 33v6"/>',
+  lift:'<path d="M10 42V6M38 42V6M10 26h28M6 42h8M34 42h8"/><rect x="16" y="16" width="16" height="8" rx="2"/>',
+  trade:'<path d="M8 14h28l-4-5M40 34H12l4 5"/><circle cx="24" cy="24" r="5"/>',
+  led:'<path d="M6 10h36M14 10v4h20v-4M18 22l-3 8M30 22l3 8M24 22v10"/>',
+  epoxy:'<path d="M4 34l12-10h28L32 34z"/><path d="M20 28l6-3M28 30l5-3"/>',
+  sign:'<rect x="6" y="12" width="36" height="20" rx="4"/><path d="M14 27v-10l7 10V17M27 17h7M27 22h5M27 27h7"/>',
+  bay2:'<path d="M4 20L24 8l20 12v22H4z"/><path d="M12 42V26h24v16M12 32h24"/>',
+  lounge:'<path d="M8 22v-6a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v6"/><path d="M5 24a3 3 0 0 1 6 0v4h26v-4a3 3 0 0 1 6 0v10H5zM9 34v5M39 34v5"/>'};
+ return s+(P[id]||P.wrench)+'</svg>';
+}
+
+/* ---------------- STATE ---------------- */
+const KEY='logic-lane-motors-v1';
+const DEF={money:150,xp:0,jobs:0,earned:0,wrench:'rusty',wrenches:['rusty'],equip:[],upg:[],items:{notebook:2,sticky:1},stats:{abs:[0,0],dec:[0,0],dnc:[0,0],alg:[0,0]},job:null};
+let S;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return null}}
+const level=()=>1+Math.floor(Math.sqrt(S.xp/60));
+const xpFor=L=>60*(L-1)**2;
+const title=L=>TITLES[Math.min(TITLES.length-1,Math.floor((L-1)/2))];
+const W=()=>WRENCHES.find(w=>w.id===S.wrench)||WRENCHES[0];
+const has=id=>S.equip.includes(id);
+const hasU=id=>S.upg.includes(id);
+const speedMult=()=>W().speed*(1+EQUIP.filter(e=>has(e.id)&&e.speed).reduce((a,e)=>a+e.speed,0))*(S.job&&S.job.coffee?2:1);
+const matDiv=()=>W().mat*(has('trade')?1.33:1);
+const payMult=()=>1+UPG.filter(u=>hasU(u.id)).reduce((a,u)=>a+u.pay,0);
+
+/* ---------------- JOB GENERATION ---------------- */
+function plateTxt(){const L='ABCDEFGHJKLMNOPRSTVWXY';const r=()=>L[Math.floor(Math.random()*L.length)];return r()+r()+(10+Math.floor(Math.random()*80))+' '+r()+r()+r()}
+function genJob(L){
+ const nF=L<4?1:L<8?2:3;
+ const fs=shuffle(FAULTS).slice(0,nF),prim=fs[0];
+ const relPer=Math.min(4,2+Math.floor(L/3));
+ let facts=[];
+ fs.forEach(f=>shuffle(f.rel).slice(0,relPer).forEach(t=>facts.push({t,rel:true})));
+ const nIrr=Math.min(14,3+L);
+ shuffle([...fs.flatMap(f=>f.herr),...HERR]).slice(0,nIrr).forEach(t=>facts.push({t,rel:false}));
+ facts=shuffle(facts);
+ const subPer=Math.min(5,3+Math.floor(L/2));
+ let subs=[];
+ fs.forEach((f,ai)=>shuffle(f.subs).slice(0,subPer).forEach(t=>subs.push({t,a:ai})));
+ const others=FAULTS.filter(f=>!fs.includes(f));
+ shuffle([...SUBD,...others.flatMap(f=>f.subs)]).slice(0,Math.min(6,2+Math.floor(L/2))).forEach(t=>subs.push({t,a:-1}));
+ subs=shuffle(subs);
+ const n=L<2?8:L<4?16:L<6?32:L<8?64:128,opt=Math.ceil(Math.log2(n));
+ const budget=opt+Math.max(0,3-Math.floor(L/2))+(has('scanner')?1:0);
+ const fixed=Math.max(0,3-L);
+ const wrong=shuffle([...prim.wrong,...WRONG]).slice(0,Math.min(5,1+Math.floor(L/2)));
+ return {cust:rnd(NAMES),car:rnd(CARS),color:rnd(PAINT),plate:plateTxt(),L,nF,fid:fs.map(f=>f.id),areas:fs.map(f=>f.area),parts:fs.map(f=>f.parts),
+  chain:prim.chain,facts,absAns:{},lockA:[],subs,decAns:{},lockD:[],
+  dnc:{n,f:1+Math.floor(Math.random()*n),opt,budget,lo:1,hi:n,t:{},used:0,hint:0,over:false},
+  alg:{c:prim.steps,fixed,seq:prim.steps.slice(0,fixed),pool:shuffle([...prim.steps.slice(fixed),...wrong]),fails:0,marks:null},
+  acc:{},solved:{},stage:'abs',prog:0,coffee:false,lucky:false};
+}
+
+/* ---------------- 3D ENGINE ---------------- */
+const canvas=$('c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+R.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0c0e11);
+const pm=new THREE.PMREMGenerator(R);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(70,1,0.05,250);
+cam.rotation.order='YXZ';
+scene.add(cam);
+
+function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
+function noise(g,w,h,amt){const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*amt;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(im,0,0)}
+const std=(o)=>new THREE.MeshStandardMaterial(o);
+const M={
+ steel:std({color:0x8e959d,metalness:.9,roughness:.35}),
+ dark:std({color:0x1c1e21,metalness:.3,roughness:.6}),
+ rubber:std({color:0x121212,roughness:.95}),
+ chrome:std({color:0xe2e7eb,metalness:1,roughness:.12}),
+ wood:std({color:0x9b6b3d,roughness:.75}),
+ red:std({color:0xb01f18,metalness:.35,roughness:.4}),
+ blue:std({color:0x1c56b5,metalness:.4,roughness:.45}),
+ yellow:std({color:0xf2b705,roughness:.5}),
+ black:std({color:0x0b0b0c,roughness:.5,metalness:.2}),
+ wains:std({color:0x22364d,roughness:.7,envMapIntensity:.5}),
+ white:std({color:0xe9e9e6,roughness:.6}),
+ glow:std({color:0xffffff,emissive:0xfff6e8,emissiveIntensity:3}),
+};
+function box(w,h,d,m,x,y,z,p=scene,cs=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cs;o.receiveShadow=true;p.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,p=scene,seg=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function sign(text,w,h,bg,fg,font){const t=ctex(512,Math.round(512*h/w),(g,cw,ch)=>{g.fillStyle=bg;g.fillRect(0,0,cw,ch);g.fillStyle=fg;g.font=font||`800 ${Math.round(ch*.6)}px "Barlow Condensed", Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(text,cw/2,ch/2+2)});return new THREE.Mesh(new THREE.PlaneGeometry(w,h),std({map:t,roughness:.6}))}
+
+/* Floor */
+const floorTex=ctex(1024,1024,(g,w,h)=>{g.fillStyle='#7f7d78';g.fillRect(0,0,w,h);noise(g,w,h,24);
+ for(let i=0;i<18;i++){const x=Math.random()*w,y=Math.random()*h,r=15+Math.random()*90,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(28,24,18,.38)');gr.addColorStop(1,'rgba(28,24,18,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ g.strokeStyle='rgba(50,48,45,.55)';g.lineWidth=3;g.strokeRect(1,1,w-2,h-2);
+ g.strokeStyle='rgba(40,40,40,.25)';g.lineWidth=1;for(let i=0;i<25;i++){g.beginPath();let x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*60;g.lineTo(x,y)}g.stroke()}
+},[6,4.5]);
+const floorConcrete=std({map:floorTex,roughness:.82,envMapIntensity:.35});
+const epoxyTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#4d5864';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){g.fillStyle=rnd(['#6d7a88','#39434e','#8c98a5','#2c333b']);g.fillRect(Math.random()*w,Math.random()*h,2,2)}},[10,8]);
+const floorEpoxy=new THREE.MeshPhysicalMaterial({map:epoxyTex,roughness:.22,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.8});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,18),floorConcrete);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// bay markings
+const lineM=std({color:0xf4c20d,roughness:.6});
+[[0,-3.2,3.4,.1],[0,3.2,3.4,.1],[-1.7,0,.1,6.5],[1.7,0,.1,6.5]].forEach(([x,z,w,d])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lineM);m.rotation.x=-Math.PI/2;m.position.set(x,.004,z);m.receiveShadow=true;scene.add(m)});
+for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.18),i%2?M.black:lineM);m.rotation.x=-Math.PI/2;m.position.set(-1.75+i*.5,.005,7.6);scene.add(m)}
+
+/* Outside */
+const asph=ctex(512,512,(g,w,h)=>{g.fillStyle='#3b3d40';g.fillRect(0,0,w,h);noise(g,w,h,40)},[30,30]);
+const outside=new THREE.Mesh(new THREE.PlaneGeometry(120,120),std({map:asph,roughness:.95}));outside.rotation.x=-Math.PI/2;outside.position.set(0,-.01,60);outside.receiveShadow=true;scene.add(outside);
+const skyT=ctex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7fb3e8');gr.addColorStop(.62,'#dfeaf3');gr.addColorStop(.63,'#6f7a72');gr.addColorStop(1,'#4c544e');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ for(let i=0;i<14;i++){const bw=40+Math.random()*90,bh=40+Math.random()*120,x=Math.random()*w;g.fillStyle=rnd(['#8c8f94','#9da3a7','#7d858a','#a59f95']);g.fillRect(x,h*.63-bh,bw,bh);g.fillStyle='rgba(255,255,255,.35)';for(let y=h*.63-bh+8;y<h*.63-8;y+=14)for(let xx=x+6;xx<x+bw-8;xx+=12)g.fillRect(xx,y,5,7)}
+ for(let i=0;i<8;i++){g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(Math.random()*w,40+Math.random()*120,60+Math.random()*60,14,0,0,7);g.fill()}});
+const sky=new THREE.Mesh(new THREE.PlaneGeometry(160,80),new THREE.MeshBasicMaterial({map:skyT}));sky.position.set(0,24,70);sky.rotation.y=Math.PI;scene.add(sky);
+
+/* Walls */
+const wallTex=ctex(512,512,(g,w,h)=>{g.fillStyle='#cdcac1';g.fillRect(0,0,w,h);noise(g,w,h,14);g.strokeStyle='#a7a39a';g.lineWidth=4;for(let r=0;r<8;r++){const y=r*64;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();const off=r%2?128:0;for(let x=off;x<w+256;x+=256){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+64);g.stroke()}}},[6,3]);
+const wallM=std({map:wallTex,roughness:.9,envMapIntensity:.4});
+box(24.6,6,.3,wallM,0,3,-9.15);box(.3,6,18.6,wallM,-12.15,3,0);box(.3,6,18.6,wallM,12.15,3,0);
+box(8.4,6,.3,wallM,-7.8,3,9.15);box(8.4,6,.3,wallM,7.8,3,9.15);box(7.2,1.4,.3,wallM,0,5.3,9.15);
+// wainscot + stripe
+[[0,-8.98,24,.02],[0,8.98,24,.02]].forEach(([x,z,w,d],i)=>{if(i===1){box(8.4,1.2,.04,M.wains,-7.8,.6,8.98,scene,false);box(8.4,1.2,.04,M.wains,7.8,.6,8.98,scene,false);box(8.4,.08,.05,M.yellow,-7.8,1.24,8.98,scene,false);box(8.4,.08,.05,M.yellow,7.8,1.24,8.98,scene,false)}else{box(w,1.2,.04,M.wains,x,.6,z,scene,false);box(w,.08,.05,M.yellow,x,1.24,z,scene,false)}});
+[-11.98,11.98].forEach(x=>{box(.04,1.2,18,M.wains,x,.6,0,scene,false);box(.05,.08,18,M.yellow,x,1.24,0,scene,false)});
+// door frame + rolled door
+box(.25,4.6,.4,M.yellow,-3.6,2.3,9.1);box(.25,4.6,.4,M.yellow,3.6,2.3,9.1);
+const drum=cyl(.35,.35,7.2,M.steel,0,4.4,8.85);drum.rotation.z=Math.PI/2;
+for(let i=0;i<9;i++)box(.5,.18,.02,i%2?M.black:M.yellow,-3.3,1+i*.2,9.32,scene,false);
+// ceiling + beams
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(24,18),std({color:0x2a2d31,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.y=6;scene.add(ceil);
+for(let x=-10;x<=10;x+=4)box(.25,.4,18,M.steel,x,5.8,0,scene,false);
+
+/* Lights */
+scene.add(new THREE.HemisphereLight(0xdfe8f2,0x3a3631,.55));
+const tubes=[];
+function tube(x,z,on=true){const g=new THREE.Group();box(2.6,.08,.32,M.dark,0,0,0,g,false);const t=box(2.4,.04,.2,M.glow,0,-.05,0,g,false);g.position.set(x,5.5,z);scene.add(g);const l=new THREE.PointLight(0xfff4e6,on?28:0,22,1.6);l.position.set(x,5.3,z);scene.add(l);tubes.push({g,l});g.visible=on;return {g,l}}
+[[-6,-4],[6,-4],[-6,4],[6,4]].forEach(([x,z])=>tube(x,z));
+const ledTubes=[[0,-6],[0,6],[-9,0],[9,0]].map(([x,z])=>tube(x,z,false));
+const spot=new THREE.SpotLight(0xfff1dd,260,18,.75,.55,1.4);spot.position.set(.5,5.6,1);spot.target.position.set(0,0,0);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-.0004;spot.shadow.radius=4;scene.add(spot,spot.target);
+const sun=new THREE.DirectionalLight(0xffe8cc,1.1);sun.position.set(-6,12,30);scene.add(sun);
+// bay overhead lamp
+box(1.4,.06,1.4,M.dark,.5,5.7,1,scene,false);
+
+/* Workbench + tool shop (left wall) */
+const shopG=new THREE.Group();scene.add(shopG);
+box(1.5,.08,5.2,M.wood,-11.1,.95,-2,shopG);
+for(let i=0;i<3;i++){const cx=-11.1,cz=-3.7+i*1.7;box(1.35,.88,1.5,M.red,cx,.46,cz,shopG);for(let d=0;d<4;d++){box(.02,.16,1.3,M.chrome,cx+.69,.2+d*.2,cz,shopG,false)}}
+const pegT=ctex(512,256,(g,w,h)=>{g.fillStyle='#b8925f';g.fillRect(0,0,w,h);g.fillStyle='#5b4126';for(let y=8;y<h;y+=16)for(let x=8;x<w;x+=16){g.beginPath();g.arc(x,y,2.5,0,7);g.fill()}});
+const peg=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),std({map:pegT,roughness:.85}));peg.rotation.y=Math.PI/2;peg.position.set(-11.95,2.35,-2);scene.add(peg);
+const shopSign=sign('TOOL SHOP',3,.6,'#ffc21a','#151515');shopSign.rotation.y=Math.PI/2;shopSign.position.set(-11.94,3.85,-2);scene.add(shopSign);
+const pegTools=new THREE.Group();scene.add(pegTools);
+// static pegboard tools
+for(let i=0;i<6;i++){const s=cyl(.02,.02,.42,M.dark,-11.88,2.1,-4.1+i*.18);const hnd=cyl(.035,.035,.14,i%2?M.red:M.yellow,-11.88,2.35,-4.1+i*.18)}
+const hammer=box(.05,.5,.05,M.wood,-11.88,2.3,.1);box(.07,.08,.22,M.steel,-11.88,2.55,.1);
+const impactM=new THREE.Group();impactM.position.set(-11,1.08,-.6);shopG.add(impactM);box(.12,.14,.34,M.black,0,0,0,impactM);box(.1,.22,.08,M.black,0,-.15,.1,impactM);cyl(.03,.03,.1,M.chrome,0,0,-.22,impactM).rotation.x=Math.PI/2;
+const scanM=new THREE.Group();scanM.position.set(-11,1.04,-3.4);shopG.add(scanM);box(.3,.03,.22,M.black,0,0,0,scanM);const scr=box(.26,.005,.18,std({color:0x0b1a14,emissive:0x2fd48a,emissiveIntensity:.8}),0,.018,0,scanM,false);
+const vice=box(.18,.18,.3,M.blue,-11.1,1.08,-4.2,shopG);
+
+/* Computer desk (back right) */
+const pcG=new THREE.Group();pcG.position.set(9.8,0,-7.6);scene.add(pcG);
+box(2.4,.06,1.1,M.white,0,.78,0,pcG);[[-1.1,-.45],[1.1,-.45],[-1.1,.45],[1.1,.45]].forEach(([x,z])=>box(.05,.76,.05,M.steel,x,.38,z,pcG));
+const scrT=ctex(512,320,(g,w,h)=>{g.fillStyle='#0f2236';g.fillRect(0,0,w,h);g.fillStyle='#ffc21a';g.font='800 46px "Barlow Condensed", Arial';g.fillText('LOGIC LANE',24,64);g.fillStyle='#dfe8f2';g.font='600 26px Barlow, Arial';g.fillText('Job board',24,104);for(let i=0;i<4;i++){g.fillStyle=i?'#22405f':'#2a6a46';g.fillRect(24,130+i*44,w-48,34);g.fillStyle='#cfe0ef';g.font='500 20px Barlow, Arial';g.fillText(['New customer waiting','Brake service','Battery check','MOT prep'][i],36,154+i*44)}});
+const mon=new THREE.Group();mon.position.set(0,1.2,-.25);pcG.add(mon);box(.9,.56,.05,M.black,0,0,0,mon);const scrM=new THREE.Mesh(new THREE.PlaneGeometry(.84,.5),std({map:scrT,emissive:0xffffff,emissiveMap:scrT,emissiveIntensity:.9}));scrM.position.z=.027;mon.add(scrM);box(.06,.36,.06,M.black,0,-.4,-.02,mon);box(.3,.02,.2,M.black,0,-.58,0,mon);
+box(.5,.02,.16,M.dark,0,.82,.12,pcG);
+const chair=new THREE.Group();chair.position.set(0,0,.9);pcG.add(chair);cyl(.04,.04,.45,M.steel,0,.25,0,chair);box(.5,.08,.5,M.black,0,.5,0,chair);box(.5,.55,.07,M.black,0,.8,.25,chair);
+const jobSign=sign('JOBS',1.6,.5,'#ffc21a','#151515');jobSign.position.set(9.8,3.2,-8.97);scene.add(jobSign);
+// filing cabinet + shelving
+box(.6,1.3,.6,M.steel,11.4,.65,-8.4);
+for(let i=0;i<4;i++)box(.5,.06,3,M.steel,11.65,.4+i*.75,-4.5);[[-6],[-3]].forEach(([z])=>{});
+for(let i=0;i<8;i++){const b=box(.35,.32,.4,i%3?std({color:rnd([0x2266aa,0xcc4422,0xddaa22,0x335533]),roughness:.6}):M.dark,11.65,.6+Math.floor(i/2)*.75,-5.6+(i%2)*1.2+Math.random()*.3)}
+// tyre stack
+for(let i=0;i<4;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.32,.13,12,28),M.rubber);t.rotation.x=Math.PI/2;t.position.set(-10.8,.13+i*.26,6.6);t.castShadow=true;scene.add(t)}
+for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.32,.13,12,28),M.rubber);t.rotation.x=Math.PI/2;t.position.set(-10,.13+i*.26,7.6);t.castShadow=true;scene.add(t)}
+// oil drums
+[[11.2,7.8,0x1c56b5],[10.5,8.2,0xb01f18]].forEach(([x,z,c])=>cyl(.3,.3,.9,std({color:c,metalness:.5,roughness:.4}),x,.45,z));
+
+/* Crates (right wall) */
+const plankT=ctex(256,256,(g,w,h)=>{g.fillStyle='#a77a45';g.fillRect(0,0,w,h);noise(g,w,h,30);g.strokeStyle='#5d4022';g.lineWidth=5;for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}g.strokeRect(3,3,w-6,h-6)});
+const crateM=std({map:plankT,roughness:.8});
+const crG=new THREE.Group();crG.position.set(10.6,0,2.4);scene.add(crG);
+box(1.2,.14,1.2,M.wood,0,.07,-1,crG);box(.7,.7,.7,crateM,0,.5,-1,crG);box(.7,.7,.7,crateM,.1,.45,.2,crG);box(.6,.6,.6,std({color:0x7e868f,metalness:.85,roughness:.35}),-.1,1.15,.2,crG);
+const gold=box(.55,.55,.55,std({color:0xffbf2e,metalness:1,roughness:.18,emissive:0x442b00,emissiveIntensity:.5}),0,1.3,-1,crG);
+const crSign=sign('CRATES',2,.55,'#ffc21a','#151515');crSign.rotation.y=-Math.PI/2;crSign.position.set(11.94,3.2,2.2);scene.add(crSign);
+const crLight=new THREE.PointLight(0xffc04a,6,5,2);crLight.position.set(9.8,2.4,1.4);scene.add(crLight);
+
+/* Equipment visuals */
+const jackG=new THREE.Group();jackG.position.set(2.5,0,2.7);jackG.rotation.y=-.5;scene.add(jackG);box(.4,.16,.8,M.red,0,.12,0,jackG);box(.04,.04,.9,M.steel,0,.45,.75,jackG).rotation.x=-.6;cyl(.12,.12,.04,M.steel,0,.24,-.3,jackG);
+[[-.2,-.35],[.2,-.35],[-.2,.35],[.2,.35]].forEach(([x,z])=>cyl(.05,.05,.04,M.black,x,.05,z,jackG).rotation.z=Math.PI/2);
+const liftG=new THREE.Group();scene.add(liftG);
+const armsG=new THREE.Group();liftG.add(armsG);
+function buildLift(parent,x0,arms){[-1,1].forEach(s=>{box(.32,3.8,.32,M.blue,x0+s*1.55,1.9,0,parent);box(.5,.04,.5,M.steel,x0+s*1.55,.02,0,parent)});box(3.5,.2,.25,M.blue,x0,3.8,0,parent);if(arms){[-1,1].forEach(s=>[-1,1].forEach(t=>{const a=box(.9,.07,.12,M.steel,x0+s*1.05,0,t*.6,arms);a.rotation.y=t*s*.5;box(.16,.06,.16,M.black,x0+s*.65,.06,t*.95,arms)}))}}
+buildLift(liftG,0,armsG);armsG.position.y=.12;
+
+/* Upgrade visuals */
+const neonT=ctex(1024,192,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.font='800 120px "Barlow Condensed", Arial';g.textAlign='center';g.textBaseline='middle';g.shadowColor='#2ef2ff';g.shadowBlur=26;g.fillStyle='#bff9ff';g.fillText('LOGIC LANE MOTORS',w/2,h/2)});
+const neon=new THREE.Mesh(new THREE.PlaneGeometry(6,1.1),new THREE.MeshStandardMaterial({map:neonT,emissive:0xffffff,emissiveMap:neonT,emissiveIntensity:2,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));neon.position.set(0,4.2,-8.95);scene.add(neon);
+const neonL=new THREE.PointLight(0x2ef2ff,10,10,1.8);neonL.position.set(0,4,-8);scene.add(neonL);
+const loungeG=new THREE.Group();loungeG.position.set(-8.6,0,-7.2);scene.add(loungeG);
+const leather=std({color:0x4a2c1d,roughness:.55});
+box(2.6,.45,.9,leather,0,.3,0,loungeG);box(2.6,.6,.2,leather,0,.75,-.38,loungeG);box(.2,.35,.9,leather,-1.3,.6,0,loungeG);box(.2,.35,.9,leather,1.3,.6,0,loungeG);
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.2),std({color:0x7a2b2b,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.006,1);loungeG.add(rug);
+box(1.2,.05,.6,M.wood,0,.42,1.2,loungeG);[[-.5,1],[.5,1],[-.5,1.4],[.5,1.4]].forEach(([x,z])=>box(.04,.4,.04,M.black,x,.2,z,loungeG));
+cyl(.25,.2,.5,std({color:0x333333,roughness:.7}),2.1,.25,-.2,loungeG);const plant=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,1),std({color:0x2f6b35,roughness:.9,flatShading:true}));plant.position.set(2.1,.85,-.2);plant.castShadow=true;loungeG.add(plant);
+box(.4,.5,.4,M.black,-2.2,1.1,-.2,loungeG);box(.6,.8,.5,M.white,-2.2,.4,-.2,loungeG);
+const bay2G=new THREE.Group();scene.add(bay2G);buildLift(bay2G,6.6,null);
+
+/* ---------------- CAR ---------------- */
+function plateTex(txt,yellow){return ctex(512,112,(g,w,h)=>{g.fillStyle=yellow?'#f7cd1f':'#f4f4f0';g.fillRect(0,0,w,h);g.fillStyle='#1747a6';g.fillRect(0,0,46,h);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#111';g.font='700 78px "Barlow Condensed", Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2+20,h/2+4)})}
+function buildCar(color,plate){
+ const g=new THREE.Group();
+ const paint=new THREE.MeshPhysicalMaterial({color,metalness:.55,roughness:.32,clearcoat:1,clearcoatRoughness:.04});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x0d141b,metalness:.1,roughness:.04,clearcoat:1,transparent:true,opacity:.82});
+ const ex={depth:1.6,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:5,curveSegments:28};
+ const s=new THREE.Shape();
+ s.moveTo(-2.25,.4);s.lineTo(-2.3,.62);s.lineTo(-2.28,.70);s.lineTo(-.78,.70);s.lineTo(-.75,.98);s.lineTo(1.6,.99);s.quadraticCurveTo(2.25,.99,2.28,.75);s.lineTo(2.25,.4);s.quadraticCurveTo(2.2,.3,1.8,.3);
+ s.absarc(1.35,.3,.45,0,Math.PI,false);s.lineTo(-.9,.3);s.absarc(-1.35,.3,.45,0,Math.PI,false);s.lineTo(-2.0,.3);s.quadraticCurveTo(-2.2,.3,-2.25,.4);
+ const bg=new THREE.ExtrudeGeometry(s,ex);bg.translate(0,0,-.8);
+ const body=new THREE.Mesh(bg,paint);body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const bs=new THREE.Shape();bs.moveTo(-2.28,.70);bs.quadraticCurveTo(-2.3,.84,-1.9,.87);bs.lineTo(-.76,.98);bs.lineTo(-.78,.70);bs.lineTo(-2.28,.70);
+ const bng=new THREE.ExtrudeGeometry(bs,{...ex,bevelSize:.07});bng.translate(.77,-.98,-.8);
+ const hinge=new THREE.Group();hinge.position.set(-.77,.98,0);g.add(hinge);const bonnet=new THREE.Mesh(bng,paint);bonnet.castShadow=true;hinge.add(bonnet);
+ const cs=new THREE.Shape();cs.moveTo(-.78,.96);cs.lineTo(-.02,1.44);cs.lineTo(1.12,1.44);cs.lineTo(1.72,.97);cs.lineTo(-.78,.96);
+ const cg=new THREE.ExtrudeGeometry(cs,{depth:1.4,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3});cg.translate(0,0,-.7);
+ const cab=new THREE.Mesh(cg,glass);cab.castShadow=true;g.add(cab);
+ box(1.18,.05,1.48,paint,.55,1.5,0,g);
+ [-1,1].forEach(z=>{const a=box(.92,.07,.07,paint,-.4,1.2,z*.73,g);a.rotation.z=.563;const c=box(.78,.07,.07,paint,1.42,1.21,z*.73,g);c.rotation.z=-.664;box(.08,.5,.07,paint,.5,1.21,z*.73,g);
+  box(.13,.09,.16,paint,-.55,1.04,z*.97,g);box(.02,.07,.13,glass,-.62,1.04,z*.97,g,false);
+  [-.25,.95].forEach(x=>box(.16,.03,.02,M.chrome,x,.86,z*.89,g,false));
+  [-.72,.46,1.65].forEach(x=>box(.012,.52,.006,M.black,x,.62,z*.887,g,false));
+  box(3.3,.05,.01,M.black,.0,.4,z*.885,g,false)});
+ // front & rear
+ const hl=std({color:0xffffff,emissive:0xfff5dd,emissiveIntensity:2.2,roughness:.1});
+ const tl=std({color:0x880000,emissive:0xff1a10,emissiveIntensity:1.6,roughness:.2});
+ [-1,1].forEach(z=>{box(.08,.12,.4,hl,-2.31,.7,z*.56,g,false);box(.08,.12,.34,tl,2.31,.78,z*.6,g,false)});
+ box(.06,.18,.74,M.black,-2.36,.55,0,g,false);
+ box(.16,.16,1.82,M.black,-2.27,.38,0,g);box(.16,.16,1.82,M.black,2.27,.38,0,g);
+ const pf=new THREE.Mesh(new THREE.PlaneGeometry(.52,.115),std({map:plateTex(plate,false),roughness:.4}));pf.rotation.y=-Math.PI/2;pf.position.set(-2.365,.4,0);g.add(pf);
+ const pr=new THREE.Mesh(new THREE.PlaneGeometry(.52,.115),std({map:plateTex(plate,true),roughness:.4}));pr.rotation.y=Math.PI/2;pr.position.set(2.365,.62,0);g.add(pr);
+ cyl(.05,.05,.15,M.chrome,2.32,.27,.5,g).rotation.z=Math.PI/2;
+ // engine bay contents
+ const eng=new THREE.Group();g.add(eng);
+ box(.85,.3,.95,std({color:0x3a3d40,metalness:.7,roughness:.45}),-1.45,.78,0,eng);
+ box(.6,.12,.5,M.black,-1.45,.98,0,eng);
+ box(.3,.22,.24,M.black,-2.0,.82,.5,eng);cyl(.03,.03,.05,M.red,-2.05,.95,.45,eng);cyl(.03,.03,.05,M.black,-1.95,.95,.45,eng);
+ cyl(.11,.11,.2,std({color:0xdde8d0,roughness:.3,transparent:true,opacity:.8}),-1.0,.85,-.55,eng);
+ box(.35,.15,.3,M.black,-1.95,.83,-.45,eng);
+ // wheels
+ const wheels=[];
+ [[-1.35,.79],[-1.35,-.79],[1.35,.79],[1.35,-.79]].forEach(([x,z])=>{const w=new THREE.Group();w.position.set(x,.37,z);if(z<0)w.rotation.y=Math.PI;
+  const spin=new THREE.Group();w.add(spin);
+  const ty=new THREE.Mesh(new THREE.TorusGeometry(.26,.115,18,44),M.rubber);ty.scale.z=1.05;ty.castShadow=true;spin.add(ty);
+  const rim=cyl(.2,.2,.2,M.chrome,0,0,0,spin,32);rim.rotation.x=Math.PI/2;
+  const face=cyl(.19,.19,.02,std({color:0x2a2d30,metalness:.6,roughness:.4}),0,0,.09,spin,32);face.rotation.x=Math.PI/2;
+  for(let k=0;k<5;k++){const sp=box(.17,.045,.03,M.chrome,0,0,.105,spin,false);sp.rotation.z=k*Math.PI*2/5;sp.position.x=Math.cos(k*Math.PI*2/5)*.085;sp.position.y=Math.sin(k*Math.PI*2/5)*.085}
+  const hub=cyl(.045,.045,.03,M.chrome,0,0,.12,spin,16);hub.rotation.x=Math.PI/2;
+  box(.12,.09,.06,M.red,0,.13,.02,w,false);
+  g.add(w);wheels.push(spin)});
+ // underbody shadow catcher
+ box(4.2,.05,1.5,M.black,0,.26,0,g,false);
+ g.userData={hinge,wheels,eng};
+ return g;
+}
+let car=null,carState='none',carT=0;
+const parked=buildCar(0x9b1d14,'LL72 MTR');parked.position.set(6.6,0,0);parked.rotation.y=-Math.PI/2;parked.userData.hinge.rotation.z=-1;scene.add(parked);
+
+/* Held wrench */
+const held=new THREE.Group();cam.add(held);held.position.set(.34,-.3,-.62);held.rotation.set(-.2,.5,.3);
+const heldMat=std({color:0x7b4a2b,metalness:.4,roughness:.8});
+box(.035,.016,.32,heldMat,0,0,0,held,false);
+const hd=new THREE.Mesh(new THREE.TorusGeometry(.04,.016,10,24,Math.PI*1.6),heldMat);hd.position.set(0,0,-.19);hd.rotation.set(Math.PI/2,0,Math.PI*.7);held.add(hd);
+const hd2=new THREE.Mesh(new THREE.TorusGeometry(.032,.013,10,24),heldMat);hd2.position.set(0,0,.18);hd2.rotation.x=Math.PI/2;held.add(hd2);
+
+/* Sparks */
+const SPN=80,spPos=new Float32Array(SPN*3),spVel=new Float32Array(SPN*3),spLife=new Float32Array(SPN);
+const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
+const sparks=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xffc04a,size:.05,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(sparks);
+let spI=0;function emitSpark(x,y,z){const i=spI++%SPN;spPos[i*3]=x;spPos[i*3+1]=y;spPos[i*3+2]=z;spVel[i*3]=(Math.random()-.5)*3;spVel[i*3+1]=Math.random()*3;spVel[i*3+2]=(Math.random()-.5)*3;spLife[i]=.6}
+for(let i=0;i<SPN;i++)spPos[i*3+1]=-10;
+
+function refreshWorld(){
+ const w=W();heldMat.color.setHex(w.col);heldMat.metalness=w.met;heldMat.roughness=w.rgh;
+ if(w.id==='diamond'){heldMat.emissive.setHex(0x1a5566)}else heldMat.emissive.setHex(0);
+ jackG.visible=has('jack');impactM.visible=has('impact');scanM.visible=has('scanner');liftG.visible=has('lift');
+ const led=hasU('led');ledTubes.forEach(t=>{t.g.visible=led;t.l.intensity=led?24:0});R.toneMappingExposure=led?1.12:1;
+ floor.material=hasU('epoxy')?floorEpoxy:floorConcrete;
+ neon.visible=neonL.visible=hasU('sign');loungeG.visible=hasU('lounge');bay2G.visible=parked.visible=hasU('bay2');
+ // pegboard wrenches
+ while(pegTools.children.length)pegTools.remove(pegTools.children[0]);
+ S.wrenches.forEach((id,i)=>{const d=WRENCHES.find(x=>x.id===id);const m=std({color:d.col,metalness:d.met,roughness:d.rgh});const z=-1.2+i*.32;box(.03,.5,.05,m,-11.9,2.6,z,pegTools,false);const r=new THREE.Mesh(new THREE.TorusGeometry(.06,.02,8,16),m);r.rotation.y=Math.PI/2;r.position.set(-11.9,2.9,z);pegTools.add(r)});
+}
+
+/* ---------------- PLAYER ---------------- */
+const P={x:-4,z:5.5,yaw:-.6,pitch:-.12,bob:0};
+const keys={};
+let paused=true,dragging=false,lx=0,ly=0,holdBtn=false;
+function obstacles(){const o=[[-12,-10.3,-4.7,.7],[8.4,12,-9,-6.6],[9.8,12,.6,3.2],[11.2,12,-6.4,-2.6],[-11.4,-9.9,5.9,8.1],[10,12,7.2,9]];
+ if(car&&carState!=='out')o.push([-1.15,1.15,car.position.z-2.55,car.position.z+2.55]);
+ if(has('lift'))o.push([-1.75,-1.35,-.2,.2],[1.35,1.75,-.2,.2]);
+ if(hasU('bay2'))o.push([5.4,7.8,-2.55,2.55],[4.9,5.25,-.2,.2],[7.95,8.3,-.2,.2]);
+ if(hasU('lounge'))o.push([-10.1,-7.1,-7.8,-5.6]);
+ return o}
+function blocked(x,z,ob){if(x<-11.6||x>11.6||z<-8.6||z>8.6)return true;for(const [a,b,c,d] of ob)if(x>a-.3&&x<b+.3&&z>c-.3&&z<d+.3)return true;return false}
+const STATIONS=[{id:'pc',x:9.8,z:-6.3,r:2.4,label:'Use the job board'},{id:'shop',x:-9.9,z:-2,r:2.6,label:'Browse the tool shop'},{id:'crates',x:9.5,z:2,r:2.6,label:'Open crates'}];
+function nearCar(){if(!car||carState!=='idle')return false;const dx=Math.max(Math.abs(P.x)-1.15,0),dz=Math.max(Math.abs(P.z-car.position.z)-2.55,0);return Math.hypot(dx,dz)<1.5}
+let target=null;
+function findTarget(){
+ const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let best=null,bd=1e9;
+ for(const s of STATIONS){const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d<s.r&&(fx*dx+fz*dz)/d>.2&&d<bd){bd=d;best=s}}
+ if(!best&&nearCar())best={id:'car'};
+ return best}
+function promptText(t){if(!t)return'';if(t.id!=='car')return `<kbd>E</kbd>${t.label}`;const j=S.job;if(!j)return'';if(j.stage==='repair')return `<kbd>Hold E</kbd>Repair the ${esc(j.car)}`;if(j.stage==='done')return'';return `<kbd>E</kbd>Work on the job: ${STN[j.stage]}`}
+function interact(t){if(!t)return;au();
+ if(t.id==='pc')openPC();else if(t.id==='shop')openShop();else if(t.id==='crates')openCrates();
+ else if(t.id==='car'&&S.job){if(S.job.stage==='repair')toast('Hold E (or press and hold the button) to repair');else if(S.job.stage!=='done')openJob()}}
+
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'){const o=[...document.querySelectorAll('.ov:not([hidden])')].pop();if(o&&o.id!=='startOv'&&o.id!=='rcOv'){closeOv(o.id)}return}
+ if(paused){return}
+ keys[e.code]=true;
+ if(e.code==='KeyE'&&!e.repeat){const t=findTarget();if(t&&!(t.id==='car'&&S.job&&S.job.stage==='repair'))interact(t)}
+ if(e.code==='KeyI')openInv();if(e.code==='KeyH')openOv('helpOv');
+ if(['ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;holdBtn=false});
+canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
+canvas.addEventListener('pointermove',e=>{if(!dragging||paused)return;const k=e.pointerType==='touch'?.006:.0038;P.yaw-=(e.clientX-lx)*k;P.pitch=Math.max(-1.2,Math.min(1.1,P.pitch-(e.clientY-ly)*k));lx=e.clientX;ly=e.clientY});
+canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+const pr=$('prompt');
+pr.addEventListener('pointerdown',e=>{e.preventDefault();const t=findTarget();if(t&&t.id==='car'&&S.job&&S.job.stage==='repair'){holdBtn=true;au()}else interact(t)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>pr.addEventListener(ev,()=>holdBtn=false));
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+
+/* ---------------- AUDIO ---------------- */
+let AC=null;function au(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function beep(f,d,type='sine',v=.07,delay=0){const a=AC;if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const sCash=()=>{beep(988,.12,'triangle',.08);beep(1319,.25,'triangle',.08,.1)};
+const sGood=()=>{beep(660,.1,'sine',.06);beep(880,.16,'sine',.06,.08)};
+const sBad=()=>beep(180,.22,'sawtooth',.04);
+
+/* ---------------- UI HELPERS ---------------- */
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3200)}
+function openOv(id){$(id).hidden=false;paused=true;for(const k in keys)keys[k]=false;const f=$(id).querySelector('button.pri,button');if(f)try{f.focus({preventScroll:true})}catch(_){} }
+function closeOv(id){$(id).hidden=true;if(!document.querySelector('.ov:not([hidden])'))paused=false;hud()}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeOv(b.closest('.ov').id)));
+function hud(){
+ const L=level();$('money').textContent=money(S.money);$('lvlname').textContent=`Level ${L} · ${title(L)}`;
+ const a=xpFor(L),b=xpFor(L+1);$('lvlxp').textContent=`${S.xp-a}/${b-a} XP`;$('xpbar').style.width=pct((S.xp-a)/(b-a));
+ const j=S.job;let o;
+ if(!j)o='Next: go to the <b>JOBS</b> computer (back right) and take a customer.';
+ else if(carState==='in')o=`The ${esc(j.car)} is arriving…`;
+ else if(j.stage==='repair')o=`Next: <b>hold E</b> beside the ${esc(j.car)} to repair it.`;
+ else if(j.stage==='done')o='Job finished!';
+ else o=`Job: ${esc(j.cust)}'s ${esc(j.car)} – stage ${ST.indexOf(j.stage)+1}/5 <b>${STN[j.stage]}</b>. Walk to the car and press E.`;
+ $('obj').innerHTML=o+`<br><span class="mute" style="font-size:13px">${esc(W().name)} · ${W().speed}× speed</span>`;
+}
+
+/* ---------------- JOB PANEL ---------------- */
+function openJob(){renderJob();openOv('jobOv')}
+function rec(k,a){const j=S.job;if(!j.solved[k]){S.stats[k][0]+=a;S.stats[k][1]++}}
+function renderJob(){
+ const j=S.job;if(!j)return;const st=j.stage;
+ $('jhead').innerHTML=`<div><h2>${esc(j.cust)} · ${esc(j.car)}</h2><span class="mute">Level ${j.L} job · ${j.nF} fault area${j.nF>1?'s':''}</span></div><span class="plate">${esc(j.plate)}</span>`;
+ $('jsteps').innerHTML=ST.map((s,i)=>`<span class="${s===st?'on':ST.indexOf(st)>i?'dn':''}">${i+1}. ${STN[s]}${ST.indexOf(st)>i?' ✓':''}</span>`).join('');
+ const c=CONCEPT[st]||CONCEPT.repair;
+ let side=`<div class="concept"><h3>${c[0]}</h3><p>${c[1]}</p></div>`;
+ if(j.acc.abs!=null){side+=`<div class="notes"><h4>Mechanic's notes (abstracted)</h4><ul>${j.facts.filter(f=>f.rel).map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul></div>`}
+ $('jside').innerHTML=side;
+ $('jmain').innerHTML=st==='abs'?rAbs(j):st==='dec'?rDec(j):st==='dnc'?rDnc(j):st==='alg'?rAlg(j):'';
+ // items
+ const usable=Object.keys(S.items).filter(id=>{const it=ITEMS[id];if(!it||!S.items[id])return false;return it.st===st||it.st==='any'||it.st==='think'});
+ $('jitems').innerHTML=usable.length?`<span class="mute" style="font-weight:600">Items:</span>`+usable.map(id=>{const it=ITEMS[id];return `<button class="r-${it.r}" data-item="${id}" title="${esc(it.desc)}">${icon(id,RCOL[it.r])}${esc(it.name)} ×${S.items[id]}</button>`}).join(''):'<span class="mute">No items for this stage – open crates to get power-ups.</span>';
+ // buttons
+ let btn='';
+ if(st==='abs'){const all=j.facts.every((f,i)=>j.absAns[i]!=null);btn=j.acc.abs==null?`<button class="pri" data-act="checkAbs" ${all?'':'disabled'}>Check my abstraction</button>`:`<button class="pri" data-act="next">Next: Decomposition →</button>`}
+ if(st==='dec'){const all=j.subs.every((s,i)=>j.decAns[i]!=null);btn=j.acc.dec==null?`<button class="pri" data-act="checkDec" ${all?'':'disabled'}>Check my decomposition</button>`:`<button class="pri" data-act="next">Next: Divide &amp; conquer →</button>`}
+ if(st==='dnc')btn=j.acc.dnc==null?`<button class="pri" disabled>Find the fault to continue</button>`:`<button class="pri" data-act="next">Next: Algorithm →</button>`;
+ if(st==='alg'){const a=j.alg;btn=j.acc.alg==null?(a.fails>=3?`<button data-act="showAlg">Show me the solution</button>`:'')+`<button class="pri" data-act="checkAlg" ${a.seq.length===a.c.length?'':'disabled'}>Check my algorithm</button>`:`<button class="pri" data-act="next">Start the repair →</button>`}
+ $('jbtns').innerHTML=btn;
+}
+function rAbs(j){
+ const done=j.acc.abs!=null;
+ let h=`<p class="inst">Here is everything ${esc(j.cust)} told you about the ${esc(j.car)}. Mark each statement <b>Relevant</b> (it helps find the fault) or <b>Ignore</b> (it doesn't).</p>`;
+ h+=j.facts.map((f,i)=>{const a=j.absAns[i],lk=j.lockA.includes(i);let cls=a==null?'':a?'keep':'cut';if(done)cls+=a===f.rel?' right':' wrong';
+  return `<div class="fact ${cls}"><span>“${esc(f.t)}”${lk?' <span class="lock">NOTEBOOK</span>':''}${done&&a!==f.rel?`<br><small class="mute">Should be: ${f.rel?'Relevant':'Ignore'}</small>`:''}</span><div class="seg"><button data-abs="${i}" data-v="1" aria-pressed="${a===true}" ${done||lk?'disabled':''}>Relevant</button><button class="nn" data-abs="${i}" data-v="0" aria-pressed="${a===false}" ${done||lk?'disabled':''}>Ignore</button></div></div>`}).join('');
+ if(done){const r=j.facts.filter(f=>f.rel).length;h+=`<div class="fb"><b>${pct(j.acc.abs)} correct.</b> There were ${r} useful facts and ${j.facts.length-r} red herrings. Your abstracted notes are now pinned on the left – that's all you need to solve the problem.</div>`}
+ return h}
+function rDec(j){
+ const done=j.acc.dec!=null,opts=[...j.areas.map((a,i)=>[i,a]),[-1,'Not needed']];
+ let h=`<p class="inst">Break the big job into smaller problems. Put each task under the part of the car it belongs to, or mark it <b>Not needed</b>.</p>`;
+ h+=`<div class="tree"><div class="root">Get ${esc(j.cust)}'s ${esc(j.car)} working again</div><div class="br">${j.areas.map((a,i)=>`<div>${esc(a)}<small>${j.subs.filter((s,k)=>j.decAns[k]===i).length} sub-problems</small></div>`).join('')}</div></div>`;
+ h+=j.subs.map((s,i)=>{const a=j.decAns[i],lk=j.lockD.includes(i);let cls=done?(a===s.a?'right':'wrong'):'';
+  return `<div class="fact ${cls}"><span>${esc(s.t)}${lk?' <span class="lock">STICKY NOTE</span>':''}${done&&a!==s.a?`<br><small class="mute">Belongs to: ${s.a<0?'Not needed':esc(j.areas[s.a])}</small>`:''}</span><div class="seg">${opts.map(([v,n])=>`<button class="${v<0?'nn':''}" data-dec="${i}" data-v="${v}" aria-pressed="${a===v}" ${done||lk?'disabled':''}>${esc(n)}</button>`).join('')}</div></div>`}).join('');
+ if(done)h+=`<div class="fb"><b>${pct(j.acc.dec)} correct.</b> Smaller problems are easier to solve one at a time – and you won't waste time on jobs the customer doesn't need.</div>`;
+ return h}
+function rDnc(j){
+ const d=j.dnc,done=j.acc.dnc!=null,ch=j.chain,left=d.budget-d.used;
+ let h=`<p class="inst">There's a fault somewhere along the <b>${esc(ch.name)}</b>, which has <b>${d.n} ${esc(ch.unit)}s</b>. Use the ${esc(ch.test)} on any ${esc(ch.unit)}: <span style="color:#9fe7b6">green</span> means it's working up to there, <span style="color:#ffb3ad">red</span> means the fault is at or before it. Find the <b>first broken ${esc(ch.unit)}</b>.</p>`;
+ h+=`<div class="meter"><span>Tests left <b>${Math.max(0,left)}</b></span><span>Tests used <b>${d.used}</b></span><span>Places it could be <b>${d.hi-d.lo+1}</b></span><span>Best possible <b>${d.opt}</b> <span class="mute">(log₂ ${d.n})</span></span></div>`;
+ h+=`<div class="dncg">`;for(let k=1;k<=d.n;k++){let cls='',dis=false;
+  if(k in d.t)cls=d.t[k]?'ok':'bd';else if(k<d.lo)cls='ok out';else if(k>d.hi)cls='bd out';
+  if(done&&k===d.f)cls='fault';if(!done&&d.hint===k)cls+=' hint';
+  dis=done||k<d.lo||k>d.hi||k in d.t;
+  h+=`<button class="${cls}" data-dnc="${k}" ${dis?'disabled':''} aria-label="${esc(ch.unit)} ${k}">${k}</button>`}h+=`</div>`;
+ if(done)h+=`<div class="fb">${d.over?`<b>Out of tests!</b> The fault was at ${esc(ch.unit)} ${d.f}. Try testing in the <b>middle</b> of what's left: every test then halves the search.`:`<b>Found it – ${esc(ch.unit)} ${d.f} in ${d.used} test${d.used>1?'s':''}!</b> ${d.used<=d.opt?'That\'s perfect divide and conquer.':`The best possible was ${d.opt}. Test the middle of the remaining range to halve the search each time.`} Checking one-by-one could have taken up to ${d.n} tests.`}</div>`;
+ return h}
+function rAlg(j){
+ const a=j.alg,done=j.acc.alg!=null;
+ let h=`<p class="inst">Build the repair algorithm. Click steps in the bank to add them in order. Leave out anything unsafe or unnecessary – it has exactly <b>${a.c.length} steps</b>.</p><div class="alg"><div><h4>Your algorithm</h4><div class="seq">`;
+ h+=a.seq.map((s,i)=>{const fx=i<a.fixed,m=a.marks?a.marks[i]:null;return `<div class="st ${fx?'fixed':''} ${m===true||done?'good':m===false?'badp':''}"><em>${i+1}</em><span>${esc(s)}</span>${fx||done?'':`<button data-algu="${i}" aria-label="Move up" ${i<=a.fixed?'disabled':''}>↑</button><button data-algd="${i}" aria-label="Move down" ${i>=a.seq.length-1?'disabled':''}>↓</button><button data-algr="${i}" aria-label="Remove">✕</button>`}</div>`}).join('')||'<span class="mute">Click a step on the right to start.</span>';
+ h+=`</div></div><div><h4>Step bank</h4><div class="pool">${a.pool.map((s,i)=>`<button class="st" data-alga="${i}" ${done?'disabled':''} style="text-align:left;min-height:44px"><span>${esc(s)}</span></button>`).join('')||'<span class="mute">Bank empty.</span>'}</div></div></div>`;
+ if(a.marks&&!done)h+=`<div class="fb"><b>Not quite.</b> ${a.marks.filter(Boolean).length} of ${a.c.length} steps are in the right place (green). Fix the red ones. ${a.fails>=3?'You can ask to see the solution.':''}</div>`;
+ if(done)h+=`<div class="fb"><b>Algorithm complete!</b> ${a.fails?`It took ${a.fails+1} attempts.`:'First time – brilliant.'} Notice the order: safety first, then diagnose, then repair, and always test at the end.</div>`;
+ return h}
+$('jobOv').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;const j=S.job;if(!j)return;const d=b.dataset;
+ if(d.abs!=null){j.absAns[+d.abs]=d.v==='1'}
+ else if(d.dec!=null){j.decAns[+d.dec]=+d.v}
+ else if(d.dnc!=null){testDnc(+d.dnc)}
+ else if(d.alga!=null){const a=j.alg;a.seq.push(a.pool.splice(+d.alga,1)[0]);a.marks=null}
+ else if(d.algr!=null){const a=j.alg;a.pool.push(a.seq.splice(+d.algr,1)[0]);a.marks=null}
+ else if(d.algu!=null){const a=j.alg,i=+d.algu;[a.seq[i-1],a.seq[i]]=[a.seq[i],a.seq[i-1]];a.marks=null}
+ else if(d.algd!=null){const a=j.alg,i=+d.algd;[a.seq[i+1],a.seq[i]]=[a.seq[i],a.seq[i+1]];a.marks=null}
+ else if(d.item){useItem(d.item);if(!S.job||S.job.stage==='repair'||S.job.stage==='done')return}
+ else if(d.act==='checkAbs'){const ok=j.facts.filter((f,i)=>j.absAns[i]===f.rel).length;j.acc.abs=ok/j.facts.length;rec('abs',j.acc.abs);(j.acc.abs>.7?sGood:sBad)()}
+ else if(d.act==='checkDec'){const ok=j.subs.filter((s,i)=>j.decAns[i]===s.a).length;j.acc.dec=ok/j.subs.length;rec('dec',j.acc.dec);(j.acc.dec>.7?sGood:sBad)()}
+ else if(d.act==='checkAlg'){const a=j.alg;a.marks=a.seq.map((s,i)=>s===a.c[i]);if(a.marks.every(Boolean)){j.acc.alg=Math.max(.3,1-.25*a.fails);rec('alg',j.acc.alg);sGood()}else{a.fails++;sBad()}}
+ else if(d.act==='showAlg'){const a=j.alg;a.pool=a.pool.filter(s=>!a.c.includes(s)).concat(a.seq.filter(s=>!a.c.includes(s)));a.seq=a.c.slice();a.marks=null;j.acc.alg=.2;rec('alg',.2)}
+ else if(d.act==='next'){nextStage();if(S.job.stage==='repair')return}
+ else return;
+ save();renderJob()});
+function testDnc(k){
+ const j=S.job,d=j.dnc;if(j.acc.dnc!=null)return;
+ d.used++;const ok=k<d.f;d.t[k]=ok;d.hint=0;if(ok)d.lo=Math.max(d.lo,k+1);else d.hi=Math.min(d.hi,k);
+ beep(ok?720:300,.08,'square',.04);
+ if(d.lo===d.hi){j.acc.dnc=d.used<=d.opt?1:Math.max(.5,d.opt/d.used);rec('dnc',j.acc.dnc);sGood()}
+ else if(d.used>=d.budget){d.over=true;j.acc.dnc=.15;rec('dnc',.15);d.lo=d.hi=d.f;sBad()}}
+function nextStage(){const j=S.job;j.stage=ST[ST.indexOf(j.stage)+1];save();if(j.stage==='repair'){closeOv('jobOv');toast('Plan complete! Hold E beside the car to repair it.')}}
+function solveStage(st){
+ const j=S.job;j.solved[st]=true;
+ if(st==='abs'){j.facts.forEach((f,i)=>j.absAns[i]=f.rel);j.acc.abs=1}
+ if(st==='dec'){j.subs.forEach((s,i)=>j.decAns[i]=s.a);j.acc.dec=1}
+ if(st==='dnc'){const d=j.dnc;d.lo=d.hi=d.f;d.used=d.opt;j.acc.dnc=1}
+ if(st==='alg'){const a=j.alg;a.pool=a.pool.filter(s=>!a.c.includes(s)).concat(a.seq.filter(s=>!a.c.includes(s)));a.seq=a.c.slice();a.marks=null;j.acc.alg=1}}
+function useItem(id){
+ const j=S.job,it=ITEMS[id],st=j.stage;let ok=true;const think=['abs','dec','dnc','alg'].includes(st);
+ if(id==='notebook'){if(st!=='abs'||j.acc.abs!=null)ok=false;else{const c=shuffle(j.facts.map((f,i)=>i).filter(i=>!j.facts[i].rel&&!j.lockA.includes(i))).slice(0,2);if(!c.length)ok=false;c.forEach(i=>{j.absAns[i]=false;j.lockA.push(i)})}}
+ else if(id==='sticky'){if(st!=='dec'||j.acc.dec!=null)ok=false;else{const c=shuffle(j.subs.map((s,i)=>i).filter(i=>!j.lockD.includes(i))).slice(0,2);if(!c.length)ok=false;c.forEach(i=>{j.decAns[i]=j.subs[i].a;j.lockD.push(i)})}}
+ else if(id==='calculator'){if(st!=='dnc'||j.acc.dnc!=null)ok=false;else j.dnc.hint=Math.floor((j.dnc.lo+j.dnc.hi)/2)}
+ else if(id==='multimeter'){if(st!=='dnc'||j.acc.dnc!=null)ok=false;else j.dnc.budget+=2}
+ else if(id==='flowchart'){const a=j.alg;if(st!=='alg'||j.acc.alg!=null)ok=false;else{let i=a.fixed;while(i<a.seq.length&&a.seq[i]===a.c[i])i++;if(i>=a.c.length)ok=false;else{a.pool.push(...a.seq.splice(i));const s=a.c[i];a.pool.splice(a.pool.indexOf(s),1);a.seq.push(s);a.marks=null}}}
+ else if(id==='coffee'){if(j.coffee)ok=false;else j.coffee=true}
+ else if(id==='lucky'){if(j.lucky)ok=false;else j.lucky=true}
+ else if(id==='manual'){if(!think||j.acc[st]!=null)ok=false;else solveStage(st)}
+ else if(id==='ai'){if(!think)ok=false;else{['abs','dec','dnc','alg'].forEach(s=>{if(j.acc[s]==null)solveStage(s)})}}
+ if(!ok){toast(`You can't use the ${it.name} right now`);return}
+ S.items[id]--;if(S.items[id]<=0)delete S.items[id];toast(`Used ${it.name}`);beep(1046,.15,'triangle',.06);
+ if(id==='ai'){j.stage='repair';j.prog=1;closeOv('jobOv');toast('The AI Assistant planned and fixed everything!');finishJob();return}
+ save();renderJob()}
+
+/* ---------------- FINISH JOB ---------------- */
+function finishJob(){
+ const j=S.job;j.stage='done';const L0=level();
+ const accs=['abs','dec','dnc','alg'].map(k=>j.acc[k]??0),acc=accs.reduce((a,b)=>a+b,0)/4;
+ const base=(60+45*j.L)*j.nF,q=.4+.6*acc,gm=payMult(),lk=j.lucky?1.5:1;
+ const labour=base*q,bonus=labour*(gm-1),luck=(labour+bonus)*(lk-1);
+ const partsFull=base*.35,parts=partsFull/matDiv();
+ const net=Math.max(10,labour+bonus+luck-parts),xp=Math.round((30+12*j.L*j.nF)*(.5+acc));
+ S.money+=net;S.earned+=net;S.xp+=xp;S.jobs++;
+ const L1=level();
+ const fbk={abs:`${j.facts.filter(f=>f.rel).length} useful facts out of ${j.facts.length}`,dec:`${j.subs.length} tasks sorted into ${j.nF} area${j.nF>1?'s':''}`,dnc:`${j.dnc.used} tests (best possible ${j.dnc.opt}) on ${j.dnc.n} ${j.chain.unit}s`,alg:`${j.alg.c.length} steps, ${j.alg.fails} wrong attempt${j.alg.fails===1?'':'s'}`};
+ $('rcBody').innerHTML=`<div class="rcpt"><h3>Logic Lane Motors – invoice</h3><div class="mute" style="color:#6a6352;margin-bottom:8px">${esc(j.cust)} · ${esc(j.car)} · ${esc(j.plate)}</div>
+ <div class="rl"><span>Labour (${pct(q)} quality)</span><span>${money(labour)}</span></div>
+ ${bonus>0?`<div class="rl"><span>Garage reputation bonus</span><span>+${money(bonus)}</span></div>`:''}
+ ${luck>0?`<div class="rl"><span>Lucky Spanner</span><span>+${money(luck)}</span></div>`:''}
+ <div class="rl"><span>Parts: ${esc(j.parts.join(', '))}${matDiv()>1?` <small>(saved ${money(partsFull-parts)} with your tools)</small>`:''}</span><span class="neg">−${money(parts)}</span></div>
+ <div class="rl tot"><span>You earned</span><span>${money(net)}</span></div><div>+${xp} XP${L1>L0?` · <b>LEVEL UP! You're now Level ${L1}</b>`:''}</div>
+ <div class="skr">${['abs','dec','dnc','alg'].map((k,i)=>`<div class="sk"><span>${STN[k]}</span><div class="bar"><i style="width:${pct(accs[i])}"></i></div><span>${pct(accs[i])}</span></div><p>${j.solved[k]?'Solved by an item':fbk[k]}</p>`).join('')}</div></div>
+ ${L1>L0?`<p style="margin-top:14px"><b style="color:var(--y)">Harder jobs unlocked:</b> ${levelInfo(L1)}</p>`:''}`;
+ sCash();save();openOv('rcOv');
+}
+$('bKeys').addEventListener('click',()=>{closeOv('rcOv');S.job=null;save();if(car){carState='out';carT=0}hud()});
+
+/* ---------------- PC / SHOP / CRATES / INVENTORY ---------------- */
+function levelInfo(L){const nF=L<4?1:L<8?2:3,n=L<2?8:L<4?16:L<6?32:L<8?64:128;return `${nF} fault area${nF>1?'s':''} per car, about ${Math.min(14,3+L)} red herrings, a ${n}-point divide and conquer search${Math.max(0,3-L)?`, ${Math.max(0,3-L)} algorithm step${3-L>1?'s':''} done for you`:', no algorithm steps given'}.`}
+function openPC(){
+ const L=level(),j=S.job;
+ $('pcBody').innerHTML=`<p style="margin-top:0"><b style="font-size:20px">Level ${L} · ${title(L)}</b><br><span class="mute">${S.jobs} jobs done · ${money(S.earned)} earned in total</span></p>
+ <p><b>Jobs at your level:</b> ${levelInfo(L)}</p>`+
+ (j?`<div class="fb">Current job: <b>${esc(j.cust)}'s ${esc(j.car)}</b> – stage: ${STN[j.stage]||'finished'}. Finish it before taking another.</div>`:
+ `<div class="fb"><b>A customer is waiting outside!</b> Accept the job and the car will drive into bay 1.</div><div style="margin-top:14px"><button class="pri" id="bAccept">Accept the next job</button></div>`);
+ openOv('pcOv');
+ const b=$('bAccept');if(b)b.addEventListener('click',()=>{S.job=genJob(L);save();spawnCar(true);closeOv('pcOv');toast(`${S.job.cust} is driving the ${S.job.car} into the bay`)});
+}
+let shopTab='wrench';
+function openShop(){renderShop();openOv('shopOv')}
+function renderShop(){
+ $('shopMoney').textContent=money(S.money);
+ $('shopTabs').innerHTML=[['wrench','Wrenches'],['equip','Equipment'],['upg','Garage upgrades']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
+ let h='';
+ if(shopTab==='wrench')h=WRENCHES.map(w=>{const own=S.wrenches.includes(w.id),eq=S.wrench===w.id;return `<div class="it r-${w.r}"><div style="display:flex;gap:10px;align-items:center">${icon('wrench','#'+w.col.toString(16).padStart(6,'0'))}<div><span class="rt">${RAR[w.r]}</span><h3>${w.name}</h3></div></div><p>${w.speed}× repair speed · uses ${w.mat}× less parts</p><div class="row"><span class="price">${own?'Owned':money(w.price)}</span>${eq?'<button disabled>Equipped</button>':own?`<button data-eqw="${w.id}">Equip</button>`:`<button class="pri" data-bw="${w.id}" ${S.money<w.price?'disabled':''}>Buy</button>`}</div></div>`}).join('');
+ if(shopTab==='equip')h=EQUIP.map(e=>{const own=has(e.id);return `<div class="it r-${e.r}"><div style="display:flex;gap:10px;align-items:center">${icon(e.id,RCOL[e.r])}<div><span class="rt">${RAR[e.r]}</span><h3>${e.name}</h3></div></div><p>${e.desc}</p><div class="row"><span class="price">${own?'Owned':money(e.price)}</span>${own?'<button disabled>Installed</button>':`<button class="pri" data-be="${e.id}" ${S.money<e.price?'disabled':''}>Buy</button>`}</div></div>`}).join('');
+ if(shopTab==='upg')h=UPG.map(u=>{const own=hasU(u.id);return `<div class="it" style="--rc:#ffc21a"><div style="display:flex;gap:10px;align-items:center">${icon(u.id,'#ffc21a')}<h3>${u.name}</h3></div><p>${u.desc}</p><div class="row"><span class="price">${own?'Built':money(u.price)}</span>${own?'<button disabled>Built</button>':`<button class="pri" data-bu="${u.id}" ${S.money<u.price?'disabled':''}>Build</button>`}</div></div>`}).join('');
+ $('shopGrid').innerHTML=h;
+}
+$('shopOv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.tab)shopTab=d.tab;
+ else if(d.bw){const w=WRENCHES.find(x=>x.id===d.bw);if(S.money<w.price)return;S.money-=w.price;S.wrenches.push(w.id);S.wrench=w.id;toast(`Bought the ${w.name}!`);sCash()}
+ else if(d.eqw){S.wrench=d.eqw;toast('Wrench equipped')}
+ else if(d.be){const x=EQUIP.find(q=>q.id===d.be);if(S.money<x.price)return;S.money-=x.price;S.equip.push(x.id);toast(`${x.name} installed!`);sCash();if(x.id==='scanner'&&S.job)S.job.dnc.budget++}
+ else if(d.bu){const x=UPG.find(q=>q.id===d.bu);if(S.money<x.price)return;S.money-=x.price;S.upg.push(x.id);toast(`${x.name} built!`);sCash()}
+ else return;
+ save();refreshWorld();renderShop();hud()});
+let spinning=false;
+function openCrates(){renderCrates();if(!$('reel').children.length)fillReel(null);openOv('crateOv')}
+function renderCrates(){
+ $('crMoney').textContent=money(S.money);
+ $('crGrid').innerHTML=CRATES.map(c=>`<div class="it" style="--rc:${c.id==='gold'?'#ffb21a':c.id==='steel'?'#8e959d':'#a77a45'}"><div style="display:flex;gap:10px;align-items:center">${icon('crate',c.id==='gold'?'#ffb21a':c.id==='steel'?'#b8c0c8':'#c08a50')}<h3>${c.name}</h3></div>
+ <div class="odds">${Object.entries(c.odds).filter(([,v])=>v>0).map(([r,v])=>`<i class="r-${r}" style="width:${v}%" title="${RAR[r]} ${v}%"></i>`).join('')}</div>
+ <p>${Object.entries(c.odds).filter(([,v])=>v>0).map(([r,v])=>`<span class="rt r-${r}">${RAR[r]} ${v}%</span>`).join(' · ')}</p>
+ <div class="row"><span class="price">${money(c.price)}</span><button class="pri" data-crate="${c.id}" ${S.money<c.price||spinning?'disabled':''}>Open</button></div></div>`).join('')+
+ `<div class="it" style="--rc:#3a414b"><h3>What's inside?</h3><p>${Object.entries(ITEMS).map(([k,v])=>`<span class="rt r-${v.r}">${v.name}</span> – ${v.desc}`).join('<br>')}</p></div>`;
+}
+function rollRarity(odds){let r=Math.random()*100;for(const [k,v] of Object.entries(odds)){if(r<v)return k;r-=v}return 'common'}
+const itemsOf=r=>Object.keys(ITEMS).filter(k=>ITEMS[k].r===r);
+function card(id){const it=ITEMS[id];return `<div class="rc r-${it.r}">${icon(id,RCOL[it.r])}<span>${esc(it.name)}</span></div>`}
+function fillReel(c,win){const odds=c?c.odds:CRATES[1].odds;let a=[];for(let i=0;i<44;i++)a.push(rnd(itemsOf(rollRarity(odds))));if(win)a[38]=win;const r=$('reel');r.style.transition='none';r.style.transform='translateX(0)';r.innerHTML=a.map(card).join('')}
+$('crateOv').addEventListener('click',e=>{const b=e.target.closest('button[data-crate]');if(!b||b.disabled||spinning)return;
+ const c=CRATES.find(x=>x.id===b.dataset.crate);if(S.money<c.price)return;S.money-=c.price;
+ const id=rnd(itemsOf(rollRarity(c.odds)));S.items[id]=(S.items[id]||0)+ITEMS[id].ch;save();hud();
+ spinning=true;$('crWin').innerHTML='';renderCrates();fillReel(c,id);
+ const r=$('reel'),vw=r.parentElement.clientWidth,off=38*128+60-vw/2+(Math.random()-.5)*80;
+ void r.offsetWidth;r.style.transition='transform 4.2s cubic-bezier(.1,.75,.18,1)';r.style.transform=`translateX(${-off}px)`;
+ let tk=0;const ti=setInterval(()=>{beep(1400,.02,'square',.02);if(++tk>26)clearInterval(ti)},140);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setTimeout(()=>{spinning=false;const it=ITEMS[id];$('crWin').innerHTML=`<div class="win r-${it.r}">${icon(id,RCOL[it.r])}<div><span class="rt">${RAR[it.r]}</span><h3 style="font-size:28px">${esc(it.name)} ×${it.ch}</h3><p style="margin:0">${esc(it.desc)}</p></div></div>`;
+  if(it.r==='legendary'||it.r==='epic'){sCash();beep(1568,.4,'triangle',.07,.25)}else sGood();renderCrates()},reduce?300:4300)});
+function openInv(){
+ const L=level();
+ const sk=['abs','dec','dnc','alg'].map(k=>{const [s,n]=S.stats[k];const v=n?s/n:0;return `<div class="sk"><span>${STN[k]}</span><div class="bar"><i style="width:${pct(v)}"></i></div><span>${n?pct(v):'–'}</span></div>`}).join('');
+ const its=Object.entries(S.items).filter(([,v])=>v>0);
+ $('invBody').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+ <div class="it"><h3>Thinking skills</h3><p>Your average score on each stage (items don't count).</p>${sk}</div>
+ <div class="it"><h3>Garage</h3><p>Level ${L} ${title(L)} · ${S.jobs} jobs · ${money(S.earned)} earned<br>Repair speed ${speedMult().toFixed(2)}× · parts ÷${matDiv().toFixed(2)} · pay ×${payMult().toFixed(2)}</p>
+ <p><b>Wrenches:</b> ${S.wrenches.map(id=>WRENCHES.find(w=>w.id===id).name).join(', ')}<br><b>Equipment:</b> ${S.equip.map(id=>EQUIP.find(x=>x.id===id).name).join(', ')||'none yet'}<br><b>Upgrades:</b> ${S.upg.map(id=>UPG.find(x=>x.id===id).name).join(', ')||'none yet'}</p></div></div>
+ <h3 style="font-size:26px;margin:18px 0 10px">Power-up items</h3>
+ <div class="grid">${its.length?its.map(([id,n])=>{const it=ITEMS[id];return `<div class="it r-${it.r}"><div style="display:flex;gap:10px;align-items:center">${icon(id,RCOL[it.r])}<div><span class="rt">${RAR[it.r]}</span><h3>${esc(it.name)} ×${n}</h3></div></div><p>${esc(it.desc)}</p></div>`}).join(''):'<p class="mute">No items. Open crates on the right-hand wall.</p>'}</div>
+ <div style="margin-top:20px"><button id="bReset" style="color:var(--bad)">Start a new garage</button></div>`;
+ openOv('invOv');$('bReset').addEventListener('click',()=>openOv('cfOv'));
+}
+$('cfYes').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF));save();if(car){scene.remove(car);car=null;carState='none'}refreshWorld();closeOv('cfOv');closeOv('invOv');toast('New garage started')});
+$('bInv').addEventListener('click',()=>{if(paused&&!$('startOv').hidden)return;openInv()});
+$('bHelp').addEventListener('click',()=>openOv('helpOv'));
+$('bStartHelp').addEventListener('click',()=>openOv('helpOv'));
+$('bStart').addEventListener('click',()=>{au();closeOv('startOv');['hud','tr','cross'].forEach(i=>$(i).hidden=false);toast('Walk with WASD and drag to look around');});
+
+/* ---------------- CAR LIFECYCLE ---------------- */
+function spawnCar(drive){if(car)scene.remove(car);const j=S.job;car=buildCar(j.color,j.plate);car.rotation.y=-Math.PI/2;car.position.set(0,0,drive?17:0);carState=drive?'in':'idle';carT=0;scene.add(car);
+ if(!drive&&Math.abs(P.x)<1.6&&Math.abs(P.z)<3){P.x=-3;P.z=4}}
+
+/* ---------------- LOOP ---------------- */
+const clock=new THREE.Clock();let saveT=0,ratT=0,spT=0;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ // movement
+ let mv=false;
+ if(!paused){
+  const sp=(keys.ShiftLeft||keys.ShiftRight?6.5:3.6)*dt;let f=0,s=0;
+  if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
+  if(keys.ArrowLeft)P.yaw+=2*dt;if(keys.ArrowRight)P.yaw-=2*dt;
+  if(f||s){const l=Math.hypot(f,s);f/=l;s/=l;const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);const dx=(-sy*f+cy*s)*sp,dz=(-cy*f-sy*s)*sp;const ob=obstacles();
+   if(!blocked(P.x+dx,P.z,ob))P.x+=dx;if(!blocked(P.x,P.z+dz,ob))P.z+=dz;mv=true}
+ }
+ P.bob+=mv?dt*9:0;
+ cam.position.set(P.x,1.68+(mv?Math.sin(P.bob)*.035:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
+ // car
+ const j=S.job;
+ if(car){
+  const ud=car.userData;
+  if(carState==='in'){carT+=dt/3.2;const e=1-Math.pow(1-Math.min(1,carT),3);const z=17*(1-e);const dz=car.position.z-z;car.position.z=z;ud.wheels.forEach(w=>w.rotation.z+=dz/.37);if(carT>=1){carState='idle';hud();toast('The car is in the bay. Walk up to it and press E')}}
+  else if(carState==='out'){carT+=dt;const z=Math.pow(carT,2)*2.2;const dz=z-car.position.z;car.position.z=z;ud.wheels.forEach(w=>w.rotation.z-=dz/.37);car.position.y=Math.max(0,car.position.y-dt*1.5);if(z>22){scene.remove(car);car=null;carState='none';hud()}}
+ }
+ if(car){
+  const ud=car.userData;
+  const open=j&&(j.stage==='repair'||(j.stage!=='done'&&!$('jobOv').hidden));
+  ud.hinge.rotation.z+=((open?-1.05:0)-ud.hinge.rotation.z)*Math.min(1,dt*3);
+  const lh=has('lift')&&j&&j.stage==='repair'&&carState==='idle'?1.0:0;
+  if(carState!=='out')car.position.y+=(lh-car.position.y)*Math.min(1,dt*1.5);
+  armsG.position.y=.12+car.position.y;
+ }else armsG.position.y+=(.12-armsG.position.y)*Math.min(1,dt*2);
+ // target + prompt
+ target=paused?null:findTarget();
+ const pt=promptText(target);pr.style.display=pt?'block':'none';if(pt&&pr.innerHTML!==pt)pr.innerHTML=pt;
+ // repair
+ const repairing=!paused&&j&&j.stage==='repair'&&target&&target.id==='car'&&(keys.KeyE||holdBtn);
+ $('rep').style.display=j&&j.stage==='repair'&&target&&target.id==='car'?'block':'none';
+ if(repairing){j.prog+=dt*speedMult()/(5*j.nF);ratT-=dt;if(ratT<=0){ratT=.11/Math.min(3,speedMult());beep(900+Math.random()*300,.025,'square',.025)}
+  spT-=dt;if(spT<=0){spT=.03;for(let k=0;k<2;k++)emitSpark((Math.random()-.5)*.6,car.position.y+.95,car.position.z-1.45+(Math.random()-.5)*.5)}
+  if(j.prog>=1){j.prog=1;finishJob()}}
+ if(j)$('repbar').style.width=pct(Math.min(1,j.prog||0));
+ held.rotation.z=.3+(repairing?Math.sin(t*14*Math.min(3,speedMult()))*.35:0);held.position.y=-.3+(mv?Math.sin(P.bob*.5)*.01:0);
+ // sparks
+ for(let i=0;i<SPN;i++){if(spLife[i]>0){spLife[i]-=dt;spVel[i*3+1]-=9*dt;spPos[i*3]+=spVel[i*3]*dt;spPos[i*3+1]+=spVel[i*3+1]*dt;spPos[i*3+2]+=spVel[i*3+2]*dt;if(spLife[i]<=0)spPos[i*3+1]=-10}}
+ spGeo.attributes.position.needsUpdate=true;
+ gold.rotation.y=t*.6;gold.position.y=1.3+Math.sin(t*2)*.04;
+ if(neon.visible)neon.material.emissiveIntensity=1.8+Math.sin(t*20)*.05+(Math.random()<.004?-1.2:0);
+ saveT+=dt;if(saveT>4){saveT=0;save()}
+ R.render(scene,cam);
+}
+
+/* ---------------- BOOT ---------------- */
+function start(d){
+ const src=(d&&d.money!=null)?d:(loadLocal()||{});
+ S=Object.assign(JSON.parse(JSON.stringify(DEF)),src);
+ S.stats=Object.assign(JSON.parse(JSON.stringify(DEF.stats)),src.stats||{});
+ S.items=S.items||{};
+ refreshWorld();resize();hud();
+ if(S.job&&S.job.stage!=='done'){spawnCar(false)}else S.job=null;
+ if(S.jobs>0||S.money!==DEF.money){$('bStart').textContent=`Continue (${money(S.money)}, Level ${level()})`}
+ $('load').hidden=true;openOv('startOv');
+ loop();
+}
+start({});
+}
+</script>
+</body>
+</html>

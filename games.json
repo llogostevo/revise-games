@@ -1,5 +1,15 @@
 [
   {
+    "slug": "logic-lane-motors",
+    "title": "Logic Lane Motors",
+    "by": "",
+    "description": "Work as a mechanic in a 3D garage. For each customer's car you use abstraction, decomposition, divide and conquer and an algorithm before the repair, then spend your pay on better tools, garage upgrades and crates of power-ups.",
+    "genre": "3D simulation",
+    "controls": "Keyboard and mouse",
+    "added": "2026-12-18",
+    "thumbnail": "thumb.jpg"
+  },
+  {
     "slug": "cycle-runner",
     "title": "Cycle Runner",
     "by": "",
